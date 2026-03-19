@@ -144,7 +144,7 @@ export function Navbar({ candidateId }: NavbarProps) {
   return (
     <nav className="fixed top-0 left-0 right-0 h-16 bg-white/80 backdrop-blur-md border-b border-slate-200 z-50 px-4 sm:px-6 lg:px-8 flex items-center justify-between">
       <Link href="/" className="flex items-center gap-2 group">
-        <img src={`${import.meta.env.BASE_URL}images/logo.png`} alt="GetHired360" className="h-9 group-hover:scale-105 transition-transform" />
+        <img src={`${import.meta.env.BASE_URL}images/logo.png`} alt="GetHired360" className="h-10 sm:h-12 group-hover:scale-105 transition-transform" />
       </Link>
 
       <div className="flex items-center gap-1 sm:gap-2">

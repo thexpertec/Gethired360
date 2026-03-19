@@ -49,7 +49,7 @@ function Header() {
     <header className={`sticky top-0 z-50 transition-all duration-300 ${scrolled ? "bg-white/95 backdrop-blur-md shadow-sm border-b border-slate-100" : "bg-white"}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-16">
         <Link href="/" className="flex items-center gap-2 group">
-          <img src={`${import.meta.env.BASE_URL}images/logo.png`} alt="GetHired360" className="h-9 group-hover:scale-105 transition-transform" />
+          <img src={`${import.meta.env.BASE_URL}images/logo.png`} alt="GetHired360" className="h-10 sm:h-12 group-hover:scale-105 transition-transform" />
         </Link>
 
         <nav className="hidden md:flex items-center gap-1">
@@ -606,7 +606,7 @@ function Footer() {
           {/* Brand */}
           <div className="md:col-span-1">
             <div className="flex items-center gap-2 mb-4">
-              <img src={`${import.meta.env.BASE_URL}images/logo.png`} alt="GetHired360" className="h-8 brightness-0 invert" />
+              <img src={`${import.meta.env.BASE_URL}images/logo.png`} alt="GetHired360" className="h-12 brightness-0 invert" />
             </div>
             <p className="text-sm text-slate-400 leading-relaxed mb-6">Pakistan's intelligent recruitment platform connecting top talent with leading employers.</p>
             <div className="flex gap-3">
