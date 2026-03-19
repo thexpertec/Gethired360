@@ -303,13 +303,6 @@ function FeaturedJobs() {
                   </span>
                 </div>
 
-                {job.experienceLevel && (
-                  <div className="text-xs text-slate-400 mb-2">
-                    {job.experienceLevel} · {job.jobType}
-                    {job.requiredExperienceYears > 0 && ` · ${job.requiredExperienceYears}+ yrs`}
-                  </div>
-                )}
-
                 <p className="text-sm text-slate-500 line-clamp-2 mb-4">{job.description}</p>
 
                 {(job.requiredSkills as string[])?.length > 0 && (
