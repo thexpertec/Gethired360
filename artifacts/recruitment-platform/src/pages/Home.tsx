@@ -67,7 +67,7 @@ function Header() {
 
         <div className="flex items-center gap-2">
           {stored ? (
-            <Link href={`/candidate/${stored.id}`} className="px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/5 rounded-xl transition-colors">
+            <Link href={`/candidate/${stored.id}`} className="px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/5 transition-colors">
               My Dashboard
             </Link>
           ) : (
@@ -75,7 +75,7 @@ function Header() {
               Sign In
             </Link>
           )}
-          <Link href="/register" className="hidden sm:flex items-center gap-1.5 px-5 py-2.5 bg-primary text-white font-semibold text-sm rounded-xl shadow-md shadow-primary/20 hover:bg-primary/90 hover:-translate-y-0.5 transition-all">
+          <Link href="/register" className="hidden sm:flex items-center gap-1.5 px-5 py-2.5 bg-primary text-white font-semibold text-sm shadow-md shadow-primary/20 hover:bg-primary/90 hover:-translate-y-0.5 transition-all">
             Post a Job <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
@@ -145,10 +145,10 @@ function HeroSlider() {
         </div>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-8">
-          <Link href="#jobs" className="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-white font-semibold shadow-lg shadow-primary/25 hover:shadow-xl hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2">
+          <Link href="#jobs" className="w-full sm:w-auto px-8 py-4 bg-primary text-white font-semibold shadow-lg shadow-primary/25 hover:shadow-xl hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2">
             Find Jobs <Search className="w-5 h-5" />
           </Link>
-          <Link href="/register" className="w-full sm:w-auto px-8 py-4 rounded-xl bg-white text-slate-900 border-2 border-slate-200 font-semibold shadow-sm hover:border-primary/30 hover:bg-slate-50 transition-all flex items-center justify-center gap-2">
+          <Link href="/register" className="w-full sm:w-auto px-8 py-4 bg-white text-slate-900 border-2 border-slate-200 font-semibold shadow-sm hover:border-primary/30 hover:bg-slate-50 transition-all flex items-center justify-center gap-2">
             Post a Job <Send className="w-5 h-5" />
           </Link>
         </div>
@@ -299,10 +299,10 @@ function FeaturedJobs() {
                 )}
 
                 <div className="flex flex-col sm:flex-row gap-2 pt-3 border-t border-slate-100">
-                  <Link href={stored ? `/candidate/${stored.id}#jobs` : "/login"} className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2.5 bg-primary text-white text-sm font-semibold rounded-xl hover:bg-primary/90 transition-colors">
+                  <Link href={stored ? `/candidate/${stored.id}#jobs` : "/login"} className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2.5 bg-primary text-white text-sm font-semibold hover:bg-primary/90 transition-colors">
                     Apply Now <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
-                  <Link href={stored ? `/candidate/${stored.id}#jobs` : "/login"} className="flex-1 sm:flex-none text-center px-4 py-2.5 border border-slate-200 text-slate-600 text-sm font-medium rounded-xl hover:bg-slate-50 transition-colors">
+                  <Link href={stored ? `/candidate/${stored.id}#jobs` : "/login"} className="flex-1 sm:flex-none text-center px-4 py-2.5 border border-slate-200 text-slate-600 text-sm font-medium hover:bg-slate-50 transition-colors">
                     Details
                   </Link>
                 </div>
@@ -312,7 +312,7 @@ function FeaturedJobs() {
         )}
 
         <div className="text-center mt-10">
-          <Link href={stored ? `/candidate/${stored.id}#jobs` : "/login"} className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl border-2 border-primary text-primary font-semibold hover:bg-primary hover:text-white transition-all">
+          <Link href={stored ? `/candidate/${stored.id}#jobs` : "/login"} className="inline-flex items-center gap-2 px-8 py-3.5 border-2 border-primary text-primary font-semibold hover:bg-primary hover:text-white transition-all">
             View All Jobs <ChevronRight className="w-5 h-5" />
           </Link>
         </div>
@@ -446,7 +446,7 @@ function HowItWorks() {
                 </div>
               ))}
             </div>
-            <Link href="/register" className="mt-8 inline-flex items-center gap-2 px-6 py-3 bg-primary text-white font-semibold rounded-xl hover:bg-primary/90 transition-colors">
+            <Link href="/register" className="mt-8 inline-flex items-center gap-2 px-6 py-3 bg-primary text-white font-semibold hover:bg-primary/90 transition-colors">
               Start Your Profile <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
@@ -471,7 +471,7 @@ function HowItWorks() {
                 </div>
               ))}
             </div>
-            <Link href="/register" className="mt-8 inline-flex items-center gap-2 px-6 py-3 bg-violet-600 text-white font-semibold rounded-xl hover:bg-violet-700 transition-colors">
+            <Link href="/register" className="mt-8 inline-flex items-center gap-2 px-6 py-3 bg-violet-600 text-white font-semibold hover:bg-violet-700 transition-colors">
               Start Hiring <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
@@ -503,7 +503,7 @@ function CVBuilderSection() {
             <p className="text-white/60 max-w-xl mx-auto mb-8 text-lg">Generate a polished, ATS-friendly CV from your profile in seconds. No design skills needed.</p>
             <Link
               href={stored ? `/candidate/${stored.id}#documents` : "/register"}
-              className="inline-flex items-center gap-2 px-8 py-4 bg-white text-slate-900 font-semibold rounded-xl shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all"
+              className="inline-flex items-center gap-2 px-8 py-4 bg-white text-slate-900 font-semibold shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all"
             >
               Build Your CV <ArrowRight className="w-5 h-5" />
             </Link>
@@ -545,7 +545,7 @@ function GetHiredSection() {
           ))}
         </div>
         <div className="text-center">
-          <Link href={stored ? `/candidate/${stored.id}#jobs` : "/register"} className="inline-flex items-center gap-2 px-8 py-3.5 bg-primary text-white font-semibold rounded-xl shadow-md hover:bg-primary/90 transition-all">
+          <Link href={stored ? `/candidate/${stored.id}#jobs` : "/register"} className="inline-flex items-center gap-2 px-8 py-3.5 bg-primary text-white font-semibold shadow-md hover:bg-primary/90 transition-all">
             Apply for a Job <ArrowRight className="w-5 h-5" />
           </Link>
         </div>
@@ -584,7 +584,7 @@ function HireFastSection() {
           ))}
         </div>
         <div className="text-center">
-          <Link href="/register" className="inline-flex items-center gap-2 px-8 py-3.5 bg-violet-600 text-white font-semibold rounded-xl shadow-md hover:bg-violet-700 transition-all">
+          <Link href="/register" className="inline-flex items-center gap-2 px-8 py-3.5 bg-violet-600 text-white font-semibold shadow-md hover:bg-violet-700 transition-all">
             Post a Job <ArrowRight className="w-5 h-5" />
           </Link>
         </div>
