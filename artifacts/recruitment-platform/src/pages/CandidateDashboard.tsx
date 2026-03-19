@@ -352,6 +352,43 @@ export default function CandidateDashboard() {
           </div>
         </main>
       </div>
+      {/* Sticky Profile Completion CTA */}
+      <div className="fixed bottom-0 left-0 right-0 z-50">
+        {completionPct < 100 ? (
+          <div className="bg-white border-t border-slate-200 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
+            <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row items-center gap-3">
+              <div className="flex-1 min-w-0 w-full">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-xs font-bold text-amber-600 flex items-center gap-1.5">
+                    <AlertCircle className="w-3.5 h-3.5" />
+                    You Can't be Shortlisted for Interview With Incomplete Profile
+                  </span>
+                  <span className="text-xs font-bold text-primary">{completionPct}%</span>
+                </div>
+                <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div className="h-full bg-gradient-to-r from-primary to-emerald-400 rounded-full transition-all duration-700" style={{ width: `${completionPct}%` }} />
+                </div>
+              </div>
+              <button className="w-full sm:w-auto shrink-0 px-6 py-2.5 bg-primary text-white text-sm font-semibold rounded-xl hover:bg-primary/90 transition-colors shadow-md shadow-primary/20">
+                Complete Your Profile
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="bg-white border-t border-slate-200 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
+            <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-sm font-semibold text-emerald-600">
+                <CheckCircle2 className="w-5 h-5" />
+                All Set! Your Profile is Complete
+              </div>
+              <Link href={`/candidate/${id}#jobs`} className="w-full sm:w-auto shrink-0 px-6 py-2.5 bg-primary text-white text-sm font-semibold rounded-xl hover:bg-primary/90 transition-colors shadow-md shadow-primary/20 text-center" onClick={() => setActiveSection("jobs")}>
+                Jobs for You
+              </Link>
+            </div>
+          </div>
+        )}
+      </div>
+
       <WhatsAppButton />
     </div>
   );
