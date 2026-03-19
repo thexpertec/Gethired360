@@ -257,89 +257,265 @@ function ExpForm({ form, s }: { form: any; s: (k: string, v: any) => void }) {
 }
 
 // ─── SKILLS ───────────────────────────────────────────────────────────────────
-const SKILL_CATS = ["Technical", "Soft Skill"];
 const PROFICIENCY = ["Beginner", "Intermediate", "Advanced", "Expert"];
-const PROF_COLORS: Record<string, string> = { Beginner: "bg-slate-100 text-slate-600", Intermediate: "bg-blue-50 text-blue-700", Advanced: "bg-emerald-50 text-emerald-700", Expert: "bg-amber-50 text-amber-700" };
-const blankSkill = { skillName: "", skillCategory: "Technical", proficiencyLevel: "Intermediate", yearsOfExperience: "", isPrimary: false };
+const PROF_COLORS: Record<string, string> = { Beginner: "bg-blue-100 text-blue-700", Intermediate: "bg-amber-100 text-amber-700", Advanced: "bg-emerald-100 text-emerald-700", Expert: "bg-purple-100 text-purple-700" };
+
+const SKILL_CATEGORIES: Record<string, string[]> = {
+  "Frontend Development": ["HTML", "CSS", "JavaScript", "TypeScript", "React", "Angular", "Vue.js", "Next.js", "Svelte", "Tailwind CSS", "Bootstrap", "SASS/SCSS", "jQuery", "Redux", "Webpack", "Vite"],
+  "Backend Development": ["Node.js", "Express.js", "Python", "Django", "Flask", "Java", "Spring Boot", "PHP", "Laravel", "Ruby on Rails", "Go", "Rust", "C#", ".NET", "GraphQL", "REST API"],
+  "Mobile Development": ["React Native", "Flutter", "Swift", "Kotlin", "Dart", "Ionic", "Xamarin", "Objective-C", "Android SDK", "iOS Development"],
+  "Database & Storage": ["PostgreSQL", "MySQL", "MongoDB", "Redis", "Firebase", "SQLite", "Oracle", "SQL Server", "DynamoDB", "Elasticsearch", "Cassandra"],
+  "Cloud & DevOps": ["AWS", "Azure", "Google Cloud", "Docker", "Kubernetes", "CI/CD", "Jenkins", "Terraform", "Ansible", "Linux", "Nginx", "Apache", "GitHub Actions", "GitLab CI"],
+  "Data Science & AI": ["Machine Learning", "Deep Learning", "TensorFlow", "PyTorch", "Pandas", "NumPy", "Scikit-learn", "NLP", "Computer Vision", "Data Analysis", "R", "Jupyter", "Power BI", "Tableau"],
+  "Design & UI/UX": ["Figma", "Adobe XD", "Photoshop", "Illustrator", "Sketch", "InVision", "Wireframing", "Prototyping", "User Research", "Responsive Design", "Accessibility"],
+  "Project Management": ["Agile", "Scrum", "Kanban", "Jira", "Trello", "Asana", "Confluence", "Risk Management", "Stakeholder Management", "PMP", "PRINCE2"],
+  "Soft Skills": ["Communication", "Leadership", "Teamwork", "Problem Solving", "Critical Thinking", "Time Management", "Adaptability", "Creativity", "Negotiation", "Presentation Skills", "Conflict Resolution"],
+  "Other": ["Blockchain", "IoT", "Cybersecurity", "SEO", "Digital Marketing", "Content Writing", "Video Editing", "3D Modeling", "Game Development", "AR/VR"],
+};
 
 export function SkillsSection({ candidateId }: { candidateId: number }) {
   const { toast } = useToast();
   const invalidate = useInvalidate(candidateId);
   const { data: list = [], isLoading } = useGetSkills(candidateId);
-  const { mutate: add, isPending: adding } = useAddSkill();
-  const { mutate: update, isPending: updating } = useUpdateSkill();
+  const { mutate: add } = useAddSkill();
+  const { mutate: update } = useUpdateSkill();
   const { mutate: remove } = useDeleteSkill();
-  const [editId, setEditId] = useState<number | "new" | null>(null);
-  const [form, setForm] = useState(blankSkill);
-  const s = (k: string, v: any) => setForm(p => ({ ...p, [k]: v }));
 
-  const startNew = () => { setForm(blankSkill); setEditId("new"); };
-  const startEdit = (sk: any) => { setForm({ skillName: sk.skillName ?? "", skillCategory: sk.skillCategory ?? "Technical", proficiencyLevel: sk.proficiencyLevel ?? "Intermediate", yearsOfExperience: sk.yearsOfExperience?.toString() ?? "", isPrimary: sk.isPrimary ?? false }); setEditId(sk.id); };
-  const cancel = () => { setEditId(null); setForm(blankSkill); };
-  const save = () => {
-    if (!form.skillName) return toast({ title: "Skill name is required", variant: "destructive" });
-    const payload = { skillName: form.skillName, skillCategory: form.skillCategory, proficiencyLevel: form.proficiencyLevel, yearsOfExperience: form.yearsOfExperience ? parseInt(form.yearsOfExperience) : null, isPrimary: form.isPrimary };
-    if (editId === "new") {
-      add({ id: candidateId, data: payload as any }, {
-        onSuccess: () => { cancel(); invalidate("skills"); toast({ title: "Skill added" }); },
-        onError: () => toast({ title: "Failed to save", variant: "destructive" }),
-      });
+  const [selectedCategory, setSelectedCategory] = useState("");
+  const [selectedNewSkills, setSelectedNewSkills] = useState<string[]>([]);
+  const [pendingRows, setPendingRows] = useState<{ skillName: string; proficiencyLevel: string; yearsOfExperience: string }[]>([]);
+  const [saving, setSaving] = useState(false);
+
+  const existingNames = new Set((list as any[]).map((s: any) => s.skillName));
+
+  const categorySkills = selectedCategory ? (SKILL_CATEGORIES[selectedCategory] ?? []).filter(s => !existingNames.has(s)) : [];
+
+  const toggleSkill = (skill: string) => {
+    if (selectedNewSkills.includes(skill)) {
+      setSelectedNewSkills(prev => prev.filter(s => s !== skill));
+      setPendingRows(prev => prev.filter(r => r.skillName !== skill));
     } else {
-      update({ id: candidateId, skillId: editId as number, data: payload as any }, {
-        onSuccess: () => { cancel(); invalidate("skills"); toast({ title: "Skill updated" }); },
-        onError: () => toast({ title: "Failed to save", variant: "destructive" }),
-      });
+      setSelectedNewSkills(prev => [...prev, skill]);
+      setPendingRows(prev => [...prev, { skillName: skill, proficiencyLevel: "Intermediate", yearsOfExperience: "1" }]);
     }
+  };
+
+  const updatePendingRow = (skillName: string, field: string, value: string) => {
+    setPendingRows(prev => prev.map(r => r.skillName === skillName ? { ...r, [field]: value } : r));
+  };
+
+  const saveAll = async () => {
+    if (pendingRows.length === 0) return;
+    setSaving(true);
+    let count = 0;
+    try {
+      for (const row of pendingRows) {
+        await new Promise<void>((resolve) => {
+          add({ id: candidateId, data: { skillName: row.skillName, skillCategory: selectedCategory, proficiencyLevel: row.proficiencyLevel, yearsOfExperience: row.yearsOfExperience ? parseInt(row.yearsOfExperience) : null, isPrimary: false } as any }, {
+            onSuccess: () => { count++; resolve(); },
+            onError: () => { resolve(); },
+          });
+        });
+      }
+    } finally {
+      setSaving(false);
+      setSelectedCategory("");
+      setSelectedNewSkills([]);
+      setPendingRows([]);
+      invalidate("skills");
+      if (count > 0) toast({ title: `${count} skill${count > 1 ? "s" : ""} added` });
+      else toast({ title: "Failed to save skills", variant: "destructive" });
+    }
+  };
+
+  const updateExisting = (sk: any, field: string, value: string) => {
+    const payload: any = {};
+    if (field === "proficiencyLevel") payload.proficiencyLevel = value;
+    if (field === "yearsOfExperience") payload.yearsOfExperience = value ? parseInt(value) : null;
+    update({ id: candidateId, skillId: sk.id, data: payload }, {
+      onSuccess: () => { invalidate("skills"); },
+      onError: () => toast({ title: "Failed to update", variant: "destructive" }),
+    });
   };
 
   if (isLoading) return <div className="flex justify-center py-8"><Loader2 className="animate-spin text-primary" /></div>;
 
+  const grouped: Record<string, any[]> = {};
+  (list as any[]).forEach((sk: any) => {
+    const cat = sk.skillCategory || "Other";
+    if (!grouped[cat]) grouped[cat] = [];
+    grouped[cat].push(sk);
+  });
+
   return (
-    <div className="space-y-4">
-      {(list as any[]).length === 0 && editId !== "new" && <EmptyState label="Skill" onAdd={startNew} />}
-      <div className="flex flex-wrap gap-3">
-        {(list as any[]).map((sk: any) => (
-          <div key={sk.id} className={`flex items-center gap-2 px-3 py-2 rounded-xl border ${sk.isPrimary ? "border-amber-300 bg-amber-50" : "border-slate-200 bg-white"}`}>
-            {sk.isPrimary && <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />}
-            <span className="text-sm font-medium text-slate-800">{sk.skillName}</span>
-            <span className={`text-xs px-1.5 py-0.5 rounded-md font-medium ${PROF_COLORS[sk.proficiencyLevel] ?? "bg-slate-100 text-slate-600"}`}>{sk.proficiencyLevel}</span>
-            <span className="text-xs text-slate-400">{sk.skillCategory}</span>
-            {sk.yearsOfExperience && <span className="text-xs text-slate-400">{sk.yearsOfExperience}yr</span>}
-            <Btn variant="ghost" size="sm" onClick={() => startEdit(sk)}><Pencil className="w-3 h-3" /></Btn>
-            <Btn variant="ghost" size="sm" onClick={() => remove({ id: candidateId, skillId: sk.id }, { onSuccess: () => { invalidate("skills"); toast({ title: "Removed" }); } })}><Trash2 className="w-3 h-3 text-red-400" /></Btn>
-          </div>
-        ))}
-      </div>
-      {typeof editId === "number" && (
-        <Card className="border-primary/30 bg-primary/5">
-          <SkillForm form={form} s={s} />
-          <div className="flex gap-2 mt-4">
-            <Btn onClick={save} disabled={updating}>{updating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} Save</Btn>
-            <Btn variant="ghost" onClick={cancel}><X className="w-4 h-4" /> Cancel</Btn>
-          </div>
-        </Card>
+    <div className="space-y-6">
+      {(list as any[]).length > 0 && (
+        <div className="space-y-4">
+          {Object.entries(grouped).map(([cat, skills]) => (
+            <div key={cat}>
+              <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">{cat}</h4>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="bg-slate-50">
+                      <th className="text-left px-3 py-2 font-semibold text-slate-600 rounded-tl-lg">Skill</th>
+                      <th className="text-left px-3 py-2 font-semibold text-slate-600">Level</th>
+                      <th className="text-left px-3 py-2 font-semibold text-slate-600">Years Using</th>
+                      <th className="text-right px-3 py-2 rounded-tr-lg w-10"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {skills.map((sk: any) => (
+                      <tr key={sk.id} className="border-b border-slate-100 hover:bg-slate-50/50">
+                        <td className="px-3 py-2.5">
+                          <span className="font-medium text-slate-800">{sk.skillName}</span>
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <select
+                            value={sk.proficiencyLevel}
+                            onChange={e => updateExisting(sk, "proficiencyLevel", e.target.value)}
+                            className="px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs font-medium outline-none focus:ring-2 focus:ring-primary/30 cursor-pointer"
+                          >
+                            {PROFICIENCY.map(p => <option key={p}>{p}</option>)}
+                          </select>
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <div className="flex items-center gap-1">
+                            <input
+                              type="number"
+                              min="0"
+                              max="40"
+                              value={sk.yearsOfExperience ?? ""}
+                              onChange={e => updateExisting(sk, "yearsOfExperience", e.target.value)}
+                              className="w-16 px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:ring-2 focus:ring-primary/30"
+                            />
+                            <span className="text-xs text-slate-400">yr</span>
+                          </div>
+                        </td>
+                        <td className="px-3 py-2.5 text-right">
+                          <button
+                            onClick={() => remove({ id: candidateId, skillId: sk.id }, { onSuccess: () => { invalidate("skills"); toast({ title: "Removed" }); } })}
+                            className="p-1 text-slate-400 hover:text-red-500 transition-colors rounded-lg hover:bg-red-50"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ))}
+        </div>
       )}
-      {editId === "new" && (
-        <Card className="border-primary/30 bg-primary/5">
-          <SkillForm form={form} s={s} />
-          <div className="flex gap-2 mt-4">
-            <Btn onClick={save} disabled={adding}>{adding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} Save</Btn>
-            <Btn variant="ghost" onClick={cancel}><X className="w-4 h-4" /> Cancel</Btn>
+
+      <Card className="border-dashed border-primary/30 bg-primary/5">
+        <h4 className="text-sm font-semibold text-slate-700 mb-3">Add Skills</h4>
+        <div className="space-y-4">
+          <div>
+            <Label required>Select Category</Label>
+            <Select
+              value={selectedCategory}
+              onChange={e => { setSelectedCategory(e.target.value); setSelectedNewSkills([]); setPendingRows([]); }}
+            >
+              <option value="">-- Choose a category --</option>
+              {Object.keys(SKILL_CATEGORIES).map(c => <option key={c} value={c}>{c}</option>)}
+            </Select>
           </div>
-        </Card>
-      )}
-      {editId !== "new" && <Btn variant="outline" onClick={startNew}><Plus className="w-4 h-4" /> Add Skill</Btn>}
-    </div>
-  );
-}
-function SkillForm({ form, s }: { form: any; s: (k: string, v: any) => void }) {
-  return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <div><Label required>Skill Name</Label><Input value={form.skillName} onChange={e => s("skillName", e.target.value)} placeholder="React.js" /></div>
-      <div><Label required>Category</Label><Select value={form.skillCategory} onChange={e => s("skillCategory", e.target.value)}>{SKILL_CATS.map(c => <option key={c}>{c}</option>)}</Select></div>
-      <div><Label required>Proficiency Level</Label><Select value={form.proficiencyLevel} onChange={e => s("proficiencyLevel", e.target.value)}>{PROFICIENCY.map(p => <option key={p}>{p}</option>)}</Select></div>
-      <div><Label>Years of Experience</Label><Input type="number" min="0" max="40" value={form.yearsOfExperience} onChange={e => s("yearsOfExperience", e.target.value)} placeholder="3" /></div>
-      <div className="flex items-center gap-2 pt-2 col-span-full"><label className="flex items-center gap-2 cursor-pointer text-sm text-slate-600"><input type="checkbox" checked={form.isPrimary} onChange={e => s("isPrimary", e.target.checked)} className="rounded" /><Star className="w-4 h-4 text-amber-500" /> Mark as Primary Skill</label></div>
+
+          {selectedCategory && categorySkills.length > 0 && (
+            <div>
+              <Label>Select Skills <span className="text-slate-400 font-normal">(choose multiple)</span></Label>
+              <div className="flex flex-wrap gap-2 mt-1 max-h-40 overflow-y-auto p-2 border border-slate-200 rounded-xl bg-white">
+                {categorySkills.map(skill => {
+                  const selected = selectedNewSkills.includes(skill);
+                  return (
+                    <button
+                      key={skill}
+                      type="button"
+                      onClick={() => toggleSkill(skill)}
+                      className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all border ${
+                        selected
+                          ? "bg-primary text-white border-primary shadow-sm"
+                          : "bg-white text-slate-600 border-slate-200 hover:border-primary/50 hover:text-primary"
+                      }`}
+                    >
+                      {selected && <span className="mr-1">✓</span>}{skill}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {selectedCategory && categorySkills.length === 0 && (
+            <p className="text-xs text-slate-400 italic">All skills from this category have already been added.</p>
+          )}
+
+          {pendingRows.length > 0 && (
+            <div>
+              <Label>Configure Selected Skills</Label>
+              <div className="overflow-x-auto mt-1">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="bg-slate-50">
+                      <th className="text-left px-3 py-2 font-semibold text-slate-600 rounded-tl-lg">Skill</th>
+                      <th className="text-left px-3 py-2 font-semibold text-slate-600">Level</th>
+                      <th className="text-left px-3 py-2 font-semibold text-slate-600">Years Using</th>
+                      <th className="text-right px-3 py-2 rounded-tr-lg w-10"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pendingRows.map(row => (
+                      <tr key={row.skillName} className="border-b border-slate-100">
+                        <td className="px-3 py-2.5">
+                          <span className="font-medium text-slate-800">{row.skillName}</span>
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <select
+                            value={row.proficiencyLevel}
+                            onChange={e => updatePendingRow(row.skillName, "proficiencyLevel", e.target.value)}
+                            className="px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs font-medium outline-none focus:ring-2 focus:ring-primary/30 cursor-pointer"
+                          >
+                            {PROFICIENCY.map(p => <option key={p}>{p}</option>)}
+                          </select>
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <div className="flex items-center gap-1">
+                            <input
+                              type="number"
+                              min="0"
+                              max="40"
+                              value={row.yearsOfExperience}
+                              onChange={e => updatePendingRow(row.skillName, "yearsOfExperience", e.target.value)}
+                              className="w-16 px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:ring-2 focus:ring-primary/30"
+                            />
+                            <span className="text-xs text-slate-400">yr</span>
+                          </div>
+                        </td>
+                        <td className="px-3 py-2.5 text-right">
+                          <button onClick={() => toggleSkill(row.skillName)} className="p-1 text-slate-400 hover:text-red-500 transition-colors rounded-lg hover:bg-red-50">
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="flex gap-2 mt-3">
+                <Btn onClick={saveAll} disabled={saving}>
+                  {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} Save {pendingRows.length} Skill{pendingRows.length > 1 ? "s" : ""}
+                </Btn>
+                <Btn variant="ghost" onClick={() => { setSelectedCategory(""); setSelectedNewSkills([]); setPendingRows([]); }}>
+                  <X className="w-4 h-4" /> Cancel
+                </Btn>
+              </div>
+            </div>
+          )}
+        </div>
+      </Card>
     </div>
   );
 }
