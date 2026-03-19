@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useGetEducation, useAddEducation, useUpdateEducation, useDeleteEducation,
@@ -260,18 +260,93 @@ function ExpForm({ form, s }: { form: any; s: (k: string, v: any) => void }) {
 const PROFICIENCY = ["Beginner", "Intermediate", "Advanced", "Expert"];
 const PROF_COLORS: Record<string, string> = { Beginner: "bg-blue-100 text-blue-700", Intermediate: "bg-amber-100 text-amber-700", Advanced: "bg-emerald-100 text-emerald-700", Expert: "bg-purple-100 text-purple-700" };
 
-const SKILL_CATEGORIES: Record<string, string[]> = {
-  "Frontend Development": ["HTML", "CSS", "JavaScript", "TypeScript", "React", "Angular", "Vue.js", "Next.js", "Svelte", "Tailwind CSS", "Bootstrap", "SASS/SCSS", "jQuery", "Redux", "Webpack", "Vite"],
-  "Backend Development": ["Node.js", "Express.js", "Python", "Django", "Flask", "Java", "Spring Boot", "PHP", "Laravel", "Ruby on Rails", "Go", "Rust", "C#", ".NET", "GraphQL", "REST API"],
-  "Mobile Development": ["React Native", "Flutter", "Swift", "Kotlin", "Dart", "Ionic", "Xamarin", "Objective-C", "Android SDK", "iOS Development"],
-  "Database & Storage": ["PostgreSQL", "MySQL", "MongoDB", "Redis", "Firebase", "SQLite", "Oracle", "SQL Server", "DynamoDB", "Elasticsearch", "Cassandra"],
-  "Cloud & DevOps": ["AWS", "Azure", "Google Cloud", "Docker", "Kubernetes", "CI/CD", "Jenkins", "Terraform", "Ansible", "Linux", "Nginx", "Apache", "GitHub Actions", "GitLab CI"],
-  "Data Science & AI": ["Machine Learning", "Deep Learning", "TensorFlow", "PyTorch", "Pandas", "NumPy", "Scikit-learn", "NLP", "Computer Vision", "Data Analysis", "R", "Jupyter", "Power BI", "Tableau"],
-  "Design & UI/UX": ["Figma", "Adobe XD", "Photoshop", "Illustrator", "Sketch", "InVision", "Wireframing", "Prototyping", "User Research", "Responsive Design", "Accessibility"],
-  "Project Management": ["Agile", "Scrum", "Kanban", "Jira", "Trello", "Asana", "Confluence", "Risk Management", "Stakeholder Management", "PMP", "PRINCE2"],
-  "Soft Skills": ["Communication", "Leadership", "Teamwork", "Problem Solving", "Critical Thinking", "Time Management", "Adaptability", "Creativity", "Negotiation", "Presentation Skills", "Conflict Resolution"],
-  "Other": ["Blockchain", "IoT", "Cybersecurity", "SEO", "Digital Marketing", "Content Writing", "Video Editing", "3D Modeling", "Game Development", "AR/VR"],
+const SKILL_DATABASE: Record<string, Record<string, string[]>> = {
+  "IT & Software": {
+    "Frontend Development": ["HTML", "CSS", "JavaScript", "TypeScript", "React", "Angular", "Vue.js", "Next.js", "Svelte", "Tailwind CSS", "Bootstrap", "SASS/SCSS", "jQuery", "Redux", "Webpack", "Vite"],
+    "Backend Development": ["Node.js", "Express.js", "Python", "Django", "Flask", "Java", "Spring Boot", "PHP", "Laravel", "Ruby on Rails", "Go", "Rust", "C#", ".NET", "GraphQL", "REST API"],
+    "Mobile Development": ["React Native", "Flutter", "Swift", "Kotlin", "Dart", "Ionic", "Xamarin", "Objective-C", "Android SDK", "iOS Development"],
+    "Database & Storage": ["PostgreSQL", "MySQL", "MongoDB", "Redis", "Firebase", "SQLite", "Oracle", "SQL Server", "DynamoDB", "Elasticsearch", "Cassandra"],
+    "Cloud & DevOps": ["AWS", "Azure", "Google Cloud", "Docker", "Kubernetes", "CI/CD", "Jenkins", "Terraform", "Ansible", "Linux", "Nginx", "Apache", "GitHub Actions", "GitLab CI"],
+    "Quality Assurance": ["Selenium", "Cypress", "Jest", "Mocha", "Playwright", "Appium", "JUnit", "TestNG", "Postman", "Load Testing", "Manual Testing"],
+    "Cybersecurity": ["Network Security", "Penetration Testing", "SIEM", "Firewall Management", "Ethical Hacking", "SOC", "Vulnerability Assessment", "ISO 27001", "OWASP"],
+    "ERP & CRM": ["SAP", "Oracle ERP", "Salesforce", "HubSpot", "Zoho CRM", "Microsoft Dynamics", "Odoo", "NetSuite"],
+  },
+  "Data & Analytics": {
+    "Data Science": ["Machine Learning", "Deep Learning", "TensorFlow", "PyTorch", "Pandas", "NumPy", "Scikit-learn", "NLP", "Computer Vision", "Data Analysis", "R", "Jupyter"],
+    "Business Intelligence": ["Power BI", "Tableau", "Looker", "Google Data Studio", "QlikView", "SSRS", "Crystal Reports", "Data Warehousing"],
+    "Big Data": ["Hadoop", "Spark", "Kafka", "Hive", "Airflow", "Databricks", "Snowflake", "ETL Pipelines"],
+  },
+  "Design & Creative": {
+    "UI/UX Design": ["Figma", "Adobe XD", "Sketch", "InVision", "Wireframing", "Prototyping", "User Research", "Responsive Design", "Accessibility", "Design Systems"],
+    "Graphic Design": ["Photoshop", "Illustrator", "InDesign", "Canva", "CorelDRAW", "Brand Identity", "Typography", "Print Design"],
+    "Motion & Video": ["After Effects", "Premiere Pro", "DaVinci Resolve", "Final Cut Pro", "Blender", "Cinema 4D", "Motion Graphics", "Video Editing"],
+    "3D & Animation": ["3ds Max", "Maya", "Blender 3D", "ZBrush", "Unity 3D", "Unreal Engine", "AR/VR Design"],
+  },
+  "Accounting & Audit": {
+    "Financial Accounting": ["General Ledger", "Accounts Payable", "Accounts Receivable", "Financial Statements", "GAAP", "IFRS", "QuickBooks", "Xero", "Tally"],
+    "Auditing": ["Internal Audit", "External Audit", "Risk Assessment", "Compliance Audit", "SOX Compliance", "Forensic Accounting"],
+    "Taxation": ["Income Tax", "Sales Tax", "Corporate Tax", "Tax Planning", "FBR Filing", "GST", "Tax Advisory"],
+    "Cost & Management": ["Cost Accounting", "Budgeting", "Variance Analysis", "Management Reporting", "ABC Costing"],
+  },
+  "Marketing & Sales": {
+    "Digital Marketing": ["SEO", "SEM", "Google Ads", "Facebook Ads", "Social Media Marketing", "Email Marketing", "Content Marketing", "Analytics", "Marketing Automation"],
+    "Sales": ["B2B Sales", "B2C Sales", "Lead Generation", "CRM Management", "Account Management", "Sales Strategy", "Cold Calling", "Negotiation"],
+    "Brand & Content": ["Brand Strategy", "Copywriting", "Content Writing", "Blogging", "PR & Communications", "Influencer Marketing"],
+  },
+  "Human Resources": {
+    "Recruitment & Talent": ["Talent Acquisition", "Headhunting", "Employer Branding", "ATS Management", "Interview Skills", "Campus Recruitment"],
+    "HR Operations": ["Payroll Management", "Employee Relations", "HRIS", "Performance Management", "Compensation & Benefits", "HR Policies", "Labor Law"],
+    "Training & Development": ["Learning & Development", "Training Facilitation", "Onboarding", "Organizational Development", "Succession Planning"],
+  },
+  "Finance & Banking": {
+    "Corporate Finance": ["Financial Modeling", "Valuation", "M&A", "Investment Banking", "Capital Markets", "Equity Research"],
+    "Banking Operations": ["Credit Analysis", "Risk Management", "KYC/AML", "Trade Finance", "Treasury Management", "Loan Processing"],
+    "Insurance": ["Underwriting", "Claims Management", "Actuarial Science", "Reinsurance", "Policy Administration"],
+  },
+  "Engineering": {
+    "Civil Engineering": ["AutoCAD", "Revit", "Structural Analysis", "Surveying", "Project Estimation", "Construction Management"],
+    "Electrical Engineering": ["PLC Programming", "SCADA", "Circuit Design", "Power Systems", "PCB Design", "Embedded Systems"],
+    "Mechanical Engineering": ["SolidWorks", "CATIA", "ANSYS", "HVAC", "Thermodynamics", "CNC Programming"],
+    "Chemical Engineering": ["Process Design", "Quality Control", "GMP", "Petrochemicals", "Environmental Engineering"],
+  },
+  "Healthcare & Medical": {
+    "Clinical": ["Patient Care", "Diagnostics", "Surgery", "Emergency Medicine", "Pharmacy", "Lab Testing", "Radiology"],
+    "Healthcare IT": ["EMR/EHR Systems", "Medical Coding", "HIPAA Compliance", "Telemedicine", "Health Informatics"],
+    "Nursing & Support": ["Nursing Care", "ICU Management", "Geriatric Care", "Physiotherapy", "Nutrition & Dietetics"],
+  },
+  "Education & Training": {
+    "Teaching": ["Curriculum Design", "Lesson Planning", "Classroom Management", "E-Learning", "Assessment Design", "Special Education"],
+    "Research": ["Academic Research", "Grant Writing", "Peer Review", "Data Collection", "Scientific Writing"],
+  },
+  "Legal & Compliance": {
+    "Legal Practice": ["Corporate Law", "Contract Drafting", "Litigation", "Intellectual Property", "Labor Law", "Regulatory Compliance"],
+    "Compliance & Risk": ["Risk Assessment", "Anti-Money Laundering", "Data Privacy", "GDPR", "Internal Controls"],
+  },
+  "Supply Chain & Logistics": {
+    "Supply Chain": ["Procurement", "Vendor Management", "Inventory Management", "Demand Planning", "SAP MM"],
+    "Logistics": ["Warehouse Management", "Fleet Management", "Import/Export", "Last Mile Delivery", "Freight Forwarding"],
+  },
+  "Management & Leadership": {
+    "Project Management": ["Agile", "Scrum", "Kanban", "Jira", "Trello", "Asana", "Confluence", "Risk Management", "Stakeholder Management", "PMP", "PRINCE2"],
+    "General Management": ["Strategic Planning", "Operations Management", "Business Development", "P&L Management", "KPI Tracking"],
+    "Soft Skills": ["Communication", "Leadership", "Teamwork", "Problem Solving", "Critical Thinking", "Time Management", "Adaptability", "Creativity", "Negotiation", "Presentation Skills", "Conflict Resolution"],
+  },
 };
+
+type CategoryPath = { mainCategory: string; subCategory: string; displayPath: string };
+
+const ALL_CATEGORY_PATHS: CategoryPath[] = Object.entries(SKILL_DATABASE).flatMap(
+  ([main, subs]) => Object.keys(subs).map(sub => ({ mainCategory: main, subCategory: sub, displayPath: `${main} > ${sub}` }))
+);
+
+function getSkillsForPath(path: string): string[] {
+  for (const [main, subs] of Object.entries(SKILL_DATABASE)) {
+    for (const [sub, skills] of Object.entries(subs)) {
+      if (`${main} > ${sub}` === path) return skills;
+    }
+  }
+  return [];
+}
 
 export function SkillsSection({ candidateId }: { candidateId: number }) {
   const { toast } = useToast();
@@ -282,13 +357,28 @@ export function SkillsSection({ candidateId }: { candidateId: number }) {
   const { mutate: remove } = useDeleteSkill();
 
   const [selectedCategory, setSelectedCategory] = useState("");
+  const [categoryQuery, setCategoryQuery] = useState("");
+  const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
+  const categoryRef = useRef<HTMLDivElement>(null);
   const [selectedNewSkills, setSelectedNewSkills] = useState<string[]>([]);
   const [pendingRows, setPendingRows] = useState<{ skillName: string; proficiencyLevel: string; yearsOfExperience: string }[]>([]);
   const [saving, setSaving] = useState(false);
 
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (categoryRef.current && !categoryRef.current.contains(e.target as Node)) setCategoryDropdownOpen(false);
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
   const existingNames = new Set((list as any[]).map((s: any) => s.skillName));
 
-  const categorySkills = selectedCategory ? (SKILL_CATEGORIES[selectedCategory] ?? []).filter(s => !existingNames.has(s)) : [];
+  const filteredCategoryPaths = categoryQuery.trim()
+    ? ALL_CATEGORY_PATHS.filter(cp => cp.displayPath.toLowerCase().includes(categoryQuery.toLowerCase()))
+    : ALL_CATEGORY_PATHS;
+
+  const categorySkills = selectedCategory ? getSkillsForPath(selectedCategory).filter(s => !existingNames.has(s)) : [];
 
   const toggleSkill = (skill: string) => {
     if (selectedNewSkills.includes(skill)) {
@@ -413,15 +503,50 @@ export function SkillsSection({ candidateId }: { candidateId: number }) {
       <Card className="border-dashed border-primary/30 bg-primary/5">
         <h4 className="text-sm font-semibold text-slate-700 mb-3">Add Skills</h4>
         <div className="space-y-4">
-          <div>
-            <Label required>Select Category</Label>
-            <Select
-              value={selectedCategory}
-              onChange={e => { setSelectedCategory(e.target.value); setSelectedNewSkills([]); setPendingRows([]); }}
-            >
-              <option value="">-- Choose a category --</option>
-              {Object.keys(SKILL_CATEGORIES).map(c => <option key={c} value={c}>{c}</option>)}
-            </Select>
+          <div ref={categoryRef}>
+            <Label required>Skill Category</Label>
+            {selectedCategory ? (
+              <div className="flex items-center gap-2 mt-1">
+                <span className="inline-flex items-center gap-2 px-3 py-2 bg-primary/10 text-primary text-sm font-medium rounded-xl border border-primary/20">
+                  {selectedCategory}
+                  <button type="button" onClick={() => { setSelectedCategory(""); setCategoryQuery(""); setSelectedNewSkills([]); setPendingRows([]); }} className="hover:text-red-500 transition-colors">
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </span>
+              </div>
+            ) : (
+              <div className="relative mt-1">
+                <input
+                  type="text"
+                  value={categoryQuery}
+                  onChange={e => { setCategoryQuery(e.target.value); setCategoryDropdownOpen(true); }}
+                  onFocus={() => setCategoryDropdownOpen(true)}
+                  placeholder="Search category... e.g. Frontend, Accounting, Marketing"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
+                />
+                {categoryDropdownOpen && filteredCategoryPaths.length > 0 && (
+                  <div className="absolute z-50 mt-1 w-full max-h-56 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg">
+                    {filteredCategoryPaths.map(cp => (
+                      <button
+                        key={cp.displayPath}
+                        type="button"
+                        onClick={() => { setSelectedCategory(cp.displayPath); setCategoryQuery(""); setCategoryDropdownOpen(false); setSelectedNewSkills([]); setPendingRows([]); }}
+                        className="w-full text-left px-3 py-2.5 text-sm hover:bg-primary/5 hover:text-primary transition-colors border-b border-slate-50 last:border-b-0"
+                      >
+                        <span className="text-slate-400 font-medium">{cp.mainCategory}</span>
+                        <span className="text-slate-300 mx-1.5">›</span>
+                        <span className="text-slate-700 font-medium">{cp.subCategory}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {categoryDropdownOpen && categoryQuery && filteredCategoryPaths.length === 0 && (
+                  <div className="absolute z-50 mt-1 w-full bg-white border border-slate-200 rounded-xl shadow-lg px-3 py-3 text-sm text-slate-400">
+                    No matching categories found
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {selectedCategory && categorySkills.length > 0 && (
@@ -832,11 +957,129 @@ export function StrengthsSection({ candidateId }: { candidateId: number }) {
 }
 
 // ─── JOB PREFERENCES ─────────────────────────────────────────────────────────
-const ALL_INDUSTRIES = ["Information Technology", "Finance / Banking", "Healthcare", "Education", "Marketing", "E-Commerce", "Telecom", "Manufacturing", "Real Estate", "Media", "Other"];
+const ALL_INDUSTRIES = [
+  "Accounting / Finance", "Advertising / PR", "Agriculture / Farming", "Airlines / Aviation",
+  "Architecture / Interior Design", "Automotive", "Banking / Financial Services", "BPO / Call Center",
+  "Broadcasting / Media", "Chemical / Fertilizers", "Construction / Engineering", "Consulting",
+  "Consumer Goods / FMCG", "Defense / Military", "E-Commerce", "Education / Training",
+  "Electronics / Electrical", "Energy / Oil & Gas", "Entertainment / Gaming", "Environmental Services",
+  "Event Management", "Fashion / Apparel", "Food & Beverage", "Government / Public Sector",
+  "Healthcare / Hospital", "Hospitality / Hotel", "Human Resources / Recruitment", "Import / Export",
+  "Information Technology", "Insurance", "Internet / E-Services", "Legal / Law Firm",
+  "Logistics / Supply Chain", "Manufacturing", "Marketing / Digital Marketing", "Mining / Minerals",
+  "NGO / Non-Profit", "Pharmaceutical", "Photography / Videography", "Power / Utilities",
+  "Print / Publishing", "Real Estate / Property", "Retail / Wholesale", "Security / Safety",
+  "Shipping / Maritime", "Social Media", "Software Development", "Sports / Fitness",
+  "Telecom / ISP", "Textile / Garments", "Tourism / Travel", "Transportation",
+];
+const PAKISTAN_CITIES = [
+  "Abbottabad", "Ahmedpur East", "Arifwala", "Attock", "Bahawalnagar", "Bahawalpur",
+  "Bannu", "Batagram", "Bhakkar", "Bhalwal", "Bhimber", "Burewala",
+  "Chakwal", "Chaman", "Charsadda", "Chiniot", "Chishtian", "Chitral",
+  "Dadu", "Daska", "Dera Ghazi Khan", "Dera Ismail Khan", "Dikhan",
+  "Faisalabad", "Fateh Jang", "Ghotki", "Gilgit", "Gojra", "Gujranwala",
+  "Gujrat", "Gwadar", "Hafizabad", "Haripur", "Hasilpur", "Hassan Abdal",
+  "Haveli Lakha", "Hub", "Hyderabad", "Islamabad", "Jacobabad", "Jaranwala",
+  "Jatoi", "Jauharabad", "Jhang", "Jhelum", "Kamalia", "Kamoke", "Kandhkot",
+  "Karachi", "Kasur", "Khairpur", "Khanewal", "Khanpur", "Kharian",
+  "Khushab", "Khuzdar", "Kohat", "Kot Addu", "Kotli", "Kotri",
+  "Lahore", "Larkana", "Layyah", "Liaqatpur", "Lodhran", "Loralai",
+  "Malakand", "Mandi Bahauddin", "Mansehra", "Mardan", "Mian Channu",
+  "Mianwali", "Mingora", "Mirpur", "Mirpur Khas", "Mirpur Mathelo",
+  "Multan", "Muridke", "Murree", "Muzaffarabad", "Muzaffargarh",
+  "Narowal", "Nawabshah", "Nowshera", "Okara", "Pakpattan",
+  "Pano Aqil", "Pasrur", "Peshawar", "Pindi Bhattian", "Pishin",
+  "Quetta", "Rahim Yar Khan", "Rajanpur", "Rawalpindi",
+  "Sadiqabad", "Sahiwal", "Sambrial", "Sanghar", "Sargodha",
+  "Shahdadkot", "Shahdadpur", "Shahkot", "Sheikhupura", "Shikarpur",
+  "Sialkot", "Sibi", "Skardu", "Sukkur", "Swabi", "Swat",
+  "Talagang", "Tando Adam", "Tando Allahyar", "Tando Muhammad Khan",
+  "Tank", "Taxila", "Thatta", "Toba Tek Singh", "Turbat",
+  "Umerkot", "Upper Dir", "Vehari", "Wah Cantt", "Wazirabad",
+  "Zhob", "Ziarat", "International",
+];
 const JOB_TYPES = ["Full-time", "Part-time", "Internship", "Remote", "Hybrid", "Contract"];
 const WORK_MODES = ["On-site", "Remote", "Hybrid"];
-const CITIES = ["Karachi", "Lahore", "Islamabad", "Rawalpindi", "Peshawar", "Quetta", "Faisalabad", "Multan", "International"];
 const SHIFTS = ["Morning (9am-5pm)", "Evening (2pm-10pm)", "Night (10pm-6am)", "Flexible"];
+
+function SearchableMultiSelect({ label, options, selected, onChange, disabled }: {
+  label: string; options: string[]; selected: string[]; onChange: (v: string[]) => void; disabled?: boolean;
+}) {
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
+  const filtered = query.trim()
+    ? options.filter(o => o.toLowerCase().includes(query.toLowerCase()) && !selected.includes(o))
+    : options.filter(o => !selected.includes(o));
+
+  const addItem = (item: string) => { onChange([...selected, item]); setQuery(""); };
+  const removeItem = (item: string) => onChange(selected.filter(s => s !== item));
+
+  return (
+    <div ref={ref}>
+      <Label>{label}</Label>
+      <div className="mt-1.5 space-y-2">
+        {selected.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {selected.map(item => (
+              <span key={item} className="inline-flex items-center gap-1 px-2.5 py-1 bg-primary/10 text-primary text-xs font-medium rounded-lg">
+                {item}
+                {!disabled && (
+                  <button type="button" onClick={() => removeItem(item)} className="hover:text-red-500 transition-colors">
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+              </span>
+            ))}
+          </div>
+        )}
+        {!disabled && (
+          <div className="relative">
+            <input
+              type="text"
+              value={query}
+              onChange={e => { setQuery(e.target.value); setOpen(true); }}
+              onFocus={() => setOpen(true)}
+              placeholder={`Search ${label.toLowerCase()}...`}
+              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
+            />
+            {open && filtered.length > 0 && (
+              <div className="absolute z-50 mt-1 w-full max-h-48 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg">
+                {filtered.slice(0, 50).map(item => (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => { addItem(item); setOpen(true); }}
+                    className="w-full text-left px-3 py-2 text-sm text-slate-700 hover:bg-primary/5 hover:text-primary transition-colors"
+                  >
+                    {item}
+                  </button>
+                ))}
+                {filtered.length > 50 && (
+                  <div className="px-3 py-2 text-xs text-slate-400 border-t">Type to narrow down {filtered.length - 50} more results...</div>
+                )}
+              </div>
+            )}
+            {open && query && filtered.length === 0 && (
+              <div className="absolute z-50 mt-1 w-full bg-white border border-slate-200 rounded-xl shadow-lg px-3 py-3 text-sm text-slate-400">
+                No matches found
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export function PreferencesSection({ candidateId }: { candidateId: number }) {
   const { toast } = useToast();
@@ -904,10 +1147,22 @@ export function PreferencesSection({ candidateId }: { candidateId: number }) {
         ) : <Btn variant="outline" onClick={edit}><Pencil className="w-4 h-4" /> Edit Preferences</Btn>}
       </div>
       <div className="grid md:grid-cols-2 gap-6">
-        <Chips label="Preferred Industry" options={ALL_INDUSTRIES} field="preferredIndustries" />
+        <SearchableMultiSelect
+          label="Preferred Industry"
+          options={ALL_INDUSTRIES}
+          selected={cur?.preferredIndustries ?? []}
+          onChange={v => isEditing && setForm((p: any) => ({ ...p, preferredIndustries: v }))}
+          disabled={!isEditing}
+        />
         <Chips label="Preferred Job Type" options={JOB_TYPES} field="preferredJobTypes" />
         <Chips label="Preferred Work Mode" options={WORK_MODES} field="preferredWorkModes" />
-        <Chips label="Preferred Location" options={CITIES} field="preferredLocations" />
+        <SearchableMultiSelect
+          label="Preferred Location"
+          options={PAKISTAN_CITIES}
+          selected={cur?.preferredLocations ?? []}
+          onChange={v => isEditing && setForm((p: any) => ({ ...p, preferredLocations: v }))}
+          disabled={!isEditing}
+        />
       </div>
       <div className="grid md:grid-cols-2 gap-4">
         <div>

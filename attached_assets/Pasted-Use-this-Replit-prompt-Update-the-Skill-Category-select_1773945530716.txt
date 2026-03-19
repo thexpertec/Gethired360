@@ -1,0 +1,70 @@
+Use this Replit prompt:
+
+Update the **Skill Category** selection system from a simple dropdown to a **searchable category selector** connected to a larger skills database.
+
+### Requirement
+
+The current field is:
+
+* **Field Label:** Skill Categories
+* Current behavior: simple dropdown only
+
+Replace this with a **search-based selection field**.
+
+### New Behavior
+
+* Add a **search input** for Skill Categories instead of relying only on a dropdown list.
+* As the user types, show **matching category results** from the larger skills database.
+* Search should work with **main category + subcategory** structure.
+
+### Category Structure Examples
+
+* **IT & Software > Frontend Development**
+* **Accounting & Audit > Financial Accounting**
+* **IT & Software > Backend Development**
+* **Design & Creative > Graphic Design**
+
+### Functional Requirements
+
+* Allow searching across both:
+
+  * main category name
+  * subcategory name
+* Show results in this format:
+
+`Main Category > Subcategory`
+
+Example:
+
+* IT & Software > Frontend Development
+
+* Accounting & Audit > Financial Accounting
+
+* When user selects one result, set that as the selected skill category.
+
+* After category selection, continue showing the related skills under that selected category.
+
+* Keep support for multi-skill selection under the chosen category.
+
+* Make the field scalable for a large database, not limited to static hardcoded dropdown options.
+
+* Search should be fast, clean, and easy to use.
+
+### UI / UX
+
+* Keep the same clean profile form styling.
+* Use a searchable input with dropdown suggestions.
+* User should be able to:
+
+  * click into field
+  * type category/subcategory
+  * see filtered results
+  * select one category path
+* Selected value should display clearly as:
+
+`IT & Software > Frontend Development`
+
+### Goal
+
+Do not keep Skill Category as a limited dropdown only.
+It should behave like a **smart searchable category field** so users can find categories from a much larger structured database easily.
