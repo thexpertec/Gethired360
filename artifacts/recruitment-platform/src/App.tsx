@@ -12,6 +12,7 @@ import JobDetail from "@/pages/JobDetail";
 import RecruiterCandidateView from "@/pages/RecruiterCandidateView";
 import PublicProfile from "@/pages/PublicProfile";
 import NotFound from "@/pages/not-found";
+import { ChatWidget } from "@/components/ChatWidget";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -45,6 +46,7 @@ function App() {
         <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
           <Router />
         </WouterRouter>
+        <ChatWidget />
         <Toaster />
       </TooltipProvider>
     </QueryClientProvider>

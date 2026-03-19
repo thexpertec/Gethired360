@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { Link } from "wouter";
 import {
   Briefcase, UserPlus, LayoutDashboard, LogIn, LogOut,
-  Bell, CheckCheck, Info, Sparkles, X, Send, Bookmark, Settings,
+  Bell, CheckCheck, Info, Sparkles, X, Send, Bookmark, Settings, MessageCircle,
 } from "lucide-react";
 
 interface NavbarProps {
@@ -200,6 +200,16 @@ export function Navbar({ candidateId }: NavbarProps) {
       <div className="flex items-center gap-1 sm:gap-2">
         {effectiveId ? (
           <>
+            <button
+              onClick={() => {
+                const chatBtn = document.querySelector('[title="Chat with AI"]') as HTMLButtonElement;
+                if (chatBtn) chatBtn.click();
+              }}
+              className="relative flex items-center justify-center w-9 h-9 rounded-full text-slate-500 hover:text-primary hover:bg-primary/5 transition-colors"
+              title="AI Chat & Support"
+            >
+              <MessageCircle className="w-5 h-5" />
+            </button>
             <NotificationBell candidateId={effectiveId} />
             <Link
               href={`/candidate/${effectiveId}`}
