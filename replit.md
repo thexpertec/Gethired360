@@ -17,35 +17,47 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Build**: esbuild (CJS bundle)
 - **Frontend**: React + Vite, TailwindCSS, shadcn/ui, React Query, react-hook-form, Framer Motion
 
-## Application: Candidate Profile System (ElevateHire)
+## Application: ElevateHire — Full Candidate Portal
 
-A full-featured recruitment platform with:
-- Candidate-facing dashboard for building professional profiles
-- Recruiter/admin read-only view for evaluating candidates
-- 14 complete profile sections with CRUD operations
-- Profile completion scoring and AI-powered insights (placeholder logic ready for AI integration)
+A full-featured recruitment platform with a 12-section candidate profile dashboard plus a complete candidate portal.
 
 ### Pages
 - `/` — Home landing page
-- `/candidate/:id` — Candidate dashboard (14 editable sections)
+- `/login` — Email-based login (POST /api/candidates/login)
+- `/register` — Candidate registration
+- `/candidate/:id` — Full candidate dashboard (12 profile + 5 portal sections)
+- `/candidate/:id/cv` — Print-ready CV page for PDF download
 - `/candidates` — Recruiter: searchable candidate list
 - `/recruiter/:id` — Recruiter: full candidate profile read-only view
 
-### Profile Sections
-1. Basic Profile Information (name, photo, email, phone, CNIC, DOB, gender, city, social)
-2. Professional Overview (word-count-aware summary)
-3. Education Details (repeatable)
-4. Work Experience (repeatable)
-5. Skills & Expertise (repeatable, primary toggle)
-6. Certifications & Courses (repeatable)
-7. Portfolio / Projects (repeatable, clickable links)
-8. Strengths & Areas of Improvement (two subsections, repeatable)
-9. Job Preferences (multi-select fields)
-10. Profile Visibility & Privacy (public/private toggle)
-11. Account & Security Settings (notification toggles, delete modal)
-12. Profile Strength & Insights (auto-calculated completion %)
-13. AI-Powered Profile Intelligence (resume score, suggestions, skill gap)
-14. Download CV (upload/download documents)
+### Candidate Dashboard Sections
+
+**Profile Group:**
+1. Profile Strength & AI Insights (auto-calculated completion %, resume score, suggestions)
+2. Basic Profile Information (name, photo, email, phone, CNIC, DOB, gender, city, social)
+3. Professional Overview (word-count-aware summary)
+4. Education Details (repeatable)
+5. Work Experience (repeatable)
+6. Skills & Expertise (repeatable, primary toggle)
+7. Certifications & Courses (repeatable)
+8. Portfolio / Projects (repeatable, clickable links)
+9. Strengths & Areas of Improvement (two subsections)
+10. Job Preferences (multi-select fields, salary, availability)
+11. Visibility & Privacy (public/private toggle)
+12. Download CV (PDF download via print-ready /cv page)
+
+**Candidate Portal Group:**
+13. Jobs for You (AI-matched job listing with scores, Apply Now, Save)
+14. My Applications (status tracking: pending → reviewed → shortlisted → interview)
+15. Saved Jobs (bookmarked jobs with quick apply)
+16. Cover Letter Generator (3 templates: Professional, Creative, Concise; copy & download)
+17. Account Settings (Login Info, Change Password with strength meter, Security/2FA)
+
+### Navbar Features
+- Notification bell with unread count badge and dropdown
+- Candidate first name shown when logged in
+- Login/Logout with localStorage session (candidateId, candidateName)
+- Recruiter View button
 
 ## Structure
 
@@ -53,23 +65,30 @@ A full-featured recruitment platform with:
 artifacts-monorepo/
 ├── artifacts/              # Deployable applications
 │   ├── api-server/         # Express API server
+│   │   └── src/routes/
+│   │       ├── candidates.ts  # Profile CRUD routes
+│   │       └── jobs.ts        # Jobs/applications/notifications routes
 │   └── recruitment-platform/ # React + Vite frontend
+│       └── src/
+│           ├── pages/
+│           │   ├── CandidateDashboard.tsx
+│           │   ├── CandidateCV.tsx  (print-ready PDF page)
+│           │   └── Login.tsx
+│           └── components/dashboard/
+│               ├── JobsSection.tsx        (Jobs For You, My Applications, Saved Jobs)
+│               ├── AccountSettingsSection.tsx
+│               └── CoverLetterSection.tsx
 ├── lib/                    # Shared libraries
 │   ├── api-spec/           # OpenAPI spec + Orval codegen config
 │   ├── api-client-react/   # Generated React Query hooks
 │   ├── api-zod/            # Generated Zod schemas from OpenAPI
 │   └── db/                 # Drizzle ORM schema + DB connection
-│       └── src/schema/candidates.ts  # All 15 candidate tables
-├── scripts/                # Utility scripts
-├── pnpm-workspace.yaml
-├── tsconfig.base.json
-├── tsconfig.json
-└── package.json
+│       └── src/schema/candidates.ts  # All 16 tables
 ```
 
 ## Database Schema
 
-Tables:
+**Profile Tables:**
 - `candidate_profiles` — core profile data
 - `candidate_education` — education records (repeatable)
 - `candidate_experience` — work history (repeatable)
@@ -77,36 +96,59 @@ Tables:
 - `candidate_certifications` — certs and courses (repeatable)
 - `candidate_projects` — portfolio projects (repeatable)
 - `candidate_strengths` — strengths/improvements (repeatable, type field)
-- `candidate_job_preferences` — job preferences (one per candidate)
+- `candidate_job_preferences` — job preferences (one per candidate; includes currentSalary, availability)
 - `candidate_privacy_settings` — visibility settings (one per candidate)
 - `candidate_security_settings` — notification settings (one per candidate)
 - `candidate_profile_insights` — auto-calculated completion + AI scores
 - `candidate_documents` — uploaded CVs/resumes
 
+**Portal Tables:**
+- `published_jobs` — 15 seeded Pakistan IT market jobs with full details
+- `job_applications` — candidate applications with status tracking
+- `saved_jobs` — bookmarked jobs per candidate
+- `notifications` — candidate notifications (type: info, job_match, application)
+
 ## API Routes
 
-All routes under `/api/candidates`:
+**Candidates (`/api/candidates`):**
 - `GET/POST /api/candidates` — list/create candidates
+- `POST /api/candidates/login` — email login → returns {id, fullName, email}
 - `GET/PUT /api/candidates/:id` — get/update profile
-- `GET/POST /api/candidates/:id/education` — manage education
-- `GET/POST /api/candidates/:id/experience` — manage experience
-- `GET/POST /api/candidates/:id/skills` — manage skills
-- `GET/POST /api/candidates/:id/certifications` — manage certifications
-- `GET/POST /api/candidates/:id/projects` — manage projects
-- `GET/POST /api/candidates/:id/strengths` — manage strengths/improvements
-- `GET/PUT /api/candidates/:id/preferences` — job preferences
-- `GET/PUT /api/candidates/:id/privacy` — privacy settings
-- `GET/PUT /api/candidates/:id/security` — security/notification settings
-- `GET /api/candidates/:id/insights` — profile insights (auto-calculated)
-- `GET/POST /api/candidates/:id/documents` — document management
+- All profile section CRUD routes (education, experience, skills, etc.)
+
+**Jobs (`/api/jobs`):**
+- `GET /api/jobs` — list active jobs with optional match scoring (candidateId param)
+  - Query params: candidateId, search, location, workMode, jobType, industry
+- `GET /api/jobs/:id` — single job detail
+- `POST /api/jobs/:id/apply` — apply to job (creates notification)
+- `POST /api/jobs/:id/save` — save a job
+- `DELETE /api/jobs/:id/save` — unsave a job
+- `GET /api/jobs/candidates/:id/applications` — list applications with job details
+- `GET /api/jobs/candidates/:id/saved` — list saved jobs with match scores
+- `GET /api/jobs/candidates/:id/notifications` — list notifications
+- `PUT /api/jobs/candidates/:id/notifications/:notifId/read` — mark notification read
+- `PUT /api/jobs/candidates/:id/notifications/read-all` — mark all read
+
+**Match Scoring Algorithm:**
+- Skills match: 40% weight
+- Experience match: 30% weight
+- Education match: 10% weight
+- Job preferences match: 20% weight
 
 ## Demo Data
 
-Candidate ID 1: Ahmed Hassan (Full-stack engineer, Karachi)
-Candidate ID 2: Sara Khan (UI/UX Designer, Lahore)
+- Candidate ID 1: Ahmed Hassan (Full-stack engineer, Karachi)
+- Candidate ID 2: Sara Khan (UI/UX Designer, Lahore)
+- 15 published jobs from Pakistan IT market (Systems Limited, 10Pearls, Arbisoft, etc.)
+
+## Auth
+
+Email-based login via localStorage. Session stored as `candidateId` and `candidateName`. No password auth on backend (demo system).
 
 ## TypeScript & Composite Projects
 
-Every package extends `tsconfig.base.json` which sets `composite: true`. Run codegen: `pnpm --filter @workspace/api-spec run codegen`
+Every package extends `tsconfig.base.json` which sets `composite: true`.
 
+Run codegen: `pnpm --filter @workspace/api-spec run codegen`
 Push DB schema: `pnpm --filter @workspace/db run push`
+Seed jobs: `pnpm --filter @workspace/api-server exec tsx src/seed-jobs.ts`

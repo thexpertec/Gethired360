@@ -1,0 +1,381 @@
+Build and enhance the existing Candidate Dashboard of a recruitment platform into a fully functional, professional, and scalable candidate portal. Keep the existing design language, layout style, and clean UI intact, but extend it with the following new modules and backend functionality.
+
+Project Goal:
+Upgrade the current Candidate Dashboard so candidates can manage their profile, discover matched jobs, apply in one click, track applications, save jobs, manage account security, improve profile insights, and generate professional application documents.
+
+Core Instruction:
+Do not redesign the full platform from scratch. Extend the existing candidate dashboard and existing profile structure. Maintain consistency in cards, spacing, typography, sidebar style, and top navigation. Ensure the system is modular, production-ready, and deployable on external hosting.
+
+-----------------------------------
+1. JOBS FOR YOU
+-----------------------------------
+Create a new section called "Jobs for You".
+
+Placement:
+- Add a button in the top bar navigation
+- Add it in the sidebar navigation
+- Place this section at the end, after all existing profile sections
+
+Purpose:
+Show relevant published jobs matched against the candidate’s profile.
+
+Matching Criteria:
+- Skills
+- Experience
+- Education
+- Job Preferences
+
+Match Score Formula:
+- Skills Match = 40%
+- Experience Match = 30%
+- Education Match = 10%
+- Preferences Match = 20%
+
+Jobs for You UI Requirements:
+- Card-based listing layout
+- Each card should include:
+  - Job Title
+  - Company Name
+  - Location
+  - Salary Range
+  - Job Type (Full-time / Part-time / Remote)
+  - Match Percentage
+  - Skills Tags
+  - Short description preview
+  - Apply Now button
+  - Save Job button
+  - View Details button
+
+Actions:
+- Apply Now should support one-click apply using candidate profile data
+- Save Job should store the job in Saved Jobs
+- View Details should open full job details page or modal
+
+Filters:
+- Location
+- Salary Range
+- Experience Level
+- Work Mode
+
+Empty State:
+If no jobs are matched, show a friendly empty state with suggestions such as:
+- Add more skills
+- Update job preferences
+- Complete education or experience profile
+
+Backend Requirements:
+- Create API endpoint for matched jobs
+- Use modular service logic for match scoring
+- Only show active/published jobs
+- Match jobs against structured candidate profile data
+
+-----------------------------------
+2. ACCOUNT SETTINGS
+-----------------------------------
+Add a new sidebar section called "Account Settings".
+
+Subsections:
+A. Login Information
+- Email address
+- Phone number
+- Email should be editable with verification flow
+- Phone should support OTP verification flow
+
+B. Change Password
+- Current Password
+- New Password
+- Confirm Password
+- Password strength indicator
+- Show/hide password toggle
+- Proper validation and error handling
+
+C. Security Features
+- 2FA toggle
+- Login activity
+- Last login time
+- Device/session info
+- Logout from all devices
+
+Backend Requirements:
+- Secure password hashing
+- OTP flow architecture
+- Session/device tracking structure
+- Authentication middleware
+- Validation and rate-limiting preparation
+
+-----------------------------------
+3. MY APPLICATIONS
+-----------------------------------
+Create a section called "My Applications".
+
+Features:
+- Show list of jobs the candidate has applied to
+- Display application status:
+  - Pending
+  - Reviewed
+  - Shortlisted
+  - Rejected
+- Show interview scheduling information where available
+- Show a timeline/progress tracker for each application
+
+UI Requirements:
+- Clean table or card layout
+- Filters by status
+- Search by job title or company
+- Status badges with visual distinction
+
+Backend Requirements:
+- Create applications table/model
+- Track applied date, status, interview info, and recruiter notes visibility if allowed
+- Create APIs to fetch candidate applications
+
+-----------------------------------
+4. SAVED JOBS
+-----------------------------------
+Create a section called "Saved Jobs".
+
+Features:
+- Save/bookmark a job
+- Remove from saved jobs
+- Apply later
+
+UI Requirements:
+- Reuse job card style for consistency
+- Show quick apply button
+- Show saved date
+
+Backend Requirements:
+- Saved jobs table/model
+- API to save and unsave jobs
+- API to fetch saved jobs for logged-in candidate
+
+-----------------------------------
+5. RESUME BUILDER
+-----------------------------------
+Add a Resume Builder module.
+
+Features:
+- Auto-generate CV from candidate profile data
+- Editable sections before export
+- Multiple resume templates
+- Download as PDF
+
+Sections to include in generated resume:
+- Basic Information
+- Professional Summary
+- Education
+- Work Experience
+- Skills
+- Certifications
+- Projects
+- Job Preferences if needed
+
+Requirements:
+- Resume should use profile data dynamically
+- Candidate can choose a template
+- PDF export should be properly formatted and printable
+
+-----------------------------------
+6. AI RESUME OPTIMIZATION
+-----------------------------------
+Enhance profile and resume quality with AI-style scoring and suggestions.
+
+Features:
+- Resume score out of 100
+- Actionable suggestions such as:
+  - Improve summary
+  - Add missing skills
+  - Improve ATS keyword relevance
+  - Complete incomplete sections
+
+UI:
+- Show score card
+- Show suggestions in card or checklist form
+- Highlight how changes may improve score
+
+Note:
+Implement the structure and scoring system in a modular way, so real AI logic can be connected later.
+
+-----------------------------------
+7. COVER LETTER GENERATOR
+-----------------------------------
+Add a Cover Letter Generator.
+
+Features:
+- Generate cover letter using:
+  - Candidate profile
+  - Selected job details
+- Editable before submission
+- Save draft option
+- Use for job application flow
+
+UI:
+- Text editor style layout
+- Generate button
+- Edit and copy/download options
+
+-----------------------------------
+8. RECRUITER INTERACTION SYSTEM
+-----------------------------------
+Add candidate-facing communication features.
+
+Features:
+- Messages from recruiters
+- Interview invites
+- Notifications panel
+
+UI Requirements:
+- Notifications dropdown or panel
+- Recruiter messages list
+- Interview invitation card or alert
+- Unread/read states
+
+Backend Requirements:
+- Notification model
+- Candidate message thread model
+- Interview invite structure
+
+-----------------------------------
+9. PROFILE VERIFICATION SYSTEM
+-----------------------------------
+Add verification badges in profile.
+
+Verification Types:
+- Email Verified
+- Phone Verified
+- CNIC Verified
+
+Profile UI:
+- Show badges clearly on profile header
+- Show "Verified Candidate" badge when all required checks are completed
+
+Backend:
+- Add verification status fields
+- Prepare document/ID verification workflow structure if needed later
+
+-----------------------------------
+10. AVAILABILITY AND SALARY PREFERENCES
+-----------------------------------
+Enhance the Job Preferences section.
+
+Fields to add:
+- Availability:
+  - Immediate
+  - 15 Days
+  - 30 Days
+- Current Salary
+- Expected Salary
+
+Requirements:
+- Save to candidate profile
+- Use these fields in job matching
+- Include in recruiter-facing profile view if enabled
+
+-----------------------------------
+11. IMPROVE PROFILE INSIGHTS
+-----------------------------------
+Enhance existing Profile Insights and AI suggestions.
+
+Current goal:
+Make profile insights more actionable and useful.
+
+Examples:
+- Add 3 more skills to increase job match by 12%
+- Upload a profile photo to improve visibility
+- Complete phone verification
+- Add one more experience entry
+- Add expected salary to improve recruiter filtering
+
+UI Requirements:
+- Show completion score
+- Show resume score
+- Show job match readiness score
+- Show clear improvement suggestions
+- Show missing sections
+- Use card-based visual blocks like current design
+
+-----------------------------------
+12. UI/UX REQUIREMENTS
+-----------------------------------
+- Maintain current clean dashboard design
+- Keep sidebar navigation consistent
+- Use modern card-based layout
+- Ensure mobile responsiveness
+- Keep Apply Now highly visible
+- Keep visual hierarchy strong and recruiter-platform style professional
+- Do not clutter the page
+- Use reusable components
+- Maintain good spacing and readability
+- Preserve current profile section flow
+
+-----------------------------------
+13. BACKEND AND ARCHITECTURE REQUIREMENTS
+-----------------------------------
+Build the backend and data models in a scalable way.
+
+Create or update database structure for:
+- Candidates
+- Candidate profiles
+- Education
+- Experience
+- Skills
+- Certifications
+- Projects
+- Job preferences
+- Published jobs
+- Saved jobs
+- Applications
+- Notifications
+- Recruiter messages
+- Verification status
+- Account security and sessions
+
+APIs Required:
+- Job matching
+- Saved jobs
+- Apply to job
+- My applications
+- Profile insights
+- Resume generation data
+- Account settings
+- Verification status
+
+Architecture Requirements:
+- Modular backend structure
+- Clear separation of models, services, controllers, and routes
+- Secure authentication system
+- Ready for future scaling and advanced AI integration
+- Clean validation and error handling
+
+-----------------------------------
+14. DELIVERABLES
+-----------------------------------
+Deliver:
+- Fully functional frontend UI
+- Integrated backend APIs
+- Database schema/models
+- Responsive dashboard experience
+- Ready-to-deploy project structure
+- Clean code with comments where needed
+
+-----------------------------------
+15. IMPLEMENTATION NOTES
+-----------------------------------
+- Build this as a real working feature set, not just static UI
+- Use realistic dummy data where necessary
+- Connect all new sections in sidebar and routing
+- Ensure state is managed properly across modules
+- Make all forms functional with validation
+- Keep code clean and extensible
+- Preserve compatibility with future recruiter-side integrations
+
+Also create:
+- A professional "Jobs for You" page
+- A "My Applications" page
+- A "Saved Jobs" page
+- An "Account Settings" page
+- Improved "Profile Insights" page
+- Resume Builder and Cover Letter generation interfaces
+
+Final Output Expectation:
+A polished candidate portal that feels like a real-world recruitment platform, where a candidate can complete profile, get matched with jobs, apply quickly, manage saved jobs, track applications, secure their account, and improve their employability profile.

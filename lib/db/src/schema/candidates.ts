@@ -106,6 +106,8 @@ export const candidateJobPreferencesTable = pgTable("candidate_job_preferences",
   preferredWorkModes: jsonb("preferred_work_modes").notNull().default([]),
   preferredLocations: jsonb("preferred_locations").notNull().default([]),
   expectedSalary: text("expected_salary"),
+  currentSalary: text("current_salary"),
+  availability: text("availability"),
   willingToRelocate: boolean("willing_to_relocate").notNull().default(false),
   availableToJoin: text("available_to_join"),
   preferredShiftTiming: text("preferred_shift_timing"),
@@ -155,6 +157,56 @@ export const candidateDocumentsTable = pgTable("candidate_documents", {
   fileUrl: text("file_url").notNull(),
   documentType: text("document_type").notNull().default("resume"),
   uploadedAt: timestamp("uploaded_at").notNull().defaultNow(),
+});
+
+// ─── JOBS ──────────────────────────────────────────────────────────────────────
+export const publishedJobsTable = pgTable("published_jobs", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  company: text("company").notNull(),
+  location: text("location").notNull(),
+  salaryMin: integer("salary_min"),
+  salaryMax: integer("salary_max"),
+  jobType: text("job_type").notNull().default("Full-time"),
+  workMode: text("work_mode").notNull().default("On-site"),
+  industry: text("industry"),
+  experienceLevel: text("experience_level"),
+  requiredExperienceYears: integer("required_experience_years"),
+  requiredEducation: text("required_education"),
+  requiredSkills: jsonb("required_skills").notNull().default([]),
+  description: text("description").notNull(),
+  status: text("status").notNull().default("active"),
+  postedBy: text("posted_by"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const jobApplicationsTable = pgTable("job_applications", {
+  id: serial("id").primaryKey(),
+  candidateId: integer("candidate_id").notNull().references(() => candidateProfilesTable.id, { onDelete: "cascade" }),
+  jobId: integer("job_id").notNull().references(() => publishedJobsTable.id, { onDelete: "cascade" }),
+  status: text("status").notNull().default("pending"),
+  coverLetter: text("cover_letter"),
+  appliedAt: timestamp("applied_at").notNull().defaultNow(),
+  interviewDate: text("interview_date"),
+  recruiterNotes: text("recruiter_notes"),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const savedJobsTable = pgTable("saved_jobs", {
+  id: serial("id").primaryKey(),
+  candidateId: integer("candidate_id").notNull().references(() => candidateProfilesTable.id, { onDelete: "cascade" }),
+  jobId: integer("job_id").notNull().references(() => publishedJobsTable.id, { onDelete: "cascade" }),
+  savedAt: timestamp("saved_at").notNull().defaultNow(),
+});
+
+export const notificationsTable = pgTable("notifications", {
+  id: serial("id").primaryKey(),
+  candidateId: integer("candidate_id").notNull().references(() => candidateProfilesTable.id, { onDelete: "cascade" }),
+  type: text("type").notNull().default("info"),
+  title: text("title").notNull(),
+  message: text("message").notNull(),
+  isRead: boolean("is_read").notNull().default(false),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
 export const insertCandidateSchema = createInsertSchema(candidateProfilesTable).omit({ id: true, createdAt: true, updatedAt: true });

@@ -8,29 +8,43 @@ import {
   CertificationsSection, ProjectsSection, StrengthsSection,
   PreferencesSection, PrivacySection, InsightsSection, CVDownloadSection,
 } from "@/components/dashboard/SectionForms";
+import { JobsForYouSection, MyApplicationsSection, SavedJobsSection } from "@/components/dashboard/JobsSection";
+import { AccountSettingsSection } from "@/components/dashboard/AccountSettingsSection";
+import { CoverLetterSection } from "@/components/dashboard/CoverLetterSection";
 import { useGetCandidate } from "@workspace/api-client-react";
 import {
   User, FileText, GraduationCap, Briefcase,
   Wrench, Award, FolderKanban, TrendingUp,
   Settings, Shield, PieChart, FileDown,
   AlertCircle, CheckCircle2, UserPlus,
+  Sparkles, Send, Bookmark, KeyRound,
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 
-const NAV_SECTIONS = [
-  { id: "insights",      label: "Profile Insights",         icon: PieChart },
-  { id: "basic-info",    label: "Basic Profile",            icon: User },
-  { id: "overview",      label: "Professional Overview",    icon: FileText },
-  { id: "education",     label: "Education Details",        icon: GraduationCap },
-  { id: "experience",    label: "Work Experience",          icon: Briefcase },
-  { id: "skills",        label: "Skills & Expertise",       icon: Wrench },
-  { id: "certifications",label: "Certifications",           icon: Award },
-  { id: "projects",      label: "Portfolio / Projects",     icon: FolderKanban },
-  { id: "strengths",     label: "Strengths & Improvements", icon: TrendingUp },
+const PROFILE_SECTIONS = [
+  { id: "insights",       label: "Profile Insights",         icon: PieChart },
+  { id: "basic-info",     label: "Basic Profile",            icon: User },
+  { id: "overview",       label: "Professional Overview",    icon: FileText },
+  { id: "education",      label: "Education Details",        icon: GraduationCap },
+  { id: "experience",     label: "Work Experience",          icon: Briefcase },
+  { id: "skills",         label: "Skills & Expertise",       icon: Wrench },
+  { id: "certifications", label: "Certifications",           icon: Award },
+  { id: "projects",       label: "Portfolio / Projects",     icon: FolderKanban },
+  { id: "strengths",      label: "Strengths & Improvements", icon: TrendingUp },
   { id: "preferences",   label: "Job Preferences",          icon: Settings },
-  { id: "privacy",       label: "Visibility & Privacy",     icon: Shield },
-  { id: "documents",     label: "Download CV",              icon: FileDown },
+  { id: "privacy",        label: "Visibility & Privacy",     icon: Shield },
+  { id: "documents",      label: "Download CV",              icon: FileDown },
 ];
+
+const PORTAL_SECTIONS = [
+  { id: "jobs",           label: "Jobs for You",             icon: Sparkles },
+  { id: "applications",   label: "My Applications",          icon: Send },
+  { id: "saved-jobs",     label: "Saved Jobs",               icon: Bookmark },
+  { id: "cover-letter",   label: "Cover Letter Generator",   icon: FileText },
+  { id: "account",        label: "Account Settings",         icon: KeyRound },
+];
+
+const ALL_SECTIONS = [...PROFILE_SECTIONS, ...PORTAL_SECTIONS];
 
 export default function CandidateDashboard() {
   const [, params] = useRoute("/candidate/:id");
@@ -116,11 +130,13 @@ export default function CandidateDashboard() {
       <Navbar candidateId={id} />
 
       <div className="pt-16 flex max-w-[1400px] mx-auto">
-        {/* Sidebar */}
-        <aside className="hidden lg:flex flex-col w-64 shrink-0 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto border-r border-slate-200 bg-white py-6 px-3">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 px-3 mb-3">Profile Sections</p>
+        {/* ─── Sidebar ─────────────────────────────────────────────── */}
+        <aside className="hidden lg:flex flex-col w-64 shrink-0 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto border-r border-slate-200 bg-white py-5 px-3">
+
+          {/* Profile Sections */}
+          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 px-3 mb-2">Profile</p>
           <nav className="space-y-0.5">
-            {NAV_SECTIONS.map(({ id: sid, label, icon: Icon }) => (
+            {PROFILE_SECTIONS.map(({ id: sid, label, icon: Icon }) => (
               <a
                 key={sid}
                 href={`#${sid}`}
@@ -129,7 +145,30 @@ export default function CandidateDashboard() {
                   document.getElementById(sid)?.scrollIntoView({ behavior: "smooth", block: "start" });
                   setActiveSection(sid);
                 }}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${activeSection === sid ? "bg-primary/10 text-primary" : "text-slate-600 hover:text-primary hover:bg-slate-50"}`}
+                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-all ${activeSection === sid ? "bg-primary/10 text-primary" : "text-slate-600 hover:text-primary hover:bg-slate-50"}`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                {label}
+              </a>
+            ))}
+          </nav>
+
+          {/* Divider */}
+          <div className="my-4 border-t border-slate-100" />
+
+          {/* Portal Sections */}
+          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 px-3 mb-2">Candidate Portal</p>
+          <nav className="space-y-0.5">
+            {PORTAL_SECTIONS.map(({ id: sid, label, icon: Icon }) => (
+              <a
+                key={sid}
+                href={`#${sid}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  document.getElementById(sid)?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  setActiveSection(sid);
+                }}
+                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-all ${activeSection === sid ? "bg-primary/10 text-primary" : "text-slate-600 hover:text-primary hover:bg-slate-50"}`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
                 {label}
@@ -138,7 +177,7 @@ export default function CandidateDashboard() {
           </nav>
         </aside>
 
-        {/* Main Content */}
+        {/* ─── Main Content ─────────────────────────────────────────── */}
         <main className="flex-1 p-4 sm:p-8 lg:p-10 space-y-8 pb-32 min-w-0">
 
           {/* Profile Header */}
@@ -174,90 +213,116 @@ export default function CandidateDashboard() {
             </div>
           </div>
 
-          {/* All Sections */}
+          {/* ── Profile Sections ─────────────────────────────────── */}
           <div className="space-y-8">
 
-            {/* 1. Profile Insights — FIRST for clear visibility */}
             <section id="insights">
               <SectionWrapper id="s-insights" title="Profile Strength & AI Insights" icon={PieChart}>
                 <InsightsSection candidateId={id} />
               </SectionWrapper>
             </section>
 
-            {/* 2. Basic Info */}
             <section id="basic-info">
               <SectionWrapper id="s1" title="Basic Profile Information" icon={User}>
                 <BasicInfoForm profile={profile} />
               </SectionWrapper>
             </section>
 
-            {/* 3. Overview */}
             <section id="overview">
               <SectionWrapper id="s2" title="Professional Overview" icon={FileText}>
                 <OverviewForm profile={profile} />
               </SectionWrapper>
             </section>
 
-            {/* 4. Education */}
             <section id="education">
               <SectionWrapper id="s3" title="Education Details" icon={GraduationCap}>
                 <EducationSection candidateId={id} />
               </SectionWrapper>
             </section>
 
-            {/* 5. Experience */}
             <section id="experience">
               <SectionWrapper id="s4" title="Work Experience" icon={Briefcase}>
                 <ExperienceSection candidateId={id} />
               </SectionWrapper>
             </section>
 
-            {/* 6. Skills */}
             <section id="skills">
               <SectionWrapper id="s5" title="Skills & Expertise" icon={Wrench}>
                 <SkillsSection candidateId={id} />
               </SectionWrapper>
             </section>
 
-            {/* 7. Certifications */}
             <section id="certifications">
               <SectionWrapper id="s6" title="Certifications & Courses" icon={Award}>
                 <CertificationsSection candidateId={id} />
               </SectionWrapper>
             </section>
 
-            {/* 8. Projects */}
             <section id="projects">
               <SectionWrapper id="s7" title="Portfolio / Projects" icon={FolderKanban}>
                 <ProjectsSection candidateId={id} />
               </SectionWrapper>
             </section>
 
-            {/* 9. Strengths */}
             <section id="strengths">
               <SectionWrapper id="s8" title="Strengths & Areas of Improvement" icon={TrendingUp}>
                 <StrengthsSection candidateId={id} />
               </SectionWrapper>
             </section>
 
-            {/* 10. Preferences */}
             <section id="preferences">
               <SectionWrapper id="s9" title="Job Preferences" icon={Settings}>
                 <PreferencesSection candidateId={id} />
               </SectionWrapper>
             </section>
 
-            {/* 11. Privacy & Security */}
             <section id="privacy">
               <SectionWrapper id="s10" title="Visibility, Privacy & Security" icon={Shield}>
                 <PrivacySection candidateId={id} />
               </SectionWrapper>
             </section>
 
-            {/* 12. Documents */}
             <section id="documents">
               <SectionWrapper id="s11" title="Download CV (PDF)" icon={FileDown}>
                 <CVDownloadSection candidateId={id} />
+              </SectionWrapper>
+            </section>
+
+            {/* ── Portal Sections divider ────────────────────────── */}
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-slate-200" /></div>
+              <div className="relative flex justify-center">
+                <span className="bg-slate-50 px-4 text-xs font-bold uppercase tracking-widest text-slate-400">Candidate Portal</span>
+              </div>
+            </div>
+
+            <section id="jobs">
+              <SectionWrapper id="s-jobs" title="Jobs for You" icon={Sparkles}>
+                <JobsForYouSection candidateId={id} />
+              </SectionWrapper>
+            </section>
+
+            <section id="applications">
+              <SectionWrapper id="s-applications" title="My Applications" icon={Send}>
+                <MyApplicationsSection candidateId={id} />
+              </SectionWrapper>
+            </section>
+
+            <section id="saved-jobs">
+              <SectionWrapper id="s-saved" title="Saved Jobs" icon={Bookmark}>
+                <SavedJobsSection candidateId={id} />
+              </SectionWrapper>
+            </section>
+
+            <section id="cover-letter">
+              <SectionWrapper id="s-cover" title="Cover Letter Generator" icon={FileText}>
+                <CoverLetterSection candidateId={id} profile={profile} />
+              </SectionWrapper>
+            </section>
+
+            <section id="account">
+              <SectionWrapper id="s-account" title="Account Settings" icon={KeyRound}>
+                <AccountSettingsSection candidateId={id} profile={profile} />
               </SectionWrapper>
             </section>
 
