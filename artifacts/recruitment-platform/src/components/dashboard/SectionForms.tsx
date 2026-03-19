@@ -114,15 +114,17 @@ export function EducationSection({ candidateId }: { candidateId: number }) {
           </div>
         </Card>
       ) : (
-        <Card key={e.id} className="flex items-start justify-between gap-4">
-          <div>
-            <div className="font-semibold text-slate-900">{e.degreeLevel} — {e.degreeTitle}</div>
-            <div className="text-sm text-slate-500">{e.institute} · {e.majorSubjects}</div>
-            <div className="text-xs text-slate-400 mt-1">{e.startYear && `${e.startYear} – `}{e.currentlyStudying ? "Present" : e.completionYear}{e.percentage && ` · ${e.percentage}`}</div>
-          </div>
-          <div className="flex gap-1 shrink-0">
+        <Card key={e.id} className="relative">
+          <div className="absolute top-3 right-3 flex gap-1">
             <Btn variant="ghost" size="sm" onClick={() => startEdit(e)}><Pencil className="w-3.5 h-3.5" /></Btn>
             <Btn variant="danger" size="sm" onClick={() => remove({ id: candidateId, educationId: e.id }, { onSuccess: () => { invalidate("education"); toast({ title: "Removed" }); } })}><Trash2 className="w-3.5 h-3.5" /></Btn>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-y-3 gap-x-6 pr-20">
+            <div><div className="text-xs text-slate-400 mb-0.5">Degree</div><div className="text-sm font-semibold text-slate-900">{e.degreeLevel} — {e.degreeTitle}</div></div>
+            <div><div className="text-xs text-slate-400 mb-0.5">Institute</div><div className="text-sm font-medium text-slate-700">{e.institute}</div></div>
+            <div><div className="text-xs text-slate-400 mb-0.5">Major Subjects</div><div className="text-sm text-slate-700">{e.majorSubjects}</div></div>
+            <div><div className="text-xs text-slate-400 mb-0.5">Duration</div><div className="text-sm text-slate-700">{e.startYear && `${e.startYear} – `}{e.currentlyStudying ? "Present" : e.completionYear}</div></div>
+            {e.percentage && <div><div className="text-xs text-slate-400 mb-0.5">Grade / GPA</div><div className="text-sm text-slate-700">{e.percentage}</div></div>}
           </div>
         </Card>
       ))}
@@ -204,17 +206,19 @@ export function ExperienceSection({ candidateId }: { candidateId: number }) {
           </div>
         </Card>
       ) : (
-        <Card key={e.id} className="flex items-start justify-between gap-4">
-          <div className="flex-1 min-w-0">
-            <div className="font-semibold text-slate-900">{e.jobTitle}</div>
-            <div className="text-sm text-slate-500">{e.companyName} · {e.employmentType}{e.industry && ` · ${e.industry}`}</div>
-            <div className="text-xs text-slate-400 mt-1">{e.startDate && `${e.startDate} – `}{e.currentlyWorking ? "Present" : e.endDate}{e.location && ` · ${e.location}`}</div>
-            {e.lastDrawnSalary && <div className="text-xs text-emerald-600 font-medium mt-1">Salary: {e.lastDrawnSalary}</div>}
-            {e.noticePeriod && <div className="text-xs text-blue-600 mt-0.5">Notice: {e.noticePeriod}</div>}
-          </div>
-          <div className="flex gap-1 shrink-0">
+        <Card key={e.id} className="relative">
+          <div className="absolute top-3 right-3 flex gap-1">
             <Btn variant="ghost" size="sm" onClick={() => startEdit(e)}><Pencil className="w-3.5 h-3.5" /></Btn>
             <Btn variant="danger" size="sm" onClick={() => remove({ id: candidateId, experienceId: e.id }, { onSuccess: () => { invalidate("experience"); toast({ title: "Removed" }); } })}><Trash2 className="w-3.5 h-3.5" /></Btn>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-y-3 gap-x-6 pr-20">
+            <div><div className="text-xs text-slate-400 mb-0.5">Job Title</div><div className="text-sm font-semibold text-slate-900">{e.jobTitle}</div></div>
+            <div><div className="text-xs text-slate-400 mb-0.5">Company</div><div className="text-sm font-medium text-slate-700">{e.companyName}</div></div>
+            <div><div className="text-xs text-slate-400 mb-0.5">Employment Type</div><div className="text-sm text-slate-700">{e.employmentType}{e.industry && ` · ${e.industry}`}</div></div>
+            <div><div className="text-xs text-slate-400 mb-0.5">Duration</div><div className="text-sm text-slate-700">{e.startDate && `${e.startDate} – `}{e.currentlyWorking ? "Present" : e.endDate}</div></div>
+            {e.location && <div><div className="text-xs text-slate-400 mb-0.5">Location</div><div className="text-sm text-slate-700">{e.location}</div></div>}
+            {e.lastDrawnSalary && <div><div className="text-xs text-slate-400 mb-0.5">Salary</div><div className="text-sm font-medium text-emerald-600">{e.lastDrawnSalary}</div></div>}
+            {e.noticePeriod && <div><div className="text-xs text-slate-400 mb-0.5">Notice Period</div><div className="text-sm text-blue-600">{e.noticePeriod}</div></div>}
           </div>
         </Card>
       ))}
