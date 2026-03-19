@@ -126,6 +126,26 @@ export default function CandidateDashboard() {
 
   const profile = (data as any).profile;
   const completionPct = (data as any).insights?.completionPercentage ?? 0;
+  const missingSections: string[] = (data as any).insights?.missingSections ?? [];
+
+  const sectionNameToId: Record<string, string> = {
+    "Basic Info": "basic-info",
+    "Education": "education",
+    "Experience": "experience",
+    "Skills": "skills",
+    "Certifications": "certifications",
+    "Projects": "projects",
+    "Job Preferences": "preferences",
+  };
+
+  const scrollToFirstIncomplete = () => {
+    const firstMissing = missingSections[0];
+    if (!firstMissing) return;
+    const sectionId = sectionNameToId[firstMissing] || "basic-info";
+    setActiveSection(sectionId);
+    const el = document.getElementById(sectionId);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans">
@@ -392,7 +412,10 @@ export default function CandidateDashboard() {
                   <div className="h-full bg-gradient-to-r from-primary to-emerald-400 rounded-full transition-all duration-700" style={{ width: `${completionPct}%` }} />
                 </div>
               </div>
-              <button className="w-full sm:w-auto shrink-0 px-6 py-2.5 bg-primary text-white text-sm font-semibold rounded-xl hover:bg-primary/90 transition-colors shadow-md shadow-primary/20">
+              <button
+                onClick={scrollToFirstIncomplete}
+                className="w-full sm:w-auto shrink-0 px-6 py-2.5 bg-primary text-white text-sm font-semibold rounded-xl hover:bg-primary/90 transition-colors shadow-md shadow-primary/20"
+              >
                 Complete Your Profile
               </button>
             </div>
