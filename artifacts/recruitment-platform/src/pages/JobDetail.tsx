@@ -135,7 +135,15 @@ export default function JobDetail() {
 
             <div>
               <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-3">Job Description</h3>
-              <div className="text-slate-700 leading-relaxed whitespace-pre-line">{job.description}</div>
+              <div className="text-slate-700 leading-relaxed">
+                {job.description.split("\n").map((line, i) => {
+                  const trimmed = line.trim();
+                  if (!trimmed) return <div key={i} className="h-3" />;
+                  const isHeading = /^(About the Role|Responsibilities|Requirements|Benefits|Qualifications|What We Offer|Who You Are|Key Duties|Perks):?$/i.test(trimmed.replace(/:$/, ""));
+                  if (isHeading) return <h4 key={i} className="text-lg font-bold text-slate-900 mt-4 mb-1">{trimmed}</h4>;
+                  return <p key={i} className="text-sm text-slate-600">{line}</p>;
+                })}
+              </div>
             </div>
 
             {job.postedBy && (

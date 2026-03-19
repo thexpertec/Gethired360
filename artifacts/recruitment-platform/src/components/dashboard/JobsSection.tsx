@@ -189,7 +189,15 @@ function JobCard({
           <div className="mt-4 pt-4 border-t border-slate-100 space-y-3">
             <div>
               <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Full Description</div>
-              <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-line">{job.description}</p>
+              <div className="leading-relaxed">
+                {job.description.split("\n").map((line: string, i: number) => {
+                  const trimmed = line.trim();
+                  if (!trimmed) return <div key={i} className="h-2" />;
+                  const isHeading = /^(About the Role|Responsibilities|Requirements|Benefits|Qualifications|What We Offer|Who You Are|Key Duties|Perks):?$/i.test(trimmed.replace(/:$/, ""));
+                  if (isHeading) return <h4 key={i} className="text-base font-bold text-slate-900 mt-3 mb-1">{trimmed}</h4>;
+                  return <p key={i} className="text-sm text-slate-600">{line}</p>;
+                })}
+              </div>
             </div>
             {job.requiredExperienceYears != null && (
               <div className="text-sm text-slate-600">
