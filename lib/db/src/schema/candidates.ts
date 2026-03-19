@@ -115,6 +115,11 @@ export const candidateJobPreferencesTable = pgTable("candidate_job_preferences",
   willingToRelocate: boolean("willing_to_relocate").notNull().default(false),
   availableToJoin: text("available_to_join"),
   preferredShiftTiming: text("preferred_shift_timing"),
+  otherJobType: text("other_job_type"),
+  otherWorkMode: text("other_work_mode"),
+  otherShiftTiming: text("other_shift_timing"),
+  otherIndustry: text("other_industry"),
+  otherLocation: text("other_location"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

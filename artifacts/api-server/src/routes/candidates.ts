@@ -689,6 +689,11 @@ function formatPreferences(p: any) {
     willingToRelocate: p.willingToRelocate ?? p.willing_to_relocate ?? false,
     availableToJoin: p.availableToJoin ?? p.available_to_join ?? null,
     preferredShiftTiming: p.preferredShiftTiming ?? p.preferred_shift_timing ?? null,
+    otherJobType: p.otherJobType ?? p.other_job_type ?? null,
+    otherWorkMode: p.otherWorkMode ?? p.other_work_mode ?? null,
+    otherShiftTiming: p.otherShiftTiming ?? p.other_shift_timing ?? null,
+    otherIndustry: p.otherIndustry ?? p.other_industry ?? null,
+    otherLocation: p.otherLocation ?? p.other_location ?? null,
     createdAt: (p.createdAt ?? p.created_at)?.toISOString?.() ?? p.createdAt ?? p.created_at,
   };
 }

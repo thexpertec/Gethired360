@@ -998,9 +998,9 @@ const PAKISTAN_CITIES = [
   "Umerkot", "Upper Dir", "Vehari", "Wah Cantt", "Wazirabad",
   "Zhob", "Ziarat", "International",
 ];
-const JOB_TYPES = ["Full-time", "Part-time", "Internship", "Remote", "Hybrid", "Contract"];
-const WORK_MODES = ["On-site", "Remote", "Hybrid"];
-const SHIFTS = ["Morning (9am-5pm)", "Evening (2pm-10pm)", "Night (10pm-6am)", "Flexible"];
+const JOB_TYPES = ["Full-time", "Part-time", "Internship", "Remote", "Hybrid", "Contract", "Other"];
+const WORK_MODES = ["On-site", "Remote", "Hybrid", "Other"];
+const SHIFTS = ["Morning (9am-5pm)", "Evening (2pm-10pm)", "Night (10pm-6am)", "Flexible", "Other"];
 
 function SearchableMultiSelect({ label, options, selected, onChange, disabled }: {
   label: string; options: string[]; selected: string[]; onChange: (v: string[]) => void; disabled?: boolean;
@@ -1088,6 +1088,7 @@ export function PreferencesSection({ candidateId }: { candidateId: number }) {
   const { mutate: savePref, isPending } = useUpdatePreferences();
   const [form, setForm] = useState<any>(null);
   const [isEditing, setIsEditing] = useState(false);
+  const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
 
   if (isLoading) return <div className="flex justify-center py-8"><Loader2 className="animate-spin text-primary" /></div>;
 
@@ -1104,37 +1105,94 @@ export function PreferencesSection({ candidateId }: { candidateId: number }) {
       willingToRelocate: prefs?.willingToRelocate ?? false,
       availableToJoin: prefs?.availableToJoin ?? "",
       preferredShiftTiming: prefs?.preferredShiftTiming ?? "",
+      otherJobType: prefs?.otherJobType ?? "",
+      otherWorkMode: prefs?.otherWorkMode ?? "",
+      otherShiftTiming: prefs?.otherShiftTiming ?? "",
+      otherIndustry: prefs?.otherIndustry ?? "",
+      otherLocation: prefs?.otherLocation ?? "",
     });
+    setValidationErrors({});
     setIsEditing(true);
   };
-  const cancel = () => { setForm(null); setIsEditing(false); };
-  const toggle = (field: string, val: string) =>
-    setForm((p: any) => ({ ...p, [field]: p[field].includes(val) ? p[field].filter((x: string) => x !== val) : [...p[field], val] }));
+  const cancel = () => { setForm(null); setIsEditing(false); setValidationErrors({}); };
+  const toggle = (field: string, val: string) => {
+    setForm((p: any) => {
+      const newArr = p[field].includes(val) ? p[field].filter((x: string) => x !== val) : [...p[field], val];
+      const updated: any = { ...p, [field]: newArr };
+      if (val === "Other" && !newArr.includes("Other")) {
+        const otherKey = field === "preferredJobTypes" ? "otherJobType" : field === "preferredWorkModes" ? "otherWorkMode" : "";
+        if (otherKey) updated[otherKey] = "";
+      }
+      return updated;
+    });
+    if (val === "Other") {
+      setValidationErrors(prev => { const n = { ...prev }; delete n[field]; return n; });
+    }
+  };
 
   const handleSave = () => {
+    const errors: Record<string, string> = {};
+    if ((cur.preferredJobTypes ?? []).includes("Other") && !cur.otherJobType?.trim()) errors.preferredJobTypes = "Please specify your selection";
+    if ((cur.preferredWorkModes ?? []).includes("Other") && !cur.otherWorkMode?.trim()) errors.preferredWorkModes = "Please specify your selection";
+    if (cur.preferredShiftTiming === "Other" && !cur.otherShiftTiming?.trim()) errors.preferredShiftTiming = "Please specify your selection";
+    if ((cur.preferredIndustries ?? []).includes("Other") && !cur.otherIndustry?.trim()) errors.preferredIndustries = "Please specify your selection";
+    if ((cur.preferredLocations ?? []).includes("Other") && !cur.otherLocation?.trim()) errors.preferredLocations = "Please specify your selection";
+    if (Object.keys(errors).length > 0) {
+      setValidationErrors(errors);
+      toast({ title: "Please specify your \"Other\" selections", variant: "destructive" });
+      return;
+    }
     savePref({ id: candidateId, data: cur }, {
       onSuccess: () => { invalidate("preferences"); toast({ title: "Preferences saved" }); cancel(); },
       onError: () => toast({ title: "Failed to save", variant: "destructive" }),
     });
   };
 
-  const Chips = ({ label, options, field }: { label: string; options: string[]; field: string }) => (
-    <div>
-      <Label>{label}</Label>
-      <div className="flex flex-wrap gap-2 mt-1.5">
-        {options.map(opt => {
-          const on = (cur?.[field] ?? []).includes(opt);
-          return (
-            <button key={opt} type="button"
-              onClick={() => isEditing && toggle(field, opt)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-all ${on ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200"} ${isEditing ? "cursor-pointer hover:border-primary" : "cursor-default"}`}>
-              {opt}
-            </button>
-          );
-        })}
+  const otherFieldMap: Record<string, string> = {
+    preferredJobTypes: "otherJobType",
+    preferredWorkModes: "otherWorkMode",
+    preferredIndustries: "otherIndustry",
+    preferredLocations: "otherLocation",
+  };
+
+  const Chips = ({ label, options, field }: { label: string; options: string[]; field: string }) => {
+    const hasOther = (cur?.[field] ?? []).includes("Other");
+    const otherKey = otherFieldMap[field];
+    return (
+      <div>
+        <Label>{label}</Label>
+        <div className="flex flex-wrap gap-2 mt-1.5">
+          {options.map(opt => {
+            const on = (cur?.[field] ?? []).includes(opt);
+            return (
+              <button key={opt} type="button"
+                onClick={() => isEditing && toggle(field, opt)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-all ${on ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200"} ${isEditing ? "cursor-pointer hover:border-primary" : "cursor-default"}`}>
+                {opt}
+              </button>
+            );
+          })}
+        </div>
+        {hasOther && otherKey && (
+          <div className="mt-2">
+            {isEditing ? (
+              <div>
+                <Input
+                  value={cur?.[otherKey] ?? ""}
+                  onChange={e => { setForm((p: any) => ({ ...p, [otherKey]: e.target.value })); setValidationErrors(prev => { const n = { ...prev }; delete n[field]; return n; }); }}
+                  placeholder="Please specify"
+                  className={validationErrors[field] ? "border-red-400 focus:ring-red-300" : ""}
+                />
+                {validationErrors[field] && <p className="text-xs text-red-500 mt-1">{validationErrors[field]}</p>}
+              </div>
+            ) : (
+              <div className="text-sm text-slate-600 mt-1 italic">{cur?.[otherKey] || ""}</div>
+            )}
+          </div>
+        )}
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <div className="space-y-6">
@@ -1147,22 +1205,68 @@ export function PreferencesSection({ candidateId }: { candidateId: number }) {
         ) : <Btn variant="outline" onClick={edit}><Pencil className="w-4 h-4" /> Edit Preferences</Btn>}
       </div>
       <div className="grid md:grid-cols-2 gap-6">
-        <SearchableMultiSelect
-          label="Preferred Industry"
-          options={ALL_INDUSTRIES}
-          selected={cur?.preferredIndustries ?? []}
-          onChange={v => isEditing && setForm((p: any) => ({ ...p, preferredIndustries: v }))}
-          disabled={!isEditing}
-        />
+        <div>
+          <SearchableMultiSelect
+            label="Preferred Industry"
+            options={[...ALL_INDUSTRIES, "Other"]}
+            selected={cur?.preferredIndustries ?? []}
+            onChange={v => {
+              if (!isEditing) return;
+              setForm((p: any) => ({ ...p, preferredIndustries: v, ...(!v.includes("Other") ? { otherIndustry: "" } : {}) }));
+              setValidationErrors(prev => { const n = { ...prev }; delete n.preferredIndustries; return n; });
+            }}
+            disabled={!isEditing}
+          />
+          {(cur?.preferredIndustries ?? []).includes("Other") && (
+            <div className="mt-2">
+              {isEditing ? (
+                <div>
+                  <Input
+                    value={cur?.otherIndustry ?? ""}
+                    onChange={e => { setForm((p: any) => ({ ...p, otherIndustry: e.target.value })); setValidationErrors(prev => { const n = { ...prev }; delete n.preferredIndustries; return n; }); }}
+                    placeholder="Please specify"
+                    className={validationErrors.preferredIndustries ? "border-red-400 focus:ring-red-300" : ""}
+                  />
+                  {validationErrors.preferredIndustries && <p className="text-xs text-red-500 mt-1">{validationErrors.preferredIndustries}</p>}
+                </div>
+              ) : (
+                <div className="text-sm text-slate-600 italic">{cur?.otherIndustry || ""}</div>
+              )}
+            </div>
+          )}
+        </div>
         <Chips label="Preferred Job Type" options={JOB_TYPES} field="preferredJobTypes" />
         <Chips label="Preferred Work Mode" options={WORK_MODES} field="preferredWorkModes" />
-        <SearchableMultiSelect
-          label="Preferred Location"
-          options={PAKISTAN_CITIES}
-          selected={cur?.preferredLocations ?? []}
-          onChange={v => isEditing && setForm((p: any) => ({ ...p, preferredLocations: v }))}
-          disabled={!isEditing}
-        />
+        <div>
+          <SearchableMultiSelect
+            label="Preferred Location"
+            options={[...PAKISTAN_CITIES, "Other"]}
+            selected={cur?.preferredLocations ?? []}
+            onChange={v => {
+              if (!isEditing) return;
+              setForm((p: any) => ({ ...p, preferredLocations: v, ...(!v.includes("Other") ? { otherLocation: "" } : {}) }));
+              setValidationErrors(prev => { const n = { ...prev }; delete n.preferredLocations; return n; });
+            }}
+            disabled={!isEditing}
+          />
+          {(cur?.preferredLocations ?? []).includes("Other") && (
+            <div className="mt-2">
+              {isEditing ? (
+                <div>
+                  <Input
+                    value={cur?.otherLocation ?? ""}
+                    onChange={e => { setForm((p: any) => ({ ...p, otherLocation: e.target.value })); setValidationErrors(prev => { const n = { ...prev }; delete n.preferredLocations; return n; }); }}
+                    placeholder="Please specify"
+                    className={validationErrors.preferredLocations ? "border-red-400 focus:ring-red-300" : ""}
+                  />
+                  {validationErrors.preferredLocations && <p className="text-xs text-red-500 mt-1">{validationErrors.preferredLocations}</p>}
+                </div>
+              ) : (
+                <div className="text-sm text-slate-600 italic">{cur?.otherLocation || ""}</div>
+              )}
+            </div>
+          )}
+        </div>
       </div>
       <div className="grid md:grid-cols-2 gap-4">
         <div>
@@ -1171,7 +1275,26 @@ export function PreferencesSection({ candidateId }: { candidateId: number }) {
         </div>
         <div>
           <Label>Preferred Shift</Label>
-          {isEditing ? <Select value={cur?.preferredShiftTiming ?? ""} onChange={e => setForm((p: any) => ({ ...p, preferredShiftTiming: e.target.value }))}><option value="">Select</option>{SHIFTS.map(sh => <option key={sh}>{sh}</option>)}</Select> : <div className="text-sm text-slate-700 mt-1 py-2">{cur?.preferredShiftTiming || "—"}</div>}
+          {isEditing ? (
+            <div>
+              <Select value={cur?.preferredShiftTiming ?? ""} onChange={e => { setForm((p: any) => ({ ...p, preferredShiftTiming: e.target.value, ...(e.target.value !== "Other" ? { otherShiftTiming: "" } : {}) })); setValidationErrors(prev => { const n = { ...prev }; delete n.preferredShiftTiming; return n; }); }}><option value="">Select</option>{SHIFTS.map(sh => <option key={sh}>{sh}</option>)}</Select>
+              {cur?.preferredShiftTiming === "Other" && (
+                <div className="mt-2">
+                  <Input
+                    value={cur?.otherShiftTiming ?? ""}
+                    onChange={e => { setForm((p: any) => ({ ...p, otherShiftTiming: e.target.value })); setValidationErrors(prev => { const n = { ...prev }; delete n.preferredShiftTiming; return n; }); }}
+                    placeholder="Please specify"
+                    className={validationErrors.preferredShiftTiming ? "border-red-400 focus:ring-red-300" : ""}
+                  />
+                  {validationErrors.preferredShiftTiming && <p className="text-xs text-red-500 mt-1">{validationErrors.preferredShiftTiming}</p>}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="text-sm text-slate-700 mt-1 py-2">
+              {cur?.preferredShiftTiming === "Other" && cur?.otherShiftTiming ? `Other: ${cur.otherShiftTiming}` : cur?.preferredShiftTiming || "—"}
+            </div>
+          )}
         </div>
         <div>
           <Label>Available to Join From</Label>
