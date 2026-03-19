@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useRoute, Link } from "wouter";
 import { Navbar } from "@/components/layout/Navbar";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
@@ -17,7 +18,7 @@ import {
   Wrench, Award, FolderKanban, TrendingUp,
   Settings, Shield, PieChart, FileDown,
   AlertCircle, CheckCircle2, UserPlus,
-  Sparkles, Send, Bookmark, KeyRound, MapPin,
+  Sparkles, Send, Bookmark, KeyRound, MapPin, Camera,
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 
@@ -50,6 +51,7 @@ export default function CandidateDashboard() {
   const [, params] = useRoute("/candidate/:id");
   const id = params?.id ? parseInt(params.id, 10) : NaN;
   const [activeSection, setActiveSection] = useState("insights");
+  const qc = useQueryClient();
 
   const { data, isLoading, error } = useGetCandidate(id, { query: { enabled: !isNaN(id) } });
 
@@ -198,11 +200,40 @@ export default function CandidateDashboard() {
           {/* Profile Header */}
           <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-col sm:flex-row items-center sm:items-start justify-between gap-6">
             <div className="flex items-center gap-5">
-              <img
-                src={profile.profilePhotoUrl || `${import.meta.env.BASE_URL}images/avatar-placeholder.png`}
-                alt="Profile"
-                className="w-20 h-20 rounded-2xl object-cover border border-slate-200 shadow-sm shrink-0"
-              />
+              <label className="relative group cursor-pointer shrink-0">
+                <img
+                  src={profile.profilePhotoUrl || `${import.meta.env.BASE_URL}images/avatar-placeholder.png`}
+                  alt="Profile"
+                  className="w-20 h-20 rounded-2xl object-cover border border-slate-200 shadow-sm"
+                />
+                <div className="absolute inset-0 rounded-2xl bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                  <Camera className="w-5 h-5 text-white" />
+                </div>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = async () => {
+                      const base64 = reader.result as string;
+                      try {
+                        const res = await fetch(`/api/candidates/${id}`, {
+                          method: "PUT",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ ...profile, profilePhotoUrl: base64 }),
+                        });
+                        if (res.ok) {
+                          qc.invalidateQueries({ queryKey: [`/api/candidates/${id}`] });
+                        }
+                      } catch {}
+                    };
+                    reader.readAsDataURL(file);
+                  }}
+                />
+              </label>
               <div>
                 <h1 className="text-2xl font-bold text-slate-900">{profile.fullName}</h1>
                 <p className="text-slate-500 text-sm">{profile.email}</p>
