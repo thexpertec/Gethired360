@@ -1,7 +1,30 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Navbar } from "@/components/layout/Navbar";
-import { ArrowRight, User, Mail, Phone, CreditCard, Loader2, CheckCircle2, Lock, Eye, EyeOff } from "lucide-react";
+import { ArrowRight, User, Mail, Phone, CreditCard, Loader2, CheckCircle2, Lock, Eye, EyeOff, ChevronDown } from "lucide-react";
+
+const COUNTRY_CODES = [
+  { code: "+92", label: "PK +92", flag: "🇵🇰" },
+  { code: "+1", label: "US +1", flag: "🇺🇸" },
+  { code: "+44", label: "UK +44", flag: "🇬🇧" },
+  { code: "+971", label: "AE +971", flag: "🇦🇪" },
+  { code: "+966", label: "SA +966", flag: "🇸🇦" },
+  { code: "+91", label: "IN +91", flag: "🇮🇳" },
+  { code: "+61", label: "AU +61", flag: "🇦🇺" },
+  { code: "+49", label: "DE +49", flag: "🇩🇪" },
+  { code: "+33", label: "FR +33", flag: "🇫🇷" },
+  { code: "+86", label: "CN +86", flag: "🇨🇳" },
+  { code: "+81", label: "JP +81", flag: "🇯🇵" },
+  { code: "+82", label: "KR +82", flag: "🇰🇷" },
+  { code: "+90", label: "TR +90", flag: "🇹🇷" },
+  { code: "+20", label: "EG +20", flag: "🇪🇬" },
+  { code: "+234", label: "NG +234", flag: "🇳🇬" },
+  { code: "+27", label: "ZA +27", flag: "🇿🇦" },
+  { code: "+55", label: "BR +55", flag: "🇧🇷" },
+  { code: "+52", label: "MX +52", flag: "🇲🇽" },
+  { code: "+60", label: "MY +60", flag: "🇲🇾" },
+  { code: "+65", label: "SG +65", flag: "🇸🇬" },
+];
 
 function PasswordStrength({ password }: { password: string }) {
   if (!password) return null;
@@ -34,6 +57,7 @@ export default function Register() {
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
+    countryCode: "+92",
     phone: "",
     password: "",
     cnic: "",
@@ -57,6 +81,7 @@ export default function Register() {
     if (!formData.email.trim()) e.email = "Email is required";
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) e.email = "Enter a valid email";
     if (!formData.phone.trim()) e.phone = "Phone number is required";
+    else if (!/^\d{7,12}$/.test(formData.phone.replace(/\s/g, ""))) e.phone = "Enter a valid phone number (digits only, 7-12 digits)";
     if (!formData.password) e.password = "Password is required";
     else if (formData.password.length < 6) e.password = "Password must be at least 6 characters";
     if (!formData.cnic.trim()) e.cnic = "CNIC / ID number is required";
@@ -77,7 +102,7 @@ export default function Register() {
         body: JSON.stringify({
           fullName: formData.fullName,
           email: formData.email,
-          phone: formData.phone,
+          phone: `${formData.countryCode} ${formData.phone.replace(/\s/g, "")}`,
           password: formData.password,
           cnic: formData.cnic,
           gender: formData.gender || null,
@@ -173,16 +198,34 @@ export default function Register() {
                 <label className="block text-sm font-medium text-slate-700">
                   Phone Number <span className="text-red-500">*</span>
                 </label>
-                <div className="relative">
-                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                  <input
-                    type="tel"
-                    value={formData.phone}
-                    onChange={(e) => set("phone", e.target.value)}
-                    placeholder="+92-300-0000000"
-                    className={inputClass("phone")}
-                  />
+                <div className="flex gap-2">
+                  <div className="relative shrink-0">
+                    <select
+                      value={formData.countryCode}
+                      onChange={(e) => set("countryCode", e.target.value)}
+                      className={`appearance-none w-[120px] pl-3 pr-8 py-3 rounded-xl border bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition ${errors.phone ? "border-red-400" : "border-slate-200"}`}
+                    >
+                      {COUNTRY_CODES.map((c) => (
+                        <option key={c.code} value={c.code}>{c.flag} {c.label}</option>
+                      ))}
+                    </select>
+                    <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                  </div>
+                  <div className="relative flex-1">
+                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                    <input
+                      type="tel"
+                      value={formData.phone}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/[^\d\s]/g, "");
+                        set("phone", val);
+                      }}
+                      placeholder="3334199233"
+                      className={inputClass("phone")}
+                    />
+                  </div>
                 </div>
+                <p className="text-xs text-slate-400">Format: {formData.countryCode} XXX XXXXXXX</p>
                 {errors.phone && <p className="text-xs text-red-500">{errors.phone}</p>}
               </div>
 
