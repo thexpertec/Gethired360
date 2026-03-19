@@ -403,13 +403,6 @@ export default function PublicProfile() {
                               </div>
                             )}
                           </div>
-                          {(proj.projectLink || proj.projectUrl || proj.project_url) && (proj.projectLink || proj.projectUrl || proj.project_url) !== "" && (
-                            <a href={proj.projectLink || proj.projectUrl || proj.project_url} target="_blank" rel="noopener noreferrer"
-                              className="shrink-0 w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all"
-                            >
-                              <ExternalLink className="w-4 h-4" />
-                            </a>
-                          )}
                         </div>
                       </div>
                     ))}
