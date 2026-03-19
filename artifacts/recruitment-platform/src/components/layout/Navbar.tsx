@@ -151,9 +151,57 @@ export function Navbar({ candidateId }: NavbarProps) {
   const isGuest = !effectiveId;
   const showMobileStickyButtons = isGuest && scrolled;
 
-  return (
-    <nav className="fixed top-0 left-0 right-0 z-50">
-      {showMobileStickyButtons && (
+  const logoBar = (
+    <div className="h-16 bg-white/80 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 lg:px-8 flex items-center justify-between">
+      <Link href="/" className="flex items-center gap-2 group">
+        <img src={`${import.meta.env.BASE_URL}images/logo.png`} alt="GetHired360" className="h-10 sm:h-12 group-hover:scale-105 transition-transform" />
+      </Link>
+
+      <div className="flex items-center gap-1 sm:gap-2">
+        {effectiveId ? (
+          <>
+            <NotificationBell candidateId={effectiveId} />
+            <Link
+              href={`/candidate/${effectiveId}`}
+              className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full text-sm font-medium text-slate-600 hover:text-primary hover:bg-primary/5 transition-colors"
+            >
+              <LayoutDashboard className="w-4 h-4" />
+              <span className="hidden sm:inline">{candidateName ? candidateName.split(" ")[0] : "My Dashboard"}</span>
+            </Link>
+            <button
+              onClick={handleLogout}
+              title="Logout"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-medium text-slate-500 hover:text-red-500 hover:bg-red-50 transition-colors"
+            >
+              <LogOut className="w-4 h-4" />
+              <span className="hidden sm:inline">Logout</span>
+            </button>
+          </>
+        ) : (
+          <>
+            <Link
+              href="/login"
+              className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full text-sm font-medium text-slate-600 hover:text-primary hover:bg-primary/5 transition-colors"
+            >
+              <LogIn className="w-4 h-4" />
+              <span className="hidden sm:inline">Login</span>
+            </Link>
+            <Link
+              href="/register"
+              className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full text-sm font-medium text-slate-600 hover:text-primary hover:bg-primary/5 transition-colors"
+            >
+              <UserPlus className="w-4 h-4" />
+              <span className="hidden sm:inline">Register</span>
+            </Link>
+          </>
+        )}
+      </div>
+    </div>
+  );
+
+  if (showMobileStickyButtons) {
+    return (
+      <nav className="fixed top-0 left-0 right-0 z-50">
         <div className="sm:hidden flex">
           <Link href="/register" className="flex-1 py-3 bg-primary text-white text-sm font-semibold text-center">
             Register
@@ -162,54 +210,16 @@ export function Navbar({ candidateId }: NavbarProps) {
             Sign In
           </Link>
         </div>
-      )}
-
-      <div className={`h-16 bg-white/80 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 lg:px-8 flex items-center justify-between ${showMobileStickyButtons ? "hidden sm:flex" : "flex"}`}>
-        <Link href="/" className="flex items-center gap-2 group">
-          <img src={`${import.meta.env.BASE_URL}images/logo.png`} alt="GetHired360" className="h-10 sm:h-12 group-hover:scale-105 transition-transform" />
-        </Link>
-
-        <div className="flex items-center gap-1 sm:gap-2">
-          {effectiveId ? (
-            <>
-              <NotificationBell candidateId={effectiveId} />
-
-              <Link
-                href={`/candidate/${effectiveId}`}
-                className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full text-sm font-medium text-slate-600 hover:text-primary hover:bg-primary/5 transition-colors"
-              >
-                <LayoutDashboard className="w-4 h-4" />
-                <span className="hidden sm:inline">{candidateName ? candidateName.split(" ")[0] : "My Dashboard"}</span>
-              </Link>
-              <button
-                onClick={handleLogout}
-                title="Logout"
-                className="flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-medium text-slate-500 hover:text-red-500 hover:bg-red-50 transition-colors"
-              >
-                <LogOut className="w-4 h-4" />
-                <span className="hidden sm:inline">Logout</span>
-              </button>
-            </>
-          ) : (
-            <>
-              <Link
-                href="/login"
-                className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full text-sm font-medium text-slate-600 hover:text-primary hover:bg-primary/5 transition-colors"
-              >
-                <LogIn className="w-4 h-4" />
-                <span className="hidden sm:inline">Login</span>
-              </Link>
-              <Link
-                href="/register"
-                className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full text-sm font-medium text-slate-600 hover:text-primary hover:bg-primary/5 transition-colors"
-              >
-                <UserPlus className="w-4 h-4" />
-                <span className="hidden sm:inline">Register</span>
-              </Link>
-            </>
-          )}
+        <div className="hidden sm:block">
+          {logoBar}
         </div>
-      </div>
+      </nav>
+    );
+  }
+
+  return (
+    <nav className="fixed top-0 left-0 right-0 z-50">
+      {logoBar}
     </nav>
   );
 }
