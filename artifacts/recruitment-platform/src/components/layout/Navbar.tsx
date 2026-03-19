@@ -203,10 +203,10 @@ export function Navbar({ candidateId }: NavbarProps) {
     return (
       <nav className="fixed top-0 left-0 right-0 z-50">
         <div className="sm:hidden flex">
-          <Link href="/register" className="flex-1 py-3 bg-primary text-white text-sm font-semibold text-center">
+          <Link href="/register" className="flex-1 py-2 bg-primary text-white text-xs font-semibold text-center">
             Register
           </Link>
-          <Link href="/login" className="flex-1 py-3 bg-slate-900 text-white text-sm font-semibold text-center">
+          <Link href="/login" className="flex-1 py-2 bg-slate-900 text-white text-xs font-semibold text-center">
             Sign In
           </Link>
         </div>
