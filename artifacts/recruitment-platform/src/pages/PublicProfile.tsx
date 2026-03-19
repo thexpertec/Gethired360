@@ -279,58 +279,6 @@ export default function PublicProfile() {
           </div>
         )}
 
-        {strengths.length > 0 && (
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 mt-6">
-            <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary/20 to-emerald-100 flex items-center justify-center">
-                  <TrendingUp className="w-5 h-5 text-primary" />
-                </div>
-                <div>
-                  <h2 className="text-lg font-bold text-slate-900">Key Strengths</h2>
-                  <p className="text-xs text-slate-400">What makes this candidate stand out</p>
-                </div>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {strengths.map((s, i) => {
-                  const Icon = strengthIcons[s.icon] || TrendingUp;
-                  const colors = [
-                    "from-primary/10 to-emerald-50 border-primary/15",
-                    "from-blue-50 to-indigo-50/50 border-blue-100",
-                    "from-violet-50 to-purple-50/50 border-violet-100",
-                    "from-amber-50 to-orange-50/50 border-amber-100",
-                    "from-rose-50 to-pink-50/50 border-rose-100",
-                    "from-cyan-50 to-teal-50/50 border-cyan-100",
-                    "from-emerald-50 to-green-50/50 border-emerald-100",
-                  ];
-                  const iconColors = [
-                    "bg-primary/15 text-primary",
-                    "bg-blue-100 text-blue-600",
-                    "bg-violet-100 text-violet-600",
-                    "bg-amber-100 text-amber-600",
-                    "bg-rose-100 text-rose-600",
-                    "bg-cyan-100 text-cyan-600",
-                    "bg-emerald-100 text-emerald-600",
-                  ];
-                  return (
-                    <div key={i} className={`p-5 rounded-xl bg-gradient-to-br border ${colors[i % colors.length]} transition-all hover:shadow-md`}>
-                      <div className="flex items-start gap-3.5">
-                        <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${iconColors[i % iconColors.length]}`}>
-                          <Icon className="w-5 h-5" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="font-bold text-slate-900 text-sm">{s.title}</h3>
-                          <p className="text-xs text-slate-600 mt-1 leading-relaxed">{s.description}</p>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        )}
-
         {(experience.length > 0 || skills.length > 0) && (
           <div className="max-w-5xl mx-auto px-4 sm:px-6 mt-6 grid grid-cols-1 lg:grid-cols-4 gap-4">
             <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center gap-4">
@@ -572,6 +520,58 @@ export default function PublicProfile() {
             </div>
           </div>
         </div>
+
+        {strengths.length > 0 && (
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 mt-6">
+            <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary/20 to-emerald-100 flex items-center justify-center">
+                  <TrendingUp className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900">Key Strengths</h2>
+                  <p className="text-xs text-slate-400">What makes this candidate stand out</p>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {strengths.map((s, i) => {
+                  const Icon = strengthIcons[s.icon] || TrendingUp;
+                  const colors = [
+                    "from-primary/10 to-emerald-50 border-primary/15",
+                    "from-blue-50 to-indigo-50/50 border-blue-100",
+                    "from-violet-50 to-purple-50/50 border-violet-100",
+                    "from-amber-50 to-orange-50/50 border-amber-100",
+                    "from-rose-50 to-pink-50/50 border-rose-100",
+                    "from-cyan-50 to-teal-50/50 border-cyan-100",
+                    "from-emerald-50 to-green-50/50 border-emerald-100",
+                  ];
+                  const iconColors = [
+                    "bg-primary/15 text-primary",
+                    "bg-blue-100 text-blue-600",
+                    "bg-violet-100 text-violet-600",
+                    "bg-amber-100 text-amber-600",
+                    "bg-rose-100 text-rose-600",
+                    "bg-cyan-100 text-cyan-600",
+                    "bg-emerald-100 text-emerald-600",
+                  ];
+                  return (
+                    <div key={i} className={`p-5 rounded-xl bg-gradient-to-br border ${colors[i % colors.length]} transition-all hover:shadow-md`}>
+                      <div className="flex items-start gap-3.5">
+                        <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${iconColors[i % iconColors.length]}`}>
+                          <Icon className="w-5 h-5" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h3 className="font-bold text-slate-900 text-sm">{s.title}</h3>
+                          <p className="text-xs text-slate-600 mt-1 leading-relaxed">{s.description}</p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="max-w-5xl mx-auto px-4 sm:px-6 mt-10 text-center">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-slate-200 shadow-sm">
