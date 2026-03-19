@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useRoute, Link } from "wouter";
 import {
   ArrowLeft, MapPin, DollarSign, Clock, Building2, Briefcase,
-  GraduationCap, Calendar, ArrowRight, UserPlus
+  GraduationCap, Calendar, ArrowRight, UserPlus, Users, Globe, Award
 } from "lucide-react";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 
@@ -23,6 +23,24 @@ interface Job {
   postedBy: string;
   createdAt: string;
 }
+
+const companyProfiles: Record<string, { about: string; founded: string; employees: string; headquarters: string; website: string }> = {
+  "Systems Limited": { about: "Pakistan's largest IT services company, listed on PSX. Systems Limited delivers digital transformation, software development, and BPO services to Fortune 500 clients across 30+ countries.", founded: "1977", employees: "5,000+", headquarters: "Lahore, Pakistan", website: "systemsltd.com" },
+  "10Pearls": { about: "A digital technology company with offices in the US, UK, and Pakistan. 10Pearls partners with startups and enterprises to build innovative software products and provides end-to-end digital services.", founded: "2004", employees: "1,500+", headquarters: "Washington D.C., USA", website: "10pearls.com" },
+  "Arbisoft": { about: "A leading software development company building products for global clients including Kayak, edX, and Travelperk. Known for strong engineering culture and employee-first work environment.", founded: "2007", employees: "1,200+", headquarters: "Lahore, Pakistan", website: "arbisoft.com" },
+  "TRG Pakistan": { about: "Part of The Resource Group (TRG), a global technology conglomerate. TRG Pakistan provides IT services, cloud solutions, and business process outsourcing to international clients.", founded: "2002", employees: "3,000+", headquarters: "Islamabad, Pakistan", website: "trg.com.pk" },
+  "Tkxel": { about: "A fast-growing technology company specializing in mobile app development, AI/ML, and enterprise software solutions. Serving clients across the US, Europe, and Middle East.", founded: "2008", employees: "500+", headquarters: "Lahore, Pakistan", website: "tkxel.com" },
+  "Jazz": { about: "Pakistan's leading digital communications company with 75M+ subscribers. A subsidiary of VEON Ltd., Jazz also operates JazzCash, one of Pakistan's largest mobile financial services platforms.", founded: "1994", employees: "4,000+", headquarters: "Islamabad, Pakistan", website: "jazz.com.pk" },
+  "Netsol Technologies": { about: "A global IT services company specializing in asset finance and leasing software. Listed on NASDAQ, Netsol serves top-tier banks and financial institutions in 30+ countries.", founded: "1997", employees: "2,500+", headquarters: "Lahore, Pakistan", website: "netsoltech.com" },
+  "Confiz": { about: "A technology services company focused on retail, e-commerce, and enterprise solutions. Confiz works with global brands including Walmart, Marks & Spencer, and Tesco.", founded: "2008", employees: "800+", headquarters: "Lahore, Pakistan", website: "confiz.com" },
+  "Contour Software": { about: "A subsidiary of Constellation Software (TSX), Contour acquires and manages vertical market software companies globally. Operates 40+ software businesses across diverse industries.", founded: "2006", employees: "2,000+", headquarters: "Karachi, Pakistan", website: "contoursoftware.com" },
+  "Inbox Business Technologies": { about: "A leading enterprise IT solutions provider in Pakistan, specializing in cloud services, cybersecurity, and managed IT infrastructure for banks and large enterprises.", founded: "2003", employees: "600+", headquarters: "Karachi, Pakistan", website: "intec.com.pk" },
+  "Habib Bank Limited": { about: "Pakistan's largest private sector bank with 1,700+ branches across 15 countries. HBL offers retail, corporate, and digital banking services to millions of customers.", founded: "1941", employees: "18,000+", headquarters: "Karachi, Pakistan", website: "hbl.com" },
+  "Folio3": { about: "A software development company with expertise in mobile apps, AI, and enterprise solutions. Folio3 serves clients including National Geographic, Toyota, and Jockey.", founded: "2005", employees: "900+", headquarters: "Karachi, Pakistan", website: "folio3.com" },
+  "Programmers Force": { about: "An AI and enterprise software company building intelligent solutions for global clients. Known for cutting-edge work in NLP, computer vision, and blockchain technology.", founded: "2012", employees: "400+", headquarters: "Lahore, Pakistan", website: "programmersforce.com" },
+  "Daraz Pakistan": { about: "Pakistan's largest e-commerce platform, backed by Alibaba Group. Daraz connects millions of buyers and sellers across Pakistan with a wide range of products and services.", founded: "2012", employees: "2,000+", headquarters: "Lahore, Pakistan", website: "daraz.pk" },
+  "Dubizzle Labs": { about: "The technology arm of Dubizzle (OLX Group), building classified marketplace platforms used by millions across the Middle East and South Asia. Part of Prosus/Naspers group.", founded: "2015", employees: "500+", headquarters: "Lahore, Pakistan", website: "dubizzle.com" },
+};
 
 export default function JobDetail() {
   const [, params] = useRoute("/job/:id");
@@ -152,6 +170,37 @@ export default function JobDetail() {
               </div>
             )}
           </div>
+
+          {(() => {
+            const cp = companyProfiles[job.company];
+            if (!cp) return null;
+            return (
+              <div className="px-6 sm:px-8 py-6 border-t border-slate-200">
+                <h3 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                  <Building2 className="w-5 h-5 text-primary" /> About {job.company}
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed mb-4">{cp.about}</p>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="flex items-center gap-2 text-sm text-slate-600">
+                    <Calendar className="w-4 h-4 text-slate-400 shrink-0" />
+                    <div><span className="text-xs text-slate-400 block">Founded</span><span className="font-semibold">{cp.founded}</span></div>
+                  </div>
+                  <div className="flex items-center gap-2 text-sm text-slate-600">
+                    <Users className="w-4 h-4 text-slate-400 shrink-0" />
+                    <div><span className="text-xs text-slate-400 block">Employees</span><span className="font-semibold">{cp.employees}</span></div>
+                  </div>
+                  <div className="flex items-center gap-2 text-sm text-slate-600">
+                    <MapPin className="w-4 h-4 text-slate-400 shrink-0" />
+                    <div><span className="text-xs text-slate-400 block">Headquarters</span><span className="font-semibold">{cp.headquarters}</span></div>
+                  </div>
+                  <div className="flex items-center gap-2 text-sm text-slate-600">
+                    <Globe className="w-4 h-4 text-slate-400 shrink-0" />
+                    <div><span className="text-xs text-slate-400 block">Website</span><a href={`https://${cp.website}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary hover:underline">{cp.website}</a></div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
           <div className="px-6 sm:px-8 py-6 bg-slate-50 border-t border-slate-200">
             <div className="flex flex-col sm:flex-row gap-3">
