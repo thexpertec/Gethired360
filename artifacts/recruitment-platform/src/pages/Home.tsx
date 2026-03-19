@@ -403,8 +403,8 @@ function StatsSection() {
           {stats.map(s => (
             <div key={s.label} className="text-center">
               <s.icon className="w-8 h-8 text-white/60 mx-auto mb-3" />
-              <div className="text-3xl md:text-4xl font-display font-extrabold text-white mb-1">{s.number}</div>
-              <div className="text-sm text-white/70 font-medium">{s.label}</div>
+              <div className="text-2xl sm:text-3xl md:text-4xl font-display font-extrabold text-white mb-1">{s.number}</div>
+              <div className="text-xs sm:text-sm text-white/70 font-medium">{s.label}</div>
             </div>
           ))}
         </div>
