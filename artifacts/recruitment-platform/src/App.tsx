@@ -13,6 +13,7 @@ import RecruiterCandidateView from "@/pages/RecruiterCandidateView";
 import PublicProfile from "@/pages/PublicProfile";
 import NotFound from "@/pages/not-found";
 import { ChatWidget } from "@/components/ChatWidget";
+import { WhatsAppButton } from "@/components/WhatsAppButton";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -47,6 +48,7 @@ function App() {
           <Router />
         </WouterRouter>
         <ChatWidget />
+        <WhatsAppButton />
         <Toaster />
       </TooltipProvider>
     </QueryClientProvider>
