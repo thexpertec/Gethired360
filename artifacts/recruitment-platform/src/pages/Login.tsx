@@ -147,19 +147,17 @@ export default function Login() {
                 </div>
               </div>
 
-              <Button type="submit" className="w-full rounded-xl py-3 text-base" disabled={loading}>
+              <Button type="submit" className="w-full rounded-none py-3 text-base" disabled={loading}>
                 {loading ? <Loader2 className="w-5 h-5 mr-2 animate-spin" /> : <LogIn className="w-5 h-5 mr-2" />}
                 {loading ? "Signing in…" : "Sign In"}
               </Button>
             </form>
 
             <div className="mt-6 pt-6 border-t border-slate-100 text-center">
-              <p className="text-sm text-slate-500">
-                Don't have an account?{" "}
-                <Link href="/register" className="text-primary font-semibold hover:underline">
-                  Register as Candidate
-                </Link>
-              </p>
+              <p className="text-sm text-slate-500 mb-4">Don't have an account?</p>
+              <Link href="/register" className="block w-full py-3 text-center text-base font-bold border-2 border-primary text-primary hover:bg-primary hover:text-white transition-colors">
+                Register as Candidate
+              </Link>
             </div>
           </div>
         </div>
