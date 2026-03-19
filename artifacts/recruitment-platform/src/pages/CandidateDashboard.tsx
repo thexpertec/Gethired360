@@ -53,7 +53,10 @@ export default function CandidateDashboard() {
   const [activeSection, setActiveSection] = useState("insights");
   const qc = useQueryClient();
 
-  const { data, isLoading, error } = useGetCandidate(id, { query: { enabled: !isNaN(id) } });
+  const loggedInId = localStorage.getItem("candidateId");
+  const isAuthed = loggedInId && parseInt(loggedInId, 10) === id;
+
+  const { data, isLoading, error } = useGetCandidate(id, { query: { enabled: !isNaN(id) && !!isAuthed } });
 
   useEffect(() => {
     if (data && !isNaN(id)) {
@@ -88,6 +91,29 @@ export default function CandidateDashboard() {
           <Link href="/register" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-white font-semibold shadow-md hover:bg-primary/90 transition">
             Register as a Candidate
           </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthed) {
+    return (
+      <div className="min-h-screen bg-slate-50">
+        <Navbar />
+        <div className="flex items-center justify-center pt-32">
+          <div className="bg-white p-10 rounded-2xl shadow-sm border border-slate-200 text-center max-w-md">
+            <Shield className="w-14 h-14 text-amber-500 mx-auto mb-4" />
+            <h2 className="text-2xl font-bold mb-2 text-slate-900">Login Required</h2>
+            <p className="text-slate-500 mb-6">You need to log in to access this dashboard. Looking for the public profile?</p>
+            <div className="flex flex-col sm:flex-row gap-3 justify-center">
+              <Link href="/login" className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-primary text-white font-semibold shadow-md hover:bg-primary/90 transition">
+                Login
+              </Link>
+              <Link href={`/profile/${id}`} className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl border border-slate-200 text-slate-700 font-semibold hover:bg-slate-50 transition">
+                View Public Profile
+              </Link>
+            </div>
+          </div>
         </div>
       </div>
     );

@@ -10,6 +10,7 @@ import CandidateDashboard from "@/pages/CandidateDashboard";
 import CandidateCV from "@/pages/CandidateCV";
 import JobDetail from "@/pages/JobDetail";
 import RecruiterCandidateView from "@/pages/RecruiterCandidateView";
+import PublicProfile from "@/pages/PublicProfile";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -28,6 +29,7 @@ function Router() {
       <Route path="/login" component={Login} />
       <Route path="/register" component={Register} />
       <Route path="/job/:id" component={JobDetail} />
+      <Route path="/profile/:id" component={PublicProfile} />
       <Route path="/candidate/:id/cv" component={CandidateCV} />
       <Route path="/candidate/:id" component={CandidateDashboard} />
       <Route path="/recruiter/:id" component={RecruiterCandidateView} />
