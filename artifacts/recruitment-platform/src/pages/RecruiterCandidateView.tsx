@@ -1,7 +1,7 @@
 import { useRoute, Link } from "wouter";
 import { Navbar } from "@/components/layout/Navbar";
 import { useGetCandidate } from "@workspace/api-client-react";
-import { MapPin, Mail, Phone, ExternalLink, Download, Sparkles, ChevronLeft } from "lucide-react";
+import { MapPin, Sparkles, ChevronLeft } from "lucide-react";
 
 export default function RecruiterCandidateView() {
   const [, params] = useRoute("/recruiter/:id");
@@ -33,19 +33,9 @@ export default function RecruiterCandidateView() {
               
               <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 text-sm text-slate-500">
                 <span className="flex items-center gap-1.5"><MapPin className="w-4 h-4" /> {data.profile.city || "Unknown Location"}</span>
-                <span className="flex items-center gap-1.5"><Mail className="w-4 h-4" /> {data.profile.email}</span>
-                <span className="flex items-center gap-1.5"><Phone className="w-4 h-4" /> {data.profile.phone}</span>
-                {data.profile.socialProfile && (
-                  <a href={data.profile.socialProfile} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-primary hover:underline">
-                    <ExternalLink className="w-4 h-4" /> LinkedIn
-                  </a>
-                )}
               </div>
             </div>
             <div className="w-full md:w-auto flex flex-col gap-3 mt-6 md:mt-16">
-              <button className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-primary text-white font-medium rounded-xl hover:bg-primary/90 transition-colors shadow-sm">
-                <Download className="w-4 h-4" /> Download CV
-              </button>
               {data.insights?.resumeScore && (
                 <div className="flex items-center justify-center gap-2 px-6 py-3 bg-indigo-50 text-indigo-700 font-medium rounded-xl border border-indigo-100">
                   <Sparkles className="w-4 h-4" /> AI Match: {data.insights.resumeScore}%

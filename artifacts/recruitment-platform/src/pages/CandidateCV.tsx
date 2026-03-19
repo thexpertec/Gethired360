@@ -71,11 +71,7 @@ export default function CandidateCV() {
         <div className="mb-6 text-center border-b-2 border-slate-800 pb-4">
           <h1 className="text-2xl font-bold text-slate-900">{p.fullName}</h1>
           <div className="text-slate-600 mt-1 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs">
-            {p.email && <span>{p.email}</span>}
-            {p.phone && <span>{p.phone}</span>}
             {p.city && <span>{p.city}</span>}
-            {p.cnic && <span>CNIC: {p.cnic}</span>}
-            {p.socialProfile && <span>{p.socialProfile}</span>}
           </div>
         </div>
 
