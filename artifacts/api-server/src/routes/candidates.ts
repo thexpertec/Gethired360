@@ -132,6 +132,24 @@ router.get("/", async (req, res) => {
   }
 });
 
+// POST /candidates/login — email-based profile lookup
+router.post("/login", async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) return res.status(400).json({ error: "Email is required" });
+    const [candidate] = await db
+      .select()
+      .from(candidateProfilesTable)
+      .where(ilike(candidateProfilesTable.email, email.trim()))
+      .limit(1);
+    if (!candidate) return res.status(404).json({ error: "No candidate found with that email" });
+    res.json({ id: candidate.id, fullName: candidate.fullName, email: candidate.email });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 // POST /candidates
 router.post("/", async (req, res) => {
   try {

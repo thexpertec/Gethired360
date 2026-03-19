@@ -6,7 +6,7 @@ import { BasicInfoForm, OverviewForm } from "@/components/dashboard/ProfileForms
 import {
   EducationSection, ExperienceSection, SkillsSection,
   CertificationsSection, ProjectsSection, StrengthsSection,
-  PreferencesSection, PrivacySection, InsightsSection, DocumentsSection,
+  PreferencesSection, PrivacySection, InsightsSection, CVDownloadSection,
 } from "@/components/dashboard/SectionForms";
 import { useGetCandidate } from "@workspace/api-client-react";
 import {
@@ -38,6 +38,14 @@ export default function CandidateDashboard() {
   const [activeSection, setActiveSection] = useState("insights");
 
   const { data, isLoading, error } = useGetCandidate(id, { query: { enabled: !isNaN(id) } });
+
+  useEffect(() => {
+    if (data && !isNaN(id)) {
+      const profile: any = (data as any).profile ?? data;
+      localStorage.setItem("candidateId", String(id));
+      if (profile?.fullName) localStorage.setItem("candidateName", profile.fullName);
+    }
+  }, [data, id]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -248,8 +256,8 @@ export default function CandidateDashboard() {
 
             {/* 12. Documents */}
             <section id="documents">
-              <SectionWrapper id="s11" title="Download CV / Documents" icon={FileDown}>
-                <DocumentsSection candidateId={id} />
+              <SectionWrapper id="s11" title="Download CV (PDF)" icon={FileDown}>
+                <CVDownloadSection candidateId={id} />
               </SectionWrapper>
             </section>
 

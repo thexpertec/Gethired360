@@ -16,8 +16,8 @@ import {
 import {
   Loader2, Plus, Trash2, Pencil, Check, X,
   ToggleLeft, ToggleRight, Star, ExternalLink,
-  Download, Upload, CheckCircle2, AlertCircle,
-  TrendingUp, Brain, Zap,
+  Download, CheckCircle2, AlertCircle,
+  TrendingUp, Brain, Zap, FileText,
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
@@ -519,29 +519,71 @@ function ProjectForm({ form, s }: { form: any; s: (k: string, v: any) => void })
 }
 
 // ─── STRENGTHS & IMPROVEMENTS ─────────────────────────────────────────────────
+// ─── StrengthForm extracted at module level to prevent React remount on keystroke ─
+interface StrengthFormProps {
+  form: { type: string; title: string; description: string };
+  onField: (k: string, v: string) => void;
+  onSave: () => void;
+  onCancel: () => void;
+  saving: boolean;
+  variant: "emerald" | "amber";
+}
+
+function StrengthItemForm({ form, onField, onSave, onCancel, saving, variant }: StrengthFormProps) {
+  const borderCls = variant === "emerald" ? "border-emerald-300 bg-emerald-50/50" : "border-amber-300 bg-amber-50/50";
+  return (
+    <Card className={borderCls}>
+      <div className="space-y-3">
+        <div>
+          <Label required>Title</Label>
+          <Input
+            value={form.title}
+            onChange={e => onField("title", e.target.value)}
+            placeholder={form.type === "strength" ? "Technical Problem Solving" : "Public Speaking"}
+          />
+        </div>
+        <div>
+          <Label>Description</Label>
+          <Textarea
+            rows={2}
+            value={form.description}
+            onChange={e => onField("description", e.target.value)}
+            placeholder="Brief explanation..."
+          />
+        </div>
+      </div>
+      <div className="flex gap-2 mt-3">
+        <Btn size="sm" onClick={onSave} disabled={saving}>
+          {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />} Save
+        </Btn>
+        <Btn size="sm" variant="ghost" onClick={onCancel}><X className="w-3.5 h-3.5" /></Btn>
+      </div>
+    </Card>
+  );
+}
+
 export function StrengthsSection({ candidateId }: { candidateId: number }) {
   const { toast } = useToast();
   const invalidate = useInvalidate(candidateId);
   const { data, isLoading } = useGetStrengths(candidateId);
-  const allItems: any[] = (data as any)?.strengths ?? [];
-  const strengths = allItems.filter((s: any) => s.type === "strength");
-  const improvements = allItems.filter((s: any) => s.type === "improvement");
+  const strengths: any[] = (data as any)?.strengths ?? [];
+  const improvements: any[] = (data as any)?.improvements ?? [];
   const { mutate: add, isPending: adding } = useAddStrength();
-  const { mutate: update } = useUpdateStrength();
+  const { mutate: update, isPending: updating } = useUpdateStrength();
   const { mutate: remove } = useDeleteStrength();
   const [editId, setEditId] = useState<number | null>(null);
   const [newType, setNewType] = useState<"strength" | "improvement" | null>(null);
   const [form, setForm] = useState({ type: "strength", title: "", description: "" });
-  const s = (k: string, v: any) => setForm(p => ({ ...p, [k]: v }));
 
+  const onField = (k: string, v: string) => setForm(p => ({ ...p, [k]: v }));
   const startNew = (type: "strength" | "improvement") => { setForm({ type, title: "", description: "" }); setNewType(type); setEditId(null); };
   const startEdit = (item: any) => { setForm({ type: item.type, title: item.title, description: item.description ?? "" }); setEditId(item.id); setNewType(null); };
   const cancel = () => { setEditId(null); setNewType(null); };
   const save = () => {
-    if (!form.title) return toast({ title: "Title is required", variant: "destructive" });
+    if (!form.title.trim()) return toast({ title: "Title is required", variant: "destructive" });
     if (newType) {
       add({ id: candidateId, data: form as any }, {
-        onSuccess: () => { cancel(); invalidate("strengths"); toast({ title: `${form.type === "strength" ? "Strength" : "Improvement area"} added` }); },
+        onSuccess: () => { cancel(); invalidate("strengths"); toast({ title: form.type === "strength" ? "Strength added" : "Improvement area added" }); },
         onError: () => toast({ title: "Failed to save", variant: "destructive" }),
       });
     } else if (editId) {
@@ -554,32 +596,22 @@ export function StrengthsSection({ candidateId }: { candidateId: number }) {
 
   if (isLoading) return <div className="flex justify-center py-8"><Loader2 className="animate-spin text-primary" /></div>;
 
-  const StrengthForm = ({ color }: { color: string }) => (
-    <Card className={`border-${color}-300 bg-${color}-50/50`}>
-      <div className="space-y-3">
-        <div><Label required>Title</Label><Input value={form.title} onChange={e => s("title", e.target.value)} placeholder={form.type === "strength" ? "Technical Problem Solving" : "Public Speaking"} /></div>
-        <div><Label>Description</Label><Textarea rows={2} value={form.description} onChange={e => s("description", e.target.value)} placeholder="Brief explanation..." /></div>
-      </div>
-      <div className="flex gap-2 mt-3">
-        <Btn size="sm" onClick={save} disabled={adding}>{adding ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />} Save</Btn>
-        <Btn size="sm" variant="ghost" onClick={cancel}><X className="w-3.5 h-3.5" /></Btn>
-      </div>
-    </Card>
-  );
-
   return (
     <div className="grid md:grid-cols-2 gap-6">
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h4 className="font-semibold text-slate-800 flex items-center gap-2"><TrendingUp className="w-4 h-4 text-emerald-500" /> Strengths</h4>
-          <Btn variant="outline" size="sm" onClick={() => startNew("strength")}><Plus className="w-3.5 h-3.5" /> Add</Btn>
+          {!newType && editId === null && <Btn variant="outline" size="sm" onClick={() => startNew("strength")}><Plus className="w-3.5 h-3.5" /> Add</Btn>}
         </div>
         {strengths.map((item: any) => editId === item.id && form.type === "strength" ? (
-          <StrengthForm key={item.id} color="emerald" />
+          <StrengthItemForm key={`edit-s-${item.id}`} form={form} onField={onField} onSave={save} onCancel={cancel} saving={adding || updating} variant="emerald" />
         ) : (
           <Card key={item.id} className="border-emerald-200 bg-emerald-50/30">
             <div className="flex justify-between gap-2">
-              <div><div className="font-medium text-slate-800 text-sm">{item.title}</div>{item.description && <div className="text-xs text-slate-500 mt-1">{item.description}</div>}</div>
+              <div>
+                <div className="font-medium text-slate-800 text-sm">{item.title}</div>
+                {item.description && <div className="text-xs text-slate-500 mt-1">{item.description}</div>}
+              </div>
               <div className="flex gap-1 shrink-0">
                 <Btn variant="ghost" size="sm" onClick={() => startEdit(item)}><Pencil className="w-3 h-3" /></Btn>
                 <Btn variant="ghost" size="sm" onClick={() => remove({ id: candidateId, strengthId: item.id }, { onSuccess: () => { invalidate("strengths"); toast({ title: "Removed" }); } })}><Trash2 className="w-3 h-3 text-red-400" /></Btn>
@@ -587,21 +619,24 @@ export function StrengthsSection({ candidateId }: { candidateId: number }) {
             </div>
           </Card>
         ))}
-        {newType === "strength" && <StrengthForm color="emerald" />}
-        {strengths.length === 0 && !newType && <div className="text-center py-6 text-xs text-slate-400 border-2 border-dashed border-slate-200 rounded-xl">No strengths added yet</div>}
+        {newType === "strength" && <StrengthItemForm form={form} onField={onField} onSave={save} onCancel={cancel} saving={adding} variant="emerald" />}
+        {strengths.length === 0 && !newType && editId === null && <div className="text-center py-6 text-xs text-slate-400 border-2 border-dashed border-slate-200 rounded-xl">No strengths added yet</div>}
       </div>
 
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h4 className="font-semibold text-slate-800 flex items-center gap-2"><AlertCircle className="w-4 h-4 text-amber-500" /> Areas of Improvement</h4>
-          <Btn variant="outline" size="sm" onClick={() => startNew("improvement")}><Plus className="w-3.5 h-3.5" /> Add</Btn>
+          {!newType && editId === null && <Btn variant="outline" size="sm" onClick={() => startNew("improvement")}><Plus className="w-3.5 h-3.5" /> Add</Btn>}
         </div>
         {improvements.map((item: any) => editId === item.id && form.type === "improvement" ? (
-          <StrengthForm key={item.id} color="amber" />
+          <StrengthItemForm key={`edit-i-${item.id}`} form={form} onField={onField} onSave={save} onCancel={cancel} saving={adding || updating} variant="amber" />
         ) : (
           <Card key={item.id} className="border-amber-200 bg-amber-50/30">
             <div className="flex justify-between gap-2">
-              <div><div className="font-medium text-slate-800 text-sm">{item.title}</div>{item.description && <div className="text-xs text-slate-500 mt-1">{item.description}</div>}</div>
+              <div>
+                <div className="font-medium text-slate-800 text-sm">{item.title}</div>
+                {item.description && <div className="text-xs text-slate-500 mt-1">{item.description}</div>}
+              </div>
               <div className="flex gap-1 shrink-0">
                 <Btn variant="ghost" size="sm" onClick={() => startEdit(item)}><Pencil className="w-3 h-3" /></Btn>
                 <Btn variant="ghost" size="sm" onClick={() => remove({ id: candidateId, strengthId: item.id }, { onSuccess: () => { invalidate("strengths"); toast({ title: "Removed" }); } })}><Trash2 className="w-3 h-3 text-red-400" /></Btn>
@@ -609,8 +644,8 @@ export function StrengthsSection({ candidateId }: { candidateId: number }) {
             </div>
           </Card>
         ))}
-        {newType === "improvement" && <StrengthForm color="amber" />}
-        {improvements.length === 0 && !newType && <div className="text-center py-6 text-xs text-slate-400 border-2 border-dashed border-slate-200 rounded-xl">No improvement areas added yet</div>}
+        {newType === "improvement" && <StrengthItemForm form={form} onField={onField} onSave={save} onCancel={cancel} saving={adding} variant="amber" />}
+        {improvements.length === 0 && !newType && editId === null && <div className="text-center py-6 text-xs text-slate-400 border-2 border-dashed border-slate-200 rounded-xl">No improvement areas added yet</div>}
       </div>
     </div>
   );
@@ -862,60 +897,52 @@ export function InsightsSection({ candidateId }: { candidateId: number }) {
   );
 }
 
-// ─── DOCUMENTS ────────────────────────────────────────────────────────────────
-export function DocumentsSection({ candidateId }: { candidateId: number }) {
-  const { toast } = useToast();
-  const invalidate = useInvalidate(candidateId);
-  const { data: docs = [], isLoading } = useGetDocuments(candidateId);
-  const { mutate: upload, isPending: uploading } = useUploadDocument();
-  const { mutate: remove } = useDeleteDocument();
-  const [fileName, setFileName] = useState("");
-  const [fileUrl, setFileUrl] = useState("");
+// ─── CV DOWNLOAD ─────────────────────────────────────────────────────────────
+export function CVDownloadSection({ candidateId }: { candidateId: number }) {
+  const { data, isLoading } = useGetDocuments(candidateId);
+  const [generating, setGenerating] = useState(false);
 
-  const handleUpload = () => {
-    if (!fileName || !fileUrl) return toast({ title: "Enter file name and URL", variant: "destructive" });
-    upload({ id: candidateId, data: { fileName, fileUrl, fileType: "pdf", documentType: "resume" } as any }, {
-      onSuccess: () => { setFileName(""); setFileUrl(""); invalidate("documents"); toast({ title: "Document uploaded" }); },
-      onError: () => toast({ title: "Failed to upload", variant: "destructive" }),
-    });
+  const handleDownload = () => {
+    setGenerating(true);
+    const base = window.location.origin + (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
+    const w = window.open(`${base}/candidate/${candidateId}/cv`, "_blank");
+    if (w) {
+      w.addEventListener("load", () => { w.print(); });
+    }
+    setTimeout(() => setGenerating(false), 2000);
   };
 
   if (isLoading) return <div className="flex justify-center py-8"><Loader2 className="animate-spin text-primary" /></div>;
 
+  const completionHint = (data as any)?.length === 0;
+
   return (
     <div className="space-y-6">
-      <div className="p-5 bg-slate-50 rounded-2xl border border-slate-200">
-        <h4 className="font-semibold text-slate-800 mb-4 flex items-center gap-2"><Upload className="w-4 h-4" /> Upload Resume / CV</h4>
-        <div className="space-y-3">
-          <div><Label required>Document Name</Label><Input value={fileName} onChange={e => setFileName(e.target.value)} placeholder="Ahmed_Hassan_CV_2024.pdf" /></div>
-          <div><Label required>File URL (Google Drive / Dropbox / Direct link)</Label><Input value={fileUrl} onChange={e => setFileUrl(e.target.value)} placeholder="https://drive.google.com/..." /></div>
-          <Btn onClick={handleUpload} disabled={uploading}>{uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />} Upload</Btn>
+      <div className="p-8 bg-gradient-to-br from-primary/5 to-blue-50 rounded-2xl border border-primary/20 text-center">
+        <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
+          <FileText className="w-8 h-8 text-primary" />
         </div>
+        <h4 className="font-bold text-slate-800 text-lg mb-2">Download Your CV as PDF</h4>
+        <p className="text-slate-500 text-sm mb-6 max-w-sm mx-auto">
+          Generate a professional, print-ready CV from your profile. Complete all sections for the best result.
+        </p>
+        <Btn onClick={handleDownload} disabled={generating} className="px-8 py-3 text-base rounded-xl shadow-md">
+          {generating ? <Loader2 className="w-5 h-5 mr-2 animate-spin" /> : <Download className="w-5 h-5 mr-2" />}
+          {generating ? "Preparing CV…" : "Download CV (PDF)"}
+        </Btn>
       </div>
-      {(docs as any[]).length === 0 ? (
-        <div className="text-center py-6 text-sm text-slate-400 border-2 border-dashed border-slate-200 rounded-2xl">No documents uploaded yet</div>
-      ) : (
-        <div className="space-y-3">
-          <h4 className="font-semibold text-slate-800">Uploaded Documents</h4>
-          {(docs as any[]).map((doc: any) => (
-            <div key={doc.id} className="flex items-center justify-between p-4 rounded-xl bg-white border border-slate-200">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center text-red-500 text-xs font-bold">PDF</div>
-                <div>
-                  <div className="font-medium text-slate-800 text-sm">{doc.fileName}</div>
-                  <div className="text-xs text-slate-400">{doc.documentType} · Uploaded {new Date(doc.uploadedAt).toLocaleDateString()}</div>
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <a href={doc.fileUrl} target="_blank" rel="noopener noreferrer">
-                  <Btn variant="outline" size="sm"><Download className="w-3.5 h-3.5" /> Download</Btn>
-                </a>
-                <Btn variant="danger" size="sm" onClick={() => remove({ id: candidateId, documentId: doc.id }, { onSuccess: () => { invalidate("documents"); toast({ title: "Removed" }); } })}><Trash2 className="w-3.5 h-3.5" /></Btn>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+
+      <div className="p-5 bg-amber-50 border border-amber-200 rounded-2xl">
+        <h5 className="font-semibold text-amber-800 mb-2 flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4" /> Tips for the best CV
+        </h5>
+        <ul className="text-sm text-amber-700 space-y-1 list-disc list-inside">
+          <li>Fill in all 12 profile sections for a complete CV</li>
+          <li>Add at least 2 work experience entries</li>
+          <li>Include 5+ skills for stronger recruiter visibility</li>
+          <li>Add a professional overview (50–150 words recommended)</li>
+        </ul>
+      </div>
     </div>
   );
 }

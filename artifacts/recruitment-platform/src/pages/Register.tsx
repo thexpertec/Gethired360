@@ -57,6 +57,8 @@ export default function Register() {
       },
       {
         onSuccess: (data: any) => {
+          localStorage.setItem("candidateId", String(data.id));
+          localStorage.setItem("candidateName", formData.fullName || "");
           setDone(true);
           setTimeout(() => setLocation(`/candidate/${data.id}`), 1500);
         },
