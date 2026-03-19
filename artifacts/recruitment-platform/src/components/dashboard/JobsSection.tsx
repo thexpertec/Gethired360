@@ -189,7 +189,7 @@ function JobCard({
           <div className="mt-4 pt-4 border-t border-slate-100 space-y-3">
             <div>
               <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Full Description</div>
-              <p className="text-sm text-slate-600 leading-relaxed">{job.description}</p>
+              <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-line">{job.description}</p>
             </div>
             {job.requiredExperienceYears != null && (
               <div className="text-sm text-slate-600">
