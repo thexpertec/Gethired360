@@ -133,7 +133,7 @@ export default function JobDetail() {
                 <div className="font-bold text-slate-800">{job.requiredEducation}+</div>
               </div>
               <div className="bg-slate-50 p-3 border border-slate-100 text-center">
-                <div className="text-xs text-slate-400 uppercase tracking-wide mb-1">Industry</div>
+                <div className="text-xs text-slate-400 uppercase tracking-wide mb-1">Category</div>
                 <div className="font-bold text-slate-800 text-sm">{job.industry}</div>
               </div>
             </div>
