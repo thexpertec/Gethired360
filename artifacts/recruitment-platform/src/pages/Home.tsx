@@ -683,7 +683,6 @@ function Footer() {
               <li className="flex items-start gap-2"><Mail className="w-4 h-4 mt-0.5 text-primary shrink-0" /><a href="mailto:info@gethired360.com" className="hover:text-primary transition-colors">info@gethired360.com</a></li>
               <li className="flex items-start gap-2"><MapPinned className="w-4 h-4 mt-0.5 text-primary shrink-0" /><span>Islamabad, Pakistan</span></li>
               <li className="flex items-start gap-2"><MapPinned className="w-4 h-4 mt-0.5 text-primary shrink-0" /><span>Hull, UK</span></li>
-              <li className="flex items-start gap-2"><Clock3 className="w-4 h-4 mt-0.5 text-primary shrink-0" /><span>Mon–Fri: 9AM–6PM</span></li>
             </ul>
           </div>
         </div>
