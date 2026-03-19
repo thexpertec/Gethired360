@@ -5,7 +5,7 @@ import {
   ArrowRight, Briefcase, MapPin, DollarSign, Clock, Search, ChevronRight,
   CheckCircle2, Sparkles, Target, Zap, Users, Shield, FileText, Send,
   Building2, Star, Award,
-  Linkedin, Facebook, Youtube, Instagram,
+  Linkedin, Facebook, Youtube, Instagram, Phone, Mail, MapPinned, Clock3,
 } from "lucide-react";
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -624,7 +624,7 @@ function Footer() {
   return (
     <footer className="bg-slate-900 text-white pt-16 pb-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid md:grid-cols-4 gap-10 mb-12">
+        <div className="grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-10 mb-12">
           {/* Brand */}
           <div className="md:col-span-1">
             <div className="flex items-center gap-2 mb-4">
@@ -673,6 +673,17 @@ function Footer() {
               <li><a href="#" className="hover:text-primary transition-colors">Contact Us</a></li>
               <li><a href="#" className="hover:text-primary transition-colors">Privacy Policy</a></li>
               <li><a href="#" className="hover:text-primary transition-colors">Terms of Service</a></li>
+            </ul>
+          </div>
+
+          <div>
+            <h4 className="font-semibold text-white mb-4">Contact Info</h4>
+            <ul className="space-y-3 text-sm text-slate-400">
+              <li className="flex items-start gap-2"><Phone className="w-4 h-4 mt-0.5 text-primary shrink-0" /><span>0325 5088848<br/>0326 5088848</span></li>
+              <li className="flex items-start gap-2"><Mail className="w-4 h-4 mt-0.5 text-primary shrink-0" /><a href="mailto:info@gethired360.com" className="hover:text-primary transition-colors">info@gethired360.com</a></li>
+              <li className="flex items-start gap-2"><MapPinned className="w-4 h-4 mt-0.5 text-primary shrink-0" /><span>Islamabad, Pakistan</span></li>
+              <li className="flex items-start gap-2"><MapPinned className="w-4 h-4 mt-0.5 text-primary shrink-0" /><span>Hull, UK</span></li>
+              <li className="flex items-start gap-2"><Clock3 className="w-4 h-4 mt-0.5 text-primary shrink-0" /><span>Mon–Fri: 9AM–6PM</span></li>
             </ul>
           </div>
         </div>
