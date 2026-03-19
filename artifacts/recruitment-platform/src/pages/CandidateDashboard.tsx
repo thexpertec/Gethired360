@@ -113,8 +113,8 @@ export default function CandidateDashboard() {
             <Link href="/register" className="px-5 py-2.5 rounded-xl bg-primary text-white font-semibold text-sm hover:bg-primary/90 transition">
               Register New Profile
             </Link>
-            <Link href="/candidates" className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition">
-              Browse Candidates
+            <Link href="/" className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition">
+              Go Home
             </Link>
           </div>
         </div>

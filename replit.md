@@ -27,8 +27,7 @@ A full-featured recruitment platform with a 12-section candidate profile dashboa
 - `/register` — Candidate registration with password (bcrypt hashed, stored as passwordHash)
 - `/candidate/:id` — Full candidate dashboard (12 profile + 5 portal sections)
 - `/candidate/:id/cv` — Print-ready CV page for PDF download
-- `/candidates` — Recruiter: searchable candidate list
-- `/recruiter/:id` — Recruiter: full candidate profile read-only view
+- `/recruiter/:id` — Shared candidate profile view (accessed via candidate-shared links, no public listing)
 
 ### Candidate Dashboard Sections
 

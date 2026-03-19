@@ -471,7 +471,7 @@ function HowItWorks() {
                 </div>
               ))}
             </div>
-            <Link href="/candidates" className="mt-8 inline-flex items-center gap-2 px-6 py-3 bg-violet-600 text-white font-semibold rounded-xl hover:bg-violet-700 transition-colors">
+            <Link href="/register" className="mt-8 inline-flex items-center gap-2 px-6 py-3 bg-violet-600 text-white font-semibold rounded-xl hover:bg-violet-700 transition-colors">
               Start Hiring <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
@@ -631,7 +631,7 @@ function Footer() {
             <h4 className="font-semibold text-white mb-4">For Employers</h4>
             <ul className="space-y-2.5 text-sm text-slate-400">
               <li><Link href="/register" className="hover:text-primary transition-colors">Post a Job</Link></li>
-              <li><Link href="/candidates" className="hover:text-primary transition-colors">Search Candidates</Link></li>
+              <li><a href="#how-it-works" className="hover:text-primary transition-colors">Talent Solutions</a></li>
               <li><a href="#how-it-works" className="hover:text-primary transition-colors">How It Works</a></li>
               <li><a href="#" className="hover:text-primary transition-colors">Pricing</a></li>
             </ul>

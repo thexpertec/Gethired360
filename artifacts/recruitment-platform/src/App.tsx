@@ -8,7 +8,6 @@ import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import CandidateDashboard from "@/pages/CandidateDashboard";
 import CandidateCV from "@/pages/CandidateCV";
-import RecruiterDashboard from "@/pages/RecruiterDashboard";
 import RecruiterCandidateView from "@/pages/RecruiterCandidateView";
 import NotFound from "@/pages/not-found";
 
@@ -29,7 +28,6 @@ function Router() {
       <Route path="/register" component={Register} />
       <Route path="/candidate/:id/cv" component={CandidateCV} />
       <Route path="/candidate/:id" component={CandidateDashboard} />
-      <Route path="/candidates" component={RecruiterDashboard} />
       <Route path="/recruiter/:id" component={RecruiterCandidateView} />
       <Route component={NotFound} />
     </Switch>
