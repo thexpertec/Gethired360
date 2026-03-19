@@ -296,7 +296,7 @@ function FeaturedJobs() {
                     <MapPin className="w-3 h-3" />{job.location}
                   </span>
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs bg-slate-50 text-slate-600 border border-slate-100">
-                    <DollarSign className="w-3 h-3" />{job.salaryRange}
+                    {job.salaryRange}
                   </span>
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs bg-slate-50 text-slate-600 border border-slate-100">
                     <Clock className="w-3 h-3" />{job.workMode}
