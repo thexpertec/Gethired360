@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useRoute, Link } from "wouter";
 import { Navbar } from "@/components/layout/Navbar";
+import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { SectionWrapper } from "@/components/dashboard/SectionWrapper";
 import { BasicInfoForm, OverviewForm } from "@/components/dashboard/ProfileForms";
 import {
@@ -344,6 +345,7 @@ export default function CandidateDashboard() {
           </div>
         </main>
       </div>
+      <WhatsAppButton />
     </div>
   );
 }

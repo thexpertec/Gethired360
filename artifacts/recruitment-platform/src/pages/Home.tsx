@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "wouter";
+import { WhatsAppButton } from "@/components/WhatsAppButton";
 import {
   ArrowRight, Briefcase, MapPin, DollarSign, Clock, Search, ChevronRight,
   CheckCircle2, Sparkles, Target, Zap, Users, Shield, FileText, Send,
@@ -703,6 +704,7 @@ export default function Home() {
       <GetHiredSection />
       <HireFastSection />
       <Footer />
+      <WhatsAppButton />
       <StickyCTABar />
     </div>
   );
