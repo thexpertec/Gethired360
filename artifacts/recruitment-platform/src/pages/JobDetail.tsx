@@ -138,19 +138,6 @@ export default function JobDetail() {
               </div>
             </div>
 
-            {job.requiredSkills?.length > 0 && (
-              <div>
-                <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-3">Required Skills</h3>
-                <div className="flex flex-wrap gap-2">
-                  {job.requiredSkills.map((s: string) => (
-                    <span key={s} className="px-3 py-1 bg-primary/5 text-primary font-medium text-sm border border-primary/10">
-                      {s}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
             <div>
               <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-3">Job Description</h3>
               <div className="text-slate-700 leading-relaxed">
@@ -163,6 +150,19 @@ export default function JobDetail() {
                 })}
               </div>
             </div>
+
+            {job.requiredSkills?.length > 0 && (
+              <div>
+                <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-3">Required Skills</h3>
+                <div className="flex flex-wrap gap-2">
+                  {job.requiredSkills.map((s: string) => (
+                    <span key={s} className="px-3 py-1 bg-primary/5 text-primary font-medium text-sm border border-primary/10">
+                      {s}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {job.postedBy && (
               <div className="text-sm text-slate-400 pt-2 border-t border-slate-100">
