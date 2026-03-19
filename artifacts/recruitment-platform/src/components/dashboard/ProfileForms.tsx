@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Check, Loader2 } from "lucide-react";
+import { PAKISTAN_STATES, getCitiesForState } from "@/data/pakistan-locations";
 
 export function BasicInfoForm({ profile }: { profile: CandidateProfile }) {
   const { mutate, isPending } = useUpdateCandidate();
@@ -122,12 +123,24 @@ export function AddressForm({ profile }: { profile: CandidateProfile }) {
   const qc = useQueryClient();
 
   const [formData, setFormData] = useState({
-    country: (profile as any).country || "",
+    country: (profile as any).country || "Pakistan",
     state: (profile as any).state || "",
     city: profile.city || "",
     area: (profile as any).area || "",
     currentAddress: (profile as any).currentAddress || "",
   });
+
+  const isPakistan = formData.country === "Pakistan";
+  const availableStates = isPakistan ? PAKISTAN_STATES : [];
+  const availableCities = isPakistan ? getCitiesForState(formData.state) : [];
+
+  const handleCountryChange = (value: string) => {
+    setFormData({ ...formData, country: value, state: "", city: "" });
+  };
+
+  const handleStateChange = (value: string) => {
+    setFormData({ ...formData, state: value, city: "" });
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -145,15 +158,51 @@ export function AddressForm({ profile }: { profile: CandidateProfile }) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="space-y-2">
           <Label htmlFor="country">Country</Label>
-          <Input id="country" value={formData.country} onChange={e => setFormData({ ...formData, country: e.target.value })} className="bg-slate-50" placeholder="Pakistan" />
+          <select
+            id="country"
+            value={formData.country}
+            onChange={e => handleCountryChange(e.target.value)}
+            className="w-full px-3 py-2 rounded-md border border-slate-200 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
+          >
+            <option value="">Select Country</option>
+            <option value="Pakistan">🇵🇰 Pakistan</option>
+          </select>
         </div>
         <div className="space-y-2">
           <Label htmlFor="state">State / Province</Label>
-          <Input id="state" value={formData.state} onChange={e => setFormData({ ...formData, state: e.target.value })} className="bg-slate-50" placeholder="Punjab" />
+          {isPakistan ? (
+            <select
+              id="state"
+              value={formData.state}
+              onChange={e => handleStateChange(e.target.value)}
+              className="w-full px-3 py-2 rounded-md border border-slate-200 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
+            >
+              <option value="">Select State / Province</option>
+              {availableStates.map(s => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+          ) : (
+            <Input id="state" value={formData.state} onChange={e => setFormData({ ...formData, state: e.target.value })} className="bg-slate-50" placeholder="State / Province" />
+          )}
         </div>
         <div className="space-y-2">
           <Label htmlFor="city">City</Label>
-          <Input id="city" value={formData.city} onChange={e => setFormData({ ...formData, city: e.target.value })} className="bg-slate-50" placeholder="Lahore" />
+          {isPakistan && availableCities.length > 0 ? (
+            <select
+              id="city"
+              value={formData.city}
+              onChange={e => setFormData({ ...formData, city: e.target.value })}
+              className="w-full px-3 py-2 rounded-md border border-slate-200 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
+            >
+              <option value="">Select City</option>
+              {availableCities.map(c => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          ) : (
+            <Input id="city" value={formData.city} onChange={e => setFormData({ ...formData, city: e.target.value })} className="bg-slate-50" placeholder="City" />
+          )}
         </div>
         <div className="space-y-2">
           <Label htmlFor="area">Area / Town</Label>
