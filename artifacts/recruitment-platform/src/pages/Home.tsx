@@ -493,7 +493,7 @@ function HowItWorks() {
                 </div>
               ))}
             </div>
-            <Link href="/register" className="mt-8 inline-flex items-center gap-2 px-6 py-3 bg-violet-600 text-white font-semibold hover:bg-violet-700 transition-colors">
+            <Link href="/register" className="mt-8 flex sm:inline-flex items-center justify-center gap-2 px-6 py-3 bg-violet-600 text-white font-semibold hover:bg-violet-700 transition-colors w-full sm:w-auto">
               Start Hiring <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
