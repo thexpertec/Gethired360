@@ -106,14 +106,14 @@ export function ChatWidget() {
     <>
       <button
         onClick={() => setOpen(!open)}
-        className="fixed bottom-20 right-[4.5rem] z-40 w-12 h-12 sm:w-14 sm:h-14 bg-primary text-white rounded-full shadow-lg hover:shadow-xl hover:scale-110 transition-all flex items-center justify-center"
+        className="fixed bottom-28 right-[4.5rem] z-[60] w-12 h-12 sm:w-14 sm:h-14 bg-primary text-white rounded-full shadow-lg hover:shadow-xl hover:scale-110 transition-all flex items-center justify-center"
         title="Chat with AI"
       >
         {open ? <X className="w-5 h-5 sm:w-6 sm:h-6" /> : <MessageCircle className="w-5 h-5 sm:w-6 sm:h-6" />}
       </button>
 
       {open && (
-        <div className="fixed z-50 bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col bottom-[6.5rem] right-2 sm:right-4 w-[calc(100vw-1rem)] sm:w-[380px] max-h-[calc(100vh-8rem)]" style={{ height: "520px" }}>
+        <div className="fixed z-[70] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col bottom-[8.5rem] right-2 sm:right-4 w-[calc(100vw-1rem)] sm:w-[380px] max-h-[calc(100vh-10rem)]" style={{ height: "520px" }}>
           <div className="bg-gradient-to-r from-primary to-emerald-500 px-4 py-3 flex items-center gap-3 shrink-0">
             <div className="w-9 h-9 bg-white/20 rounded-full flex items-center justify-center">
               {tab === "ai" ? <Bot className="w-5 h-5 text-white" /> : <Headphones className="w-5 h-5 text-white" />}
