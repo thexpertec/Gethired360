@@ -323,12 +323,9 @@ function FeaturedJobs() {
                   </div>
                 )}
 
-                <div className="flex flex-col sm:flex-row gap-2 pt-3 border-t border-slate-100">
-                  <Link href={stored ? `/candidate/${stored.id}#jobs` : "/login"} className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2.5 bg-primary text-white text-sm font-semibold hover:bg-primary/90 transition-colors">
+                <div className="pt-3 border-t border-slate-100">
+                  <Link href={`/job/${job.id}`} className="flex items-center justify-center gap-1.5 px-4 py-2.5 bg-primary text-white text-sm font-semibold hover:bg-primary/90 transition-colors w-full">
                     Apply Now <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                  <Link href={stored ? `/candidate/${stored.id}#jobs` : "/login"} className="flex-1 sm:flex-none text-center px-4 py-2.5 border border-slate-200 text-slate-600 text-sm font-medium hover:bg-slate-50 transition-colors">
-                    Details
                   </Link>
                 </div>
               </div>
