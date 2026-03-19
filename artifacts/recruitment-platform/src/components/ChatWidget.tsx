@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { MessageCircle, X, Send, Bot, User, Headphones, ArrowLeft, Check, Loader2 } from "lucide-react";
+import { MessageCircle, X, Send, Bot, User, Headphones, Check, Loader2 } from "lucide-react";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 type Tab = "ai" | "hr";
@@ -106,15 +106,15 @@ export function ChatWidget() {
     <>
       <button
         onClick={() => setOpen(!open)}
-        className="fixed bottom-24 right-20 z-40 w-14 h-14 bg-primary text-white rounded-full shadow-lg hover:shadow-xl hover:scale-110 transition-all flex items-center justify-center"
+        className="fixed bottom-6 right-[4.5rem] z-40 w-12 h-12 sm:w-14 sm:h-14 bg-primary text-white rounded-full shadow-lg hover:shadow-xl hover:scale-110 transition-all flex items-center justify-center"
         title="Chat with AI"
       >
-        {open ? <X className="w-6 h-6" /> : <MessageCircle className="w-6 h-6" />}
+        {open ? <X className="w-5 h-5 sm:w-6 sm:h-6" /> : <MessageCircle className="w-5 h-5 sm:w-6 sm:h-6" />}
       </button>
 
       {open && (
-        <div className="fixed bottom-[7.5rem] right-20 z-50 w-[380px] max-w-[calc(100vw-2rem)] max-h-[calc(100vh-10rem)] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col" style={{ height: "520px" }}>
-          <div className="bg-gradient-to-r from-primary to-emerald-500 px-4 py-3 flex items-center gap-3">
+        <div className="fixed z-50 bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col bottom-20 sm:bottom-[5.5rem] right-2 sm:right-4 w-[calc(100vw-1rem)] sm:w-[380px] max-h-[calc(100vh-6rem)] sm:max-h-[calc(100vh-7rem)]" style={{ height: "520px" }}>
+          <div className="bg-gradient-to-r from-primary to-emerald-500 px-4 py-3 flex items-center gap-3 shrink-0">
             <div className="w-9 h-9 bg-white/20 rounded-full flex items-center justify-center">
               {tab === "ai" ? <Bot className="w-5 h-5 text-white" /> : <Headphones className="w-5 h-5 text-white" />}
             </div>
@@ -126,9 +126,12 @@ export function ChatWidget() {
                 {tab === "ai" ? "Ask me anything" : "Send a message to our team"}
               </p>
             </div>
+            <button onClick={() => setOpen(false)} className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/20 transition sm:hidden">
+              <X className="w-4 h-4" />
+            </button>
           </div>
 
-          <div className="flex border-b border-slate-100">
+          <div className="flex border-b border-slate-100 shrink-0">
             <button
               onClick={() => setTab("ai")}
               className={`flex-1 py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${tab === "ai" ? "text-primary border-b-2 border-primary bg-primary/5" : "text-slate-400 hover:text-slate-600"}`}
@@ -145,7 +148,7 @@ export function ChatWidget() {
 
           {tab === "ai" ? (
             <>
-              <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              <div className="flex-1 overflow-y-auto p-4 space-y-3 min-h-0">
                 {messages.map((msg, i) => (
                   <div key={i} className={`flex gap-2 ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
                     {msg.role === "assistant" && (
@@ -178,7 +181,7 @@ export function ChatWidget() {
                 <div ref={messagesEndRef} />
               </div>
 
-              <div className="border-t border-slate-100 p-3">
+              <div className="border-t border-slate-100 p-3 shrink-0">
                 <form
                   onSubmit={e => { e.preventDefault(); sendAiMessage(); }}
                   className="flex gap-2"
@@ -194,7 +197,7 @@ export function ChatWidget() {
                   <button
                     type="submit"
                     disabled={streaming || !input.trim()}
-                    className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center hover:bg-primary/90 transition disabled:opacity-50"
+                    className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center hover:bg-primary/90 transition disabled:opacity-50 shrink-0"
                   >
                     <Send className="w-4 h-4" />
                   </button>
@@ -202,7 +205,7 @@ export function ChatWidget() {
               </div>
             </>
           ) : (
-            <div className="flex-1 overflow-y-auto p-4">
+            <div className="flex-1 overflow-y-auto p-4 min-h-0">
               {hrSent ? (
                 <div className="flex flex-col items-center justify-center h-full gap-3">
                   <div className="w-16 h-16 rounded-full bg-emerald-50 flex items-center justify-center">
