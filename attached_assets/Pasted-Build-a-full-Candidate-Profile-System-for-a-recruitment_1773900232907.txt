@@ -1,0 +1,348 @@
+Build a full Candidate Profile System for a recruitment platform.
+
+Project Goal:
+Create a complete candidate profile module where candidates can build a detailed professional profile, and recruiters can evaluate, filter, and match candidates with relevant job opportunities. The system should be scalable, modular, and production-ready.
+
+Core Requirements:
+- Clean, professional, responsive web application
+- Separate candidate-facing and admin/recruiter-facing views
+- Modular architecture so more profile sections can be added later
+- Support dynamic repeatable sections with add (+) and remove (-) buttons
+- Form validation for required fields
+- Save draft and update profile functionality
+- Profile completion logic and AI-based profile insights placeholders
+- Download CV / resume support
+- Privacy and security settings
+- Ready for future integration with job matching, recruiter dashboards, and AI scoring
+
+Main Module:
+Candidate Profile System
+
+Module Overview:
+A comprehensive profile system that allows candidates to build a complete professional identity, making it easier for recruiters to evaluate and match them with relevant job opportunities.
+
+Create the following sections exactly:
+
+1. Basic Profile Information
+Overview:
+This section captures the candidate’s core personal and professional identity, forming the foundation of their profile.
+
+Fields:
+- Full Name* 
+- Profile Photo
+- Email Address* (verified)
+- Phone Number* (verified)
+- CNIC / ID*
+- Date of Birth*
+- Gender*
+- City*
+- Current Address*
+- Social Profile
+- Portfolio Website
+- Professional Summary / Bio
+
+Requirements:
+- Email verification status indicator
+- Phone verification status indicator
+- Profile photo upload
+- Required field validation
+- Clean profile summary textbox
+
+2. Professional Overview
+Overview:
+This section allows candidates to write a brief professional summary that represents their experience, skills, and career goals. It acts as a quick introduction for recruiters.
+
+Fields:
+- Professional Overview / Summary
+
+Guidelines to display in UI:
+- Keep it between 50–150 words
+- Start with your role or expertise
+- Highlight key skills, industries, or achievements
+- Mention career goals or the type of opportunities you are seeking
+- Avoid generic summaries
+- Use simple, professional language
+
+Requirements:
+- Word count helper
+- Validation or warning if too short or too long
+
+3. Education Details
+Overview:
+This section allows candidates to add multiple educational records to reflect their academic background.
+
+Fields for each entry:
+- Degree Level* (Matric / Intermediate / Bachelor / Master / Diploma / Other)
+- Degree Title*
+- Major Subjects*
+- Institute / University*
+- Start Year
+- Year of Completion*
+- Currently Studying (checkbox)
+- Percentage*
+
+Requirements:
+- Multiple entries supported
+- Add (+) and Remove (-) buttons for each education block
+- If “Currently Studying” is checked, completion year may be optional or disabled
+
+4. Work Experience
+Overview:
+This section enables candidates to showcase their complete professional history through multiple job entries.
+
+Fields for each entry:
+- Job Title*
+- Company Name*
+- Employment Type* (Full-time / Part-time / Internship / Freelance)
+- Industry (dropdown)*
+- Location
+- Start Date
+- End Date / Currently Working (checkbox)
+- Key Responsibilities
+- Achievements
+- Last Drawn Salary*
+- Notice Period
+
+Requirements:
+- Multiple entries supported
+- Add (+) and Remove (-) buttons
+- If “Currently Working” is checked, end date should be hidden or disabled
+
+5. Skills & Expertise
+Overview:
+This section helps candidates highlight their technical and soft skills along with their proficiency levels.
+
+Fields for each entry:
+- Skill Name*
+- Skill Category* (Technical / Soft Skill)
+- Proficiency Level* (Beginner / Intermediate / Advanced / Expert)
+- Years of Experience (optional)
+- Mark as Primary Skill (toggle)
+
+Requirements:
+- Multiple entries supported
+- Add (+) and Remove (-) buttons
+- Primary skill toggle
+- Skills should be easy to scan visually
+
+6. Certifications & Courses
+Overview:
+This section includes professional certifications, short courses, and training programs that enhance the candidate’s profile.
+
+Fields for each entry:
+- Certification Title*
+- Issuing Organization*
+- Issue Date*
+- Expiry Date
+
+Requirements:
+- Multiple entries supported
+- Add (+) and Remove (-) buttons
+
+7. Portfolio / Projects
+Overview:
+This section allows candidates to showcase their practical work, projects, and portfolio to demonstrate real-world skills.
+
+Fields for each entry:
+- Project Title*
+- Project Type* (Professional / Academic / Personal)
+- Description*
+- Tools / Technologies Used*
+- Role in Project*
+- Project Link* (Live / GitHub / Portfolio)
+
+Requirements:
+- Multiple entries supported
+- Add (+) and Remove (-) buttons
+- Project links should be clickable in recruiter view
+
+8. Areas of Strength & Areas of Improvement
+Overview:
+This section allows candidates to self-evaluate their capabilities by highlighting their key strengths and identifying areas where they need improvement.
+
+Areas of Strength:
+Fields for each entry:
+- Strength Title
+- Description
+
+Areas of Improvement:
+Fields for each entry:
+- Improvement Area
+- Description
+
+Guidelines to display in UI:
+- Strengths should be relevant to professional skills or work behavior
+- Avoid generic words without explanation
+- Improvement areas should show honesty and willingness to grow
+- Keep each entry short, clear, and specific
+- Avoid repetition
+
+Requirements:
+- Multiple entries supported in both subsections
+- Add (+) and Remove (-) buttons
+
+9. Job Preferences
+Overview:
+This section defines the candidate’s job expectations and helps in better job matching.
+
+Fields:
+- Preferred Industry* (Multiple Selection)
+- Preferred Job Type* (Full-time / Part-time / Internship / Remote / Hybrid) (Multiple Selection)
+- Preferred Work Mode* (Multiple Selection)
+- Preferred Location / City (Multiple Selection)
+- Expected Salary*
+- Willing to Relocate (Yes / No)
+- Available to Join From (date)
+- Preferred Shift Timing
+
+Requirements:
+- Multi-select fields where applicable
+- Clean job preference cards or grouped selectors
+
+10. Profile Visibility & Privacy
+Overview:
+This section allows candidates to control how their profile is shared and viewed by recruiters.
+
+Fields:
+- Profile Visibility (Public / Private)
+
+Requirements:
+- Public/private toggle
+- Clear description of what each option means
+
+11. Account & Security Settings
+Overview:
+This section manages account-level controls and security preferences.
+
+Fields / Features:
+- Change Password
+- Email Notification Preferences
+- WhatsApp Notification Preferences
+- Delete / Deactivate Account
+
+Requirements:
+- Secure password change flow
+- Toggle-based notification preferences
+- Delete/deactivate confirmation modal
+
+12. Profile Strength & Insights
+Overview:
+This section provides feedback on profile completeness and quality to guide improvements.
+
+Fields / Features:
+- Profile Completion Percentage
+- Section-wise Completion (Profile / Education / Experience / Skills)
+- Missing Fields Suggestions
+
+Requirements:
+- Auto-calculate completion percentage
+- Show incomplete sections clearly
+- Suggest what the candidate should fill next
+
+13. AI-Powered Profile Intelligence
+Overview:
+This section enhances the candidate profile using AI-driven insights and recommendations.
+
+Fields / Features:
+- Resume Score (out of 100)
+- AI Profile Suggestions
+- Skill Gap Analysis
+- AI Job Match Score
+
+Requirements:
+- Build UI and database structure for these features
+- AI logic can be placeholder/mock logic for now
+- Keep architecture ready for real AI integration later
+
+14. Download CV
+Overview:
+This feature allows candidates and recruiters to download the candidate’s resume directly from the profile.
+
+Fields / Features:
+- Download CV Button
+- Resume File Name Display
+
+Requirements:
+- Resume upload and secure file storage
+- Download button in candidate panel and recruiter view
+
+System Behavior:
+- Candidate can create profile step by step
+- Candidate can save draft and return later
+- Candidate can edit profile anytime
+- Recruiters/admin can view full candidate profile in structured format
+- All repeatable sections should support multiple entries
+- Required fields should be marked clearly
+- Use clean UX with section cards or collapsible panels
+- Mobile responsive layout required
+
+Recruiter/Admin View Requirements:
+Create a recruiter/admin profile view page that displays:
+- Candidate profile header
+- Basic information
+- Summary
+- Education timeline/list
+- Work experience timeline/list
+- Skills with proficiency
+- Certifications
+- Portfolio/projects
+- Strengths and improvement areas
+- Job preferences
+- Profile completion insights
+- AI score area
+- Download CV option
+
+Technical Expectations:
+- Use a scalable database structure
+- Create proper models/tables for each section
+- Use relational structure for repeatable entries
+- Follow clean coding practices
+- Build with reusable components
+- Prepare APIs/backend endpoints for CRUD operations
+- Keep code ready for future expansion into full recruitment software
+
+Suggested Entities / Tables:
+- users
+- candidate_profiles
+- candidate_education
+- candidate_experience
+- candidate_skills
+- candidate_certifications
+- candidate_projects
+- candidate_strengths
+- candidate_improvements
+- candidate_job_preferences
+- candidate_privacy_settings
+- candidate_security_settings
+- candidate_profile_insights
+- candidate_ai_scores
+- candidate_documents
+
+Important UX Requirements:
+- Professional recruitment platform style
+- Easy-to-understand section headings
+- Inline validation messages
+- Add/remove controls for repeatable sections
+- Good spacing and dashboard-style layout
+- Progress bar for completion
+- Simple, modern, editable forms
+
+Deliverables:
+- Full UI for candidate profile creation and editing
+- Recruiter/admin read-only structured profile view
+- Database schema
+- Backend CRUD functionality
+- Validation rules
+- Demo/sample seeded candidate data
+- Clean scalable project structure
+
+Also generate:
+1. Database schema
+2. API routes / backend actions
+3. Candidate dashboard page
+4. Recruiter profile view page
+5. Profile completion logic
+6. Sample AI scoring placeholder logic
+7. Resume upload/download feature
+
+Make the application production-oriented, not just a mockup.

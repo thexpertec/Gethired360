@@ -1,0 +1,705 @@
+import { Router, type IRouter } from "express";
+import { db } from "@workspace/db";
+import {
+  candidateProfilesTable,
+  candidateEducationTable,
+  candidateExperienceTable,
+  candidateSkillsTable,
+  candidateCertificationsTable,
+  candidateProjectsTable,
+  candidateStrengthsTable,
+  candidateJobPreferencesTable,
+  candidatePrivacySettingsTable,
+  candidateSecuritySettingsTable,
+  candidateProfileInsightsTable,
+  candidateDocumentsTable,
+} from "@workspace/db";
+import { eq, and, ilike, or, sql } from "drizzle-orm";
+
+const router: IRouter = Router();
+
+function calcInsights(
+  profile: any,
+  education: any[],
+  experience: any[],
+  skills: any[],
+  certifications: any[],
+  projects: any[],
+  preferences: any
+) {
+  const basicInfoComplete = !!(
+    profile.fullName &&
+    profile.email &&
+    profile.phone &&
+    profile.cnic &&
+    profile.dateOfBirth &&
+    profile.gender &&
+    profile.city &&
+    profile.professionalSummary
+  );
+  const educationComplete = education.length > 0;
+  const experienceComplete = experience.length > 0;
+  const skillsComplete = skills.length >= 3;
+  const certificationsComplete = certifications.length > 0;
+  const projectsComplete = projects.length > 0;
+  const preferencesComplete = !!preferences;
+
+  const sections = [
+    { name: "Basic Info", complete: basicInfoComplete },
+    { name: "Education", complete: educationComplete },
+    { name: "Experience", complete: experienceComplete },
+    { name: "Skills", complete: skillsComplete },
+    { name: "Certifications", complete: certificationsComplete },
+    { name: "Projects", complete: projectsComplete },
+    { name: "Job Preferences", complete: preferencesComplete },
+  ];
+
+  const completedCount = sections.filter((s) => s.complete).length;
+  const completionPercentage = Math.round((completedCount / sections.length) * 100);
+  const missingSections = sections.filter((s) => !s.complete).map((s) => s.name);
+
+  const aiSuggestions: string[] = [];
+  if (!profile.professionalOverview) aiSuggestions.push("Add a professional overview to increase visibility");
+  if (skills.length < 5) aiSuggestions.push("Add more skills to improve job matching accuracy");
+  if (!profile.profilePhotoUrl) aiSuggestions.push("Add a professional profile photo to stand out");
+  if (certifications.length === 0) aiSuggestions.push("Include certifications to validate your expertise");
+  if (projects.length === 0) aiSuggestions.push("Showcase portfolio projects to demonstrate practical skills");
+
+  const skillGapAnalysis: string[] = [];
+  const skillNames = skills.map((s: any) => s.skillName.toLowerCase());
+  if (!skillNames.some((s: string) => s.includes("communication"))) skillGapAnalysis.push("Communication skills are highly valued by recruiters");
+  if (!skillNames.some((s: string) => s.includes("leadership"))) skillGapAnalysis.push("Leadership experience differentiates senior candidates");
+  if (!skillNames.some((s: string) => s.includes("project management"))) skillGapAnalysis.push("Project management skills improve career growth opportunities");
+
+  const resumeScore = Math.min(100, completionPercentage + (aiSuggestions.length === 0 ? 5 : 0));
+  const aiJobMatchScore = Math.round(completionPercentage * 0.85);
+
+  return {
+    completionPercentage,
+    basicInfoComplete,
+    educationComplete,
+    experienceComplete,
+    skillsComplete,
+    certificationsComplete,
+    projectsComplete,
+    preferencesComplete,
+    resumeScore,
+    aiSuggestions,
+    skillGapAnalysis,
+    aiJobMatchScore,
+    missingSections,
+  };
+}
+
+// GET /candidates
+router.get("/", async (req, res) => {
+  try {
+    const limit = parseInt(req.query.limit as string) || 20;
+    const offset = parseInt(req.query.offset as string) || 0;
+    const search = req.query.search as string;
+    const city = req.query.city as string;
+    const industry = req.query.industry as string;
+
+    let query = db.select().from(candidateProfilesTable);
+    const conditions: any[] = [];
+    if (search) {
+      conditions.push(or(
+        ilike(candidateProfilesTable.fullName, `%${search}%`),
+        ilike(candidateProfilesTable.email, `%${search}%`)
+      ));
+    }
+    if (city) conditions.push(ilike(candidateProfilesTable.city, `%${city}%`));
+
+    const candidates = await db
+      .select()
+      .from(candidateProfilesTable)
+      .limit(limit)
+      .offset(offset);
+
+    const total = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(candidateProfilesTable);
+
+    res.json({
+      candidates: candidates.map(formatCandidate),
+      total: Number(total[0].count),
+      limit,
+      offset,
+    });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "Internal server error", message: String(e) });
+  }
+});
+
+// POST /candidates
+router.post("/", async (req, res) => {
+  try {
+    const data = req.body;
+    const [candidate] = await db
+      .insert(candidateProfilesTable)
+      .values({
+        fullName: data.fullName,
+        email: data.email,
+        phone: data.phone,
+        cnic: data.cnic,
+        dateOfBirth: data.dateOfBirth ?? null,
+        gender: data.gender ?? null,
+        city: data.city ?? null,
+        currentAddress: data.currentAddress ?? null,
+        socialProfile: data.socialProfile ?? null,
+        portfolioWebsite: data.portfolioWebsite ?? null,
+        professionalSummary: data.professionalSummary ?? null,
+        professionalOverview: data.professionalOverview ?? null,
+        profilePhotoUrl: data.profilePhotoUrl ?? null,
+        emailVerified: data.emailVerified ?? false,
+        phoneVerified: data.phoneVerified ?? false,
+        profileStatus: data.profileStatus ?? "draft",
+      })
+      .returning();
+    res.status(201).json(formatCandidate(candidate));
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "Internal server error", message: String(e) });
+  }
+});
+
+// GET /candidates/:id
+router.get("/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const [profile] = await db
+      .select()
+      .from(candidateProfilesTable)
+      .where(eq(candidateProfilesTable.id, id));
+
+    if (!profile) return res.status(404).json({ error: "Not found", message: "Candidate not found" });
+
+    const [education, experience, skills, certifications, projects, strengths, documents] = await Promise.all([
+      db.select().from(candidateEducationTable).where(eq(candidateEducationTable.candidateId, id)),
+      db.select().from(candidateExperienceTable).where(eq(candidateExperienceTable.candidateId, id)),
+      db.select().from(candidateSkillsTable).where(eq(candidateSkillsTable.candidateId, id)),
+      db.select().from(candidateCertificationsTable).where(eq(candidateCertificationsTable.candidateId, id)),
+      db.select().from(candidateProjectsTable).where(eq(candidateProjectsTable.candidateId, id)),
+      db.select().from(candidateStrengthsTable).where(eq(candidateStrengthsTable.candidateId, id)),
+      db.select().from(candidateDocumentsTable).where(eq(candidateDocumentsTable.candidateId, id)),
+    ]);
+
+    const [preferences] = await db.select().from(candidateJobPreferencesTable).where(eq(candidateJobPreferencesTable.candidateId, id));
+    const [privacy] = await db.select().from(candidatePrivacySettingsTable).where(eq(candidatePrivacySettingsTable.candidateId, id));
+    const [security] = await db.select().from(candidateSecuritySettingsTable).where(eq(candidateSecuritySettingsTable.candidateId, id));
+
+    const insightData = calcInsights(profile, education, experience, skills, certifications, projects, preferences);
+
+    let [insights] = await db.select().from(candidateProfileInsightsTable).where(eq(candidateProfileInsightsTable.candidateId, id));
+    if (!insights) {
+      const [created] = await db.insert(candidateProfileInsightsTable).values({
+        candidateId: id,
+        ...insightData,
+      }).returning();
+      insights = created;
+    } else {
+      const [updated] = await db.update(candidateProfileInsightsTable)
+        .set({ ...insightData, updatedAt: new Date() })
+        .where(eq(candidateProfileInsightsTable.candidateId, id))
+        .returning();
+      insights = updated;
+    }
+
+    res.json({
+      profile: formatCandidate(profile),
+      education: education.map(formatEducation),
+      experience: experience.map(formatExperience),
+      skills: skills.map(formatSkill),
+      certifications: certifications.map(formatCertification),
+      projects: projects.map(formatProject),
+      strengths: strengths.map(formatStrength),
+      preferences: preferences ? formatPreferences(preferences) : null,
+      privacy: privacy ? formatPrivacy(privacy) : null,
+      security: security ? formatSecurity(security) : null,
+      insights: formatInsights(insights),
+      documents: documents.map(formatDocument),
+    });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "Internal server error", message: String(e) });
+  }
+});
+
+// PUT /candidates/:id
+router.put("/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const data = req.body;
+    const [candidate] = await db
+      .update(candidateProfilesTable)
+      .set({
+        fullName: data.fullName,
+        email: data.email,
+        phone: data.phone,
+        cnic: data.cnic,
+        dateOfBirth: data.dateOfBirth ?? null,
+        gender: data.gender ?? null,
+        city: data.city ?? null,
+        currentAddress: data.currentAddress ?? null,
+        socialProfile: data.socialProfile ?? null,
+        portfolioWebsite: data.portfolioWebsite ?? null,
+        professionalSummary: data.professionalSummary ?? null,
+        professionalOverview: data.professionalOverview ?? null,
+        profilePhotoUrl: data.profilePhotoUrl ?? null,
+        emailVerified: data.emailVerified ?? false,
+        phoneVerified: data.phoneVerified ?? false,
+        profileStatus: data.profileStatus ?? "active",
+        updatedAt: new Date(),
+      })
+      .where(eq(candidateProfilesTable.id, id))
+      .returning();
+    if (!candidate) return res.status(404).json({ error: "Not found", message: "Candidate not found" });
+    res.json(formatCandidate(candidate));
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "Internal server error", message: String(e) });
+  }
+});
+
+// EDUCATION
+router.get("/:id/education", async (req, res) => {
+  const id = parseInt(req.params.id);
+  const records = await db.select().from(candidateEducationTable).where(eq(candidateEducationTable.candidateId, id));
+  res.json(records.map(formatEducation));
+});
+
+router.post("/:id/education", async (req, res) => {
+  const id = parseInt(req.params.id);
+  const [record] = await db.insert(candidateEducationTable).values({ candidateId: id, ...req.body }).returning();
+  res.status(201).json(formatEducation(record));
+});
+
+router.put("/:id/education/:educationId", async (req, res) => {
+  const educationId = parseInt(req.params.educationId);
+  const [record] = await db.update(candidateEducationTable).set(req.body).where(eq(candidateEducationTable.id, educationId)).returning();
+  res.json(formatEducation(record));
+});
+
+router.delete("/:id/education/:educationId", async (req, res) => {
+  const educationId = parseInt(req.params.educationId);
+  await db.delete(candidateEducationTable).where(eq(candidateEducationTable.id, educationId));
+  res.json({ success: true, message: "Education record deleted" });
+});
+
+// EXPERIENCE
+router.get("/:id/experience", async (req, res) => {
+  const id = parseInt(req.params.id);
+  const records = await db.select().from(candidateExperienceTable).where(eq(candidateExperienceTable.candidateId, id));
+  res.json(records.map(formatExperience));
+});
+
+router.post("/:id/experience", async (req, res) => {
+  const id = parseInt(req.params.id);
+  const [record] = await db.insert(candidateExperienceTable).values({ candidateId: id, ...req.body }).returning();
+  res.status(201).json(formatExperience(record));
+});
+
+router.put("/:id/experience/:experienceId", async (req, res) => {
+  const experienceId = parseInt(req.params.experienceId);
+  const [record] = await db.update(candidateExperienceTable).set(req.body).where(eq(candidateExperienceTable.id, experienceId)).returning();
+  res.json(formatExperience(record));
+});
+
+router.delete("/:id/experience/:experienceId", async (req, res) => {
+  const experienceId = parseInt(req.params.experienceId);
+  await db.delete(candidateExperienceTable).where(eq(candidateExperienceTable.id, experienceId));
+  res.json({ success: true, message: "Experience record deleted" });
+});
+
+// SKILLS
+router.get("/:id/skills", async (req, res) => {
+  const id = parseInt(req.params.id);
+  const records = await db.select().from(candidateSkillsTable).where(eq(candidateSkillsTable.candidateId, id));
+  res.json(records.map(formatSkill));
+});
+
+router.post("/:id/skills", async (req, res) => {
+  const id = parseInt(req.params.id);
+  const [record] = await db.insert(candidateSkillsTable).values({ candidateId: id, ...req.body }).returning();
+  res.status(201).json(formatSkill(record));
+});
+
+router.put("/:id/skills/:skillId", async (req, res) => {
+  const skillId = parseInt(req.params.skillId);
+  const [record] = await db.update(candidateSkillsTable).set(req.body).where(eq(candidateSkillsTable.id, skillId)).returning();
+  res.json(formatSkill(record));
+});
+
+router.delete("/:id/skills/:skillId", async (req, res) => {
+  const skillId = parseInt(req.params.skillId);
+  await db.delete(candidateSkillsTable).where(eq(candidateSkillsTable.id, skillId));
+  res.json({ success: true, message: "Skill deleted" });
+});
+
+// CERTIFICATIONS
+router.get("/:id/certifications", async (req, res) => {
+  const id = parseInt(req.params.id);
+  const records = await db.select().from(candidateCertificationsTable).where(eq(candidateCertificationsTable.candidateId, id));
+  res.json(records.map(formatCertification));
+});
+
+router.post("/:id/certifications", async (req, res) => {
+  const id = parseInt(req.params.id);
+  const [record] = await db.insert(candidateCertificationsTable).values({ candidateId: id, ...req.body }).returning();
+  res.status(201).json(formatCertification(record));
+});
+
+router.put("/:id/certifications/:certificationId", async (req, res) => {
+  const certificationId = parseInt(req.params.certificationId);
+  const [record] = await db.update(candidateCertificationsTable).set(req.body).where(eq(candidateCertificationsTable.id, certificationId)).returning();
+  res.json(formatCertification(record));
+});
+
+router.delete("/:id/certifications/:certificationId", async (req, res) => {
+  const certificationId = parseInt(req.params.certificationId);
+  await db.delete(candidateCertificationsTable).where(eq(candidateCertificationsTable.id, certificationId));
+  res.json({ success: true, message: "Certification deleted" });
+});
+
+// PROJECTS
+router.get("/:id/projects", async (req, res) => {
+  const id = parseInt(req.params.id);
+  const records = await db.select().from(candidateProjectsTable).where(eq(candidateProjectsTable.candidateId, id));
+  res.json(records.map(formatProject));
+});
+
+router.post("/:id/projects", async (req, res) => {
+  const id = parseInt(req.params.id);
+  const [record] = await db.insert(candidateProjectsTable).values({ candidateId: id, ...req.body }).returning();
+  res.status(201).json(formatProject(record));
+});
+
+router.put("/:id/projects/:projectId", async (req, res) => {
+  const projectId = parseInt(req.params.projectId);
+  const [record] = await db.update(candidateProjectsTable).set(req.body).where(eq(candidateProjectsTable.id, projectId)).returning();
+  res.json(formatProject(record));
+});
+
+router.delete("/:id/projects/:projectId", async (req, res) => {
+  const projectId = parseInt(req.params.projectId);
+  await db.delete(candidateProjectsTable).where(eq(candidateProjectsTable.id, projectId));
+  res.json({ success: true, message: "Project deleted" });
+});
+
+// STRENGTHS
+router.get("/:id/strengths", async (req, res) => {
+  const id = parseInt(req.params.id);
+  const records = await db.select().from(candidateStrengthsTable).where(eq(candidateStrengthsTable.candidateId, id));
+  const strengths = records.filter((r) => r.type === "strength").map(formatStrength);
+  const improvements = records.filter((r) => r.type === "improvement").map(formatStrength);
+  res.json({ strengths, improvements });
+});
+
+router.post("/:id/strengths", async (req, res) => {
+  const id = parseInt(req.params.id);
+  const [record] = await db.insert(candidateStrengthsTable).values({ candidateId: id, ...req.body }).returning();
+  res.status(201).json(formatStrength(record));
+});
+
+router.put("/:id/strengths/:strengthId", async (req, res) => {
+  const strengthId = parseInt(req.params.strengthId);
+  const [record] = await db.update(candidateStrengthsTable).set(req.body).where(eq(candidateStrengthsTable.id, strengthId)).returning();
+  res.json(formatStrength(record));
+});
+
+router.delete("/:id/strengths/:strengthId", async (req, res) => {
+  const strengthId = parseInt(req.params.strengthId);
+  await db.delete(candidateStrengthsTable).where(eq(candidateStrengthsTable.id, strengthId));
+  res.json({ success: true, message: "Deleted" });
+});
+
+// PREFERENCES
+router.get("/:id/preferences", async (req, res) => {
+  const id = parseInt(req.params.id);
+  const [record] = await db.select().from(candidateJobPreferencesTable).where(eq(candidateJobPreferencesTable.candidateId, id));
+  if (!record) return res.status(404).json({ error: "Not found", message: "Preferences not set" });
+  res.json(formatPreferences(record));
+});
+
+router.put("/:id/preferences", async (req, res) => {
+  const id = parseInt(req.params.id);
+  const [existing] = await db.select().from(candidateJobPreferencesTable).where(eq(candidateJobPreferencesTable.candidateId, id));
+  let record;
+  if (existing) {
+    [record] = await db.update(candidateJobPreferencesTable).set(req.body).where(eq(candidateJobPreferencesTable.candidateId, id)).returning();
+  } else {
+    [record] = await db.insert(candidateJobPreferencesTable).values({ candidateId: id, ...req.body }).returning();
+  }
+  res.json(formatPreferences(record));
+});
+
+// PRIVACY
+router.get("/:id/privacy", async (req, res) => {
+  const id = parseInt(req.params.id);
+  const [record] = await db.select().from(candidatePrivacySettingsTable).where(eq(candidatePrivacySettingsTable.candidateId, id));
+  if (!record) return res.status(404).json({ error: "Not found", message: "Privacy settings not set" });
+  res.json(formatPrivacy(record));
+});
+
+router.put("/:id/privacy", async (req, res) => {
+  const id = parseInt(req.params.id);
+  const [existing] = await db.select().from(candidatePrivacySettingsTable).where(eq(candidatePrivacySettingsTable.candidateId, id));
+  let record;
+  if (existing) {
+    [record] = await db.update(candidatePrivacySettingsTable).set({ ...req.body, updatedAt: new Date() }).where(eq(candidatePrivacySettingsTable.candidateId, id)).returning();
+  } else {
+    [record] = await db.insert(candidatePrivacySettingsTable).values({ candidateId: id, ...req.body }).returning();
+  }
+  res.json(formatPrivacy(record));
+});
+
+// SECURITY
+router.get("/:id/security", async (req, res) => {
+  const id = parseInt(req.params.id);
+  const [record] = await db.select().from(candidateSecuritySettingsTable).where(eq(candidateSecuritySettingsTable.candidateId, id));
+  if (!record) return res.status(404).json({ error: "Not found", message: "Security settings not set" });
+  res.json(formatSecurity(record));
+});
+
+router.put("/:id/security", async (req, res) => {
+  const id = parseInt(req.params.id);
+  const [existing] = await db.select().from(candidateSecuritySettingsTable).where(eq(candidateSecuritySettingsTable.candidateId, id));
+  let record;
+  if (existing) {
+    [record] = await db.update(candidateSecuritySettingsTable).set({ ...req.body, updatedAt: new Date() }).where(eq(candidateSecuritySettingsTable.candidateId, id)).returning();
+  } else {
+    [record] = await db.insert(candidateSecuritySettingsTable).values({ candidateId: id, ...req.body }).returning();
+  }
+  res.json(formatSecurity(record));
+});
+
+// INSIGHTS
+router.get("/:id/insights", async (req, res) => {
+  const id = parseInt(req.params.id);
+  const [profile] = await db.select().from(candidateProfilesTable).where(eq(candidateProfilesTable.id, id));
+  if (!profile) return res.status(404).json({ error: "Not found" });
+
+  const [education, experience, skills, certifications, projects] = await Promise.all([
+    db.select().from(candidateEducationTable).where(eq(candidateEducationTable.candidateId, id)),
+    db.select().from(candidateExperienceTable).where(eq(candidateExperienceTable.candidateId, id)),
+    db.select().from(candidateSkillsTable).where(eq(candidateSkillsTable.candidateId, id)),
+    db.select().from(candidateCertificationsTable).where(eq(candidateCertificationsTable.candidateId, id)),
+    db.select().from(candidateProjectsTable).where(eq(candidateProjectsTable.candidateId, id)),
+  ]);
+
+  const [preferences] = await db.select().from(candidateJobPreferencesTable).where(eq(candidateJobPreferencesTable.candidateId, id));
+  const insightData = calcInsights(profile, education, experience, skills, certifications, projects, preferences);
+
+  let [insights] = await db.select().from(candidateProfileInsightsTable).where(eq(candidateProfileInsightsTable.candidateId, id));
+  if (!insights) {
+    const [created] = await db.insert(candidateProfileInsightsTable).values({ candidateId: id, ...insightData }).returning();
+    insights = created;
+  } else {
+    const [updated] = await db.update(candidateProfileInsightsTable).set({ ...insightData, updatedAt: new Date() }).where(eq(candidateProfileInsightsTable.candidateId, id)).returning();
+    insights = updated;
+  }
+
+  res.json(formatInsights(insights));
+});
+
+// DOCUMENTS
+router.get("/:id/documents", async (req, res) => {
+  const id = parseInt(req.params.id);
+  const records = await db.select().from(candidateDocumentsTable).where(eq(candidateDocumentsTable.candidateId, id));
+  res.json(records.map(formatDocument));
+});
+
+router.post("/:id/documents", async (req, res) => {
+  const id = parseInt(req.params.id);
+  const [record] = await db.insert(candidateDocumentsTable).values({ candidateId: id, ...req.body }).returning();
+  res.status(201).json(formatDocument(record));
+});
+
+router.delete("/:id/documents/:documentId", async (req, res) => {
+  const documentId = parseInt(req.params.documentId);
+  await db.delete(candidateDocumentsTable).where(eq(candidateDocumentsTable.id, documentId));
+  res.json({ success: true, message: "Document deleted" });
+});
+
+// Formatters
+function formatCandidate(c: any) {
+  return {
+    id: c.id,
+    fullName: c.fullName ?? c.full_name,
+    email: c.email,
+    phone: c.phone,
+    cnic: c.cnic,
+    dateOfBirth: c.dateOfBirth ?? c.date_of_birth ?? null,
+    gender: c.gender ?? null,
+    city: c.city ?? null,
+    currentAddress: c.currentAddress ?? c.current_address ?? null,
+    socialProfile: c.socialProfile ?? c.social_profile ?? null,
+    portfolioWebsite: c.portfolioWebsite ?? c.portfolio_website ?? null,
+    professionalSummary: c.professionalSummary ?? c.professional_summary ?? null,
+    professionalOverview: c.professionalOverview ?? c.professional_overview ?? null,
+    profilePhotoUrl: c.profilePhotoUrl ?? c.profile_photo_url ?? null,
+    emailVerified: c.emailVerified ?? c.email_verified ?? false,
+    phoneVerified: c.phoneVerified ?? c.phone_verified ?? false,
+    profileStatus: c.profileStatus ?? c.profile_status ?? "draft",
+    createdAt: (c.createdAt ?? c.created_at)?.toISOString?.() ?? c.createdAt ?? c.created_at,
+    updatedAt: (c.updatedAt ?? c.updated_at)?.toISOString?.() ?? c.updatedAt ?? c.updated_at,
+  };
+}
+
+function formatEducation(e: any) {
+  return {
+    id: e.id,
+    candidateId: e.candidateId ?? e.candidate_id,
+    degreeLevel: e.degreeLevel ?? e.degree_level,
+    degreeTitle: e.degreeTitle ?? e.degree_title,
+    majorSubjects: e.majorSubjects ?? e.major_subjects,
+    institute: e.institute,
+    startYear: e.startYear ?? e.start_year ?? null,
+    completionYear: e.completionYear ?? e.completion_year ?? null,
+    currentlyStudying: e.currentlyStudying ?? e.currently_studying ?? false,
+    percentage: e.percentage ?? null,
+    createdAt: (e.createdAt ?? e.created_at)?.toISOString?.() ?? e.createdAt ?? e.created_at,
+  };
+}
+
+function formatExperience(e: any) {
+  return {
+    id: e.id,
+    candidateId: e.candidateId ?? e.candidate_id,
+    jobTitle: e.jobTitle ?? e.job_title,
+    companyName: e.companyName ?? e.company_name,
+    employmentType: e.employmentType ?? e.employment_type,
+    industry: e.industry ?? null,
+    location: e.location ?? null,
+    startDate: e.startDate ?? e.start_date ?? null,
+    endDate: e.endDate ?? e.end_date ?? null,
+    currentlyWorking: e.currentlyWorking ?? e.currently_working ?? false,
+    keyResponsibilities: e.keyResponsibilities ?? e.key_responsibilities ?? null,
+    achievements: e.achievements ?? null,
+    lastDrawnSalary: e.lastDrawnSalary ?? e.last_drawn_salary ?? null,
+    noticePeriod: e.noticePeriod ?? e.notice_period ?? null,
+    createdAt: (e.createdAt ?? e.created_at)?.toISOString?.() ?? e.createdAt ?? e.created_at,
+  };
+}
+
+function formatSkill(s: any) {
+  return {
+    id: s.id,
+    candidateId: s.candidateId ?? s.candidate_id,
+    skillName: s.skillName ?? s.skill_name,
+    skillCategory: s.skillCategory ?? s.skill_category,
+    proficiencyLevel: s.proficiencyLevel ?? s.proficiency_level,
+    yearsOfExperience: s.yearsOfExperience ?? s.years_of_experience ?? null,
+    isPrimary: s.isPrimary ?? s.is_primary ?? false,
+    createdAt: (s.createdAt ?? s.created_at)?.toISOString?.() ?? s.createdAt ?? s.created_at,
+  };
+}
+
+function formatCertification(c: any) {
+  return {
+    id: c.id,
+    candidateId: c.candidateId ?? c.candidate_id,
+    certificationTitle: c.certificationTitle ?? c.certification_title,
+    issuingOrganization: c.issuingOrganization ?? c.issuing_organization,
+    issueDate: c.issueDate ?? c.issue_date,
+    expiryDate: c.expiryDate ?? c.expiry_date ?? null,
+    createdAt: (c.createdAt ?? c.created_at)?.toISOString?.() ?? c.createdAt ?? c.created_at,
+  };
+}
+
+function formatProject(p: any) {
+  return {
+    id: p.id,
+    candidateId: p.candidateId ?? p.candidate_id,
+    projectTitle: p.projectTitle ?? p.project_title,
+    projectType: p.projectType ?? p.project_type,
+    description: p.description,
+    toolsTechnologies: p.toolsTechnologies ?? p.tools_technologies,
+    roleInProject: p.roleInProject ?? p.role_in_project,
+    projectLink: p.projectLink ?? p.project_link ?? null,
+    createdAt: (p.createdAt ?? p.created_at)?.toISOString?.() ?? p.createdAt ?? p.created_at,
+  };
+}
+
+function formatStrength(s: any) {
+  return {
+    id: s.id,
+    candidateId: s.candidateId ?? s.candidate_id,
+    type: s.type,
+    title: s.title,
+    description: s.description ?? null,
+    createdAt: (s.createdAt ?? s.created_at)?.toISOString?.() ?? s.createdAt ?? s.created_at,
+  };
+}
+
+function formatPreferences(p: any) {
+  return {
+    id: p.id,
+    candidateId: p.candidateId ?? p.candidate_id,
+    preferredIndustries: p.preferredIndustries ?? p.preferred_industries ?? [],
+    preferredJobTypes: p.preferredJobTypes ?? p.preferred_job_types ?? [],
+    preferredWorkModes: p.preferredWorkModes ?? p.preferred_work_modes ?? [],
+    preferredLocations: p.preferredLocations ?? p.preferred_locations ?? [],
+    expectedSalary: p.expectedSalary ?? p.expected_salary ?? null,
+    willingToRelocate: p.willingToRelocate ?? p.willing_to_relocate ?? false,
+    availableToJoin: p.availableToJoin ?? p.available_to_join ?? null,
+    preferredShiftTiming: p.preferredShiftTiming ?? p.preferred_shift_timing ?? null,
+    createdAt: (p.createdAt ?? p.created_at)?.toISOString?.() ?? p.createdAt ?? p.created_at,
+  };
+}
+
+function formatPrivacy(p: any) {
+  return {
+    id: p.id,
+    candidateId: p.candidateId ?? p.candidate_id,
+    profileVisibility: p.profileVisibility ?? p.profile_visibility ?? "public",
+    updatedAt: (p.updatedAt ?? p.updated_at)?.toISOString?.() ?? p.updatedAt ?? p.updated_at,
+  };
+}
+
+function formatSecurity(s: any) {
+  return {
+    id: s.id,
+    candidateId: s.candidateId ?? s.candidate_id,
+    emailNotifications: s.emailNotifications ?? s.email_notifications ?? true,
+    whatsappNotifications: s.whatsappNotifications ?? s.whatsapp_notifications ?? false,
+    updatedAt: (s.updatedAt ?? s.updated_at)?.toISOString?.() ?? s.updatedAt ?? s.updated_at,
+  };
+}
+
+function formatInsights(i: any) {
+  return {
+    id: i.id,
+    candidateId: i.candidateId ?? i.candidate_id,
+    completionPercentage: i.completionPercentage ?? i.completion_percentage ?? 0,
+    basicInfoComplete: i.basicInfoComplete ?? i.basic_info_complete ?? false,
+    educationComplete: i.educationComplete ?? i.education_complete ?? false,
+    experienceComplete: i.experienceComplete ?? i.experience_complete ?? false,
+    skillsComplete: i.skillsComplete ?? i.skills_complete ?? false,
+    certificationsComplete: i.certificationsComplete ?? i.certifications_complete ?? false,
+    projectsComplete: i.projectsComplete ?? i.projects_complete ?? false,
+    preferencesComplete: i.preferencesComplete ?? i.preferences_complete ?? false,
+    resumeScore: i.resumeScore ?? i.resume_score ?? null,
+    aiSuggestions: i.aiSuggestions ?? i.ai_suggestions ?? [],
+    skillGapAnalysis: i.skillGapAnalysis ?? i.skill_gap_analysis ?? [],
+    aiJobMatchScore: i.aiJobMatchScore ?? i.ai_job_match_score ?? null,
+    missingSections: i.missingSections ?? i.missing_sections ?? [],
+    updatedAt: (i.updatedAt ?? i.updated_at)?.toISOString?.() ?? i.updatedAt ?? i.updated_at,
+  };
+}
+
+function formatDocument(d: any) {
+  return {
+    id: d.id,
+    candidateId: d.candidateId ?? d.candidate_id,
+    fileName: d.fileName ?? d.file_name,
+    fileType: d.fileType ?? d.file_type,
+    fileSize: d.fileSize ?? d.file_size ?? null,
+    fileUrl: d.fileUrl ?? d.file_url,
+    documentType: d.documentType ?? d.document_type ?? "resume",
+    uploadedAt: (d.uploadedAt ?? d.uploaded_at)?.toISOString?.() ?? d.uploadedAt ?? d.uploaded_at,
+  };
+}
+
+export default router;

@@ -1,0 +1,24 @@
+packages:
+  "framer-motion": "For page transitions, smooth accordion expansions, and entrance animations"
+  "react-hook-form": "For robust form state management and validation"
+  "@hookform/resolvers": "For Zod schema validation integration with react-hook-form"
+  "date-fns": "For formatting dates consistently across the candidate profiles"
+  "recharts": "For rendering the AI skill gap analysis and profile completion charts"
+  "clsx": "For conditional tailwind class merging"
+  "tailwind-merge": "For resolving tailwind class conflicts"
+
+images:
+  - path: "artifacts/recruitment-platform/public/images/hero-bg.png"
+    description: "Abstract, elegant, professional corporate background in deep slate and indigo with soft lighting"
+    aspect_ratio: "16:9"
+  - path: "artifacts/recruitment-platform/public/images/logo-mark.png"
+    description: "Minimalist modern recruitment platform logo mark, geometric interlocking shapes in teal and indigo, transparent background"
+    aspect_ratio: "1:1"
+  - path: "artifacts/recruitment-platform/public/images/avatar-placeholder.png"
+    description: "Professional, stylized, gender-neutral 3D illustrated avatar placeholder, flat soft colors"
+    aspect_ratio: "1:1"
+
+notes:
+  - The application assumes the @workspace/api-client-react hooks are properly generated and available.
+  - Using demo candidate ID 1 by default when navigating to the candidate dashboard, as no authentication flow was specified.
+  - Zod schemas from the API client are used for form validation where possible.
