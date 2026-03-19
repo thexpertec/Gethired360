@@ -26,9 +26,9 @@ function getStoredCandidate(): { id: number; name: string } | null {
 function TopBar() {
   return (
     <div className="bg-slate-900 text-white text-center py-2 text-xs font-medium tracking-wide">
-      <span className="opacity-80">Pakistan's fastest-growing recruitment platform</span>
-      <span className="mx-2 opacity-40">|</span>
-      <Link href="/register" className="text-primary hover:underline font-semibold">Join 80,000+ candidates today</Link>
+      <span className="block sm:inline opacity-80">Pakistan's fastest-growing recruitment platform</span>
+      <span className="hidden sm:inline mx-2 opacity-40">|</span>
+      <Link href="/register" className="block sm:inline text-primary hover:underline font-semibold">Join 80,000+ candidates today</Link>
     </div>
   );
 }
