@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Link } from "wouter";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 import {
@@ -222,6 +222,7 @@ function FeaturedJobs() {
   const [jobs, setJobs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const stored = getStoredCandidate();
 
   useEffect(() => {
@@ -235,9 +236,14 @@ function FeaturedJobs() {
     return () => controller.abort();
   }, []);
 
-  const filtered = search
-    ? jobs.filter(j => j.title.toLowerCase().includes(search.toLowerCase()) || j.company.toLowerCase().includes(search.toLowerCase()) || j.location.toLowerCase().includes(search.toLowerCase()))
-    : jobs;
+  const categories = useMemo(() => {
+    const cats = jobs.map(j => j.industry).filter(Boolean);
+    return [...new Set(cats)].sort();
+  }, [jobs]);
+
+  const filtered = jobs
+    .filter(j => !activeCategory || j.industry === activeCategory)
+    .filter(j => !search || j.title.toLowerCase().includes(search.toLowerCase()) || j.company.toLowerCase().includes(search.toLowerCase()) || j.location.toLowerCase().includes(search.toLowerCase()));
 
   const display = filtered.slice(0, 6);
 
@@ -265,6 +271,26 @@ function FeaturedJobs() {
             />
           </div>
         </div>
+
+        {categories.length > 0 && (
+          <div className="flex flex-wrap justify-center gap-2 mb-10">
+            <button
+              onClick={() => setActiveCategory(null)}
+              className={`px-4 py-2 rounded-full text-sm font-medium border transition-colors ${!activeCategory ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-primary/40 hover:text-primary"}`}
+            >
+              All Jobs
+            </button>
+            {categories.map(cat => (
+              <button
+                key={cat}
+                onClick={() => setActiveCategory(activeCategory === cat ? null : cat)}
+                className={`px-4 py-2 rounded-full text-sm font-medium border transition-colors ${activeCategory === cat ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-primary/40 hover:text-primary"}`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+        )}
 
         {loading ? (
           <div className="flex justify-center py-16">
