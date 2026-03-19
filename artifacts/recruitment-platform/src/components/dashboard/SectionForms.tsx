@@ -1,0 +1,877 @@
+import { useState } from "react";
+import {
+  useGetEducation, useAddEducation, useUpdateEducation, useDeleteEducation,
+  useGetExperience, useAddExperience, useUpdateExperience, useDeleteExperience,
+  useGetSkills, useAddSkill, useUpdateSkill, useDeleteSkill,
+  useGetCertifications, useAddCertification, useUpdateCertification, useDeleteCertification,
+  useGetProjects, useAddProject, useUpdateProject, useDeleteProject,
+  useGetStrengths, useAddStrength, useUpdateStrength, useDeleteStrength,
+  useGetPreferences, useUpdatePreferences,
+  useGetPrivacySettings, useUpdatePrivacySettings,
+  useGetSecuritySettings, useUpdateSecuritySettings,
+  useGetInsights,
+  useGetDocuments, useUploadDocument, useDeleteDocument,
+} from "@workspace/api-client-react";
+import { Loader2, Plus, Trash2, Pencil, Check, X, ToggleLeft, ToggleRight, Star, ExternalLink, Download, Upload, CheckCircle2, AlertCircle, TrendingUp, Brain, Zap } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
+import { useToast } from "@/hooks/use-toast";
+
+const Input = ({ className = "", ...props }: React.InputHTMLAttributes<HTMLInputElement>) => (
+  <input className={`w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition ${className}`} {...props} />
+);
+const Textarea = ({ className = "", ...props }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) => (
+  <textarea className={`w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition resize-none ${className}`} {...props} />
+);
+const Select = ({ className = "", ...props }: React.SelectHTMLAttributes<HTMLSelectElement>) => (
+  <select className={`w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition ${className}`} {...props} />
+);
+const Label = ({ children, required }: { children: React.ReactNode; required?: boolean }) => (
+  <label className="block text-xs font-semibold text-slate-600 mb-1">{children}{required && <span className="text-red-500 ml-0.5">*</span>}</label>
+);
+const Btn = ({ variant = "primary", size = "md", className = "", children, ...props }: { variant?: "primary" | "danger" | "ghost" | "outline"; size?: "sm" | "md"; children: React.ReactNode } & React.ButtonHTMLAttributes<HTMLButtonElement>) => {
+  const base = "inline-flex items-center gap-1.5 font-medium rounded-xl transition-all disabled:opacity-60 cursor-pointer";
+  const sizes = { sm: "px-3 py-1.5 text-xs", md: "px-4 py-2 text-sm" };
+  const variants = {
+    primary: "bg-primary text-white hover:bg-primary/90 shadow-sm",
+    danger: "bg-red-50 text-red-600 hover:bg-red-100 border border-red-200",
+    ghost: "text-slate-500 hover:text-slate-800 hover:bg-slate-100",
+    outline: "border border-slate-200 text-slate-700 hover:bg-slate-50",
+  };
+  return <button className={`${base} ${sizes[size]} ${variants[variant]} ${className}`} {...props}>{children}</button>;
+};
+const Card = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => (
+  <div className={`bg-white border border-slate-200 rounded-2xl p-5 ${className}`}>{children}</div>
+);
+const EmptyState = ({ label, onAdd }: { label: string; onAdd: () => void }) => (
+  <div className="text-center py-10 border-2 border-dashed border-slate-200 rounded-2xl">
+    <p className="text-slate-400 text-sm mb-3">No {label} added yet</p>
+    <Btn variant="outline" onClick={onAdd}><Plus className="w-4 h-4" /> Add {label}</Btn>
+  </div>
+);
+
+// ─── EDUCATION ────────────────────────────────────────────────────────────────
+const DEGREE_LEVELS = ["Matric", "Intermediate", "Bachelor", "Master", "PhD", "Diploma", "Other"];
+const blankEdu = { degreeLevel: "", degreeTitle: "", majorSubjects: "", institute: "", startYear: "", completionYear: "", currentlyStudying: false, percentage: "" };
+
+export function EducationSection({ candidateId }: { candidateId: number }) {
+  const { toast } = useToast();
+  const { data: list = [], isLoading } = useGetEducation(candidateId);
+  const { mutate: add, isPending: adding } = useAddEducation();
+  const { mutate: update, isPending: updating } = useUpdateEducation();
+  const { mutate: remove } = useDeleteEducation();
+  const [editId, setEditId] = useState<number | "new" | null>(null);
+  const [form, setForm] = useState(blankEdu);
+  const s = (k: string, v: any) => setForm((p) => ({ ...p, [k]: v }));
+
+  const startNew = () => { setForm(blankEdu); setEditId("new"); };
+  const startEdit = (e: any) => { setForm({ degreeLevel: e.degreeLevel, degreeTitle: e.degreeTitle, majorSubjects: e.majorSubjects, institute: e.institute, startYear: e.startYear || "", completionYear: e.completionYear || "", currentlyStudying: e.currentlyStudying, percentage: e.percentage || "" }); setEditId(e.id); };
+  const cancel = () => { setEditId(null); setForm(blankEdu); };
+
+  const save = () => {
+    if (!form.degreeLevel || !form.degreeTitle || !form.majorSubjects || !form.institute) return toast({ title: "Fill required fields", variant: "destructive" });
+    const payload = { ...form, currentlyStudying: form.currentlyStudying, completionYear: form.currentlyStudying ? null : form.completionYear };
+    if (editId === "new") {
+      add({ id: candidateId, data: payload as any }, { onSuccess: () => { cancel(); toast({ title: "Education added" }); } });
+    } else {
+      update({ id: candidateId, educationId: editId as number, data: payload as any }, { onSuccess: () => { cancel(); toast({ title: "Education updated" }); } });
+    }
+  };
+
+  if (isLoading) return <div className="flex justify-center py-8"><Loader2 className="animate-spin text-primary" /></div>;
+
+  return (
+    <div className="space-y-4">
+      {list.length === 0 && editId !== "new" && <EmptyState label="Education" onAdd={startNew} />}
+      {list.map((e: any) =>
+        editId === e.id ? (
+          <Card key={e.id} className="border-primary/30 bg-primary/5">
+            <EduForm form={form} s={s} />
+            <div className="flex gap-2 mt-4">
+              <Btn onClick={save} disabled={updating}>{updating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} Save</Btn>
+              <Btn variant="ghost" onClick={cancel}><X className="w-4 h-4" /> Cancel</Btn>
+            </div>
+          </Card>
+        ) : (
+          <Card key={e.id} className="flex items-start justify-between gap-4">
+            <div>
+              <div className="font-semibold text-slate-900">{e.degreeLevel} — {e.degreeTitle}</div>
+              <div className="text-sm text-slate-500">{e.institute} · {e.majorSubjects}</div>
+              <div className="text-xs text-slate-400 mt-1">{e.startYear && `${e.startYear} – `}{e.currentlyStudying ? "Present" : e.completionYear} {e.percentage && `· ${e.percentage}`}</div>
+            </div>
+            <div className="flex gap-1 shrink-0">
+              <Btn variant="ghost" size="sm" onClick={() => startEdit(e)}><Pencil className="w-3.5 h-3.5" /></Btn>
+              <Btn variant="danger" size="sm" onClick={() => remove({ id: candidateId, educationId: e.id }, { onSuccess: () => toast({ title: "Removed" }) })}><Trash2 className="w-3.5 h-3.5" /></Btn>
+            </div>
+          </Card>
+        )
+      )}
+      {editId === "new" && (
+        <Card className="border-primary/30 bg-primary/5">
+          <EduForm form={form} s={s} />
+          <div className="flex gap-2 mt-4">
+            <Btn onClick={save} disabled={adding}>{adding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} Save</Btn>
+            <Btn variant="ghost" onClick={cancel}><X className="w-4 h-4" /> Cancel</Btn>
+          </div>
+        </Card>
+      )}
+      {editId !== "new" && list.length > 0 && (
+        <Btn variant="outline" onClick={startNew}><Plus className="w-4 h-4" /> Add Education</Btn>
+      )}
+    </div>
+  );
+}
+
+function EduForm({ form, s }: { form: any; s: (k: string, v: any) => void }) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div><Label required>Degree Level</Label><Select value={form.degreeLevel} onChange={e => s("degreeLevel", e.target.value)}><option value="">Select</option>{DEGREE_LEVELS.map(l => <option key={l}>{l}</option>)}</Select></div>
+      <div><Label required>Degree Title</Label><Input value={form.degreeTitle} onChange={e => s("degreeTitle", e.target.value)} placeholder="BS Computer Science" /></div>
+      <div><Label required>Major Subjects</Label><Input value={form.majorSubjects} onChange={e => s("majorSubjects", e.target.value)} placeholder="Software Eng, Algorithms" /></div>
+      <div><Label required>Institute / University</Label><Input value={form.institute} onChange={e => s("institute", e.target.value)} placeholder="FAST National University" /></div>
+      <div><Label>Start Year</Label><Input value={form.startYear} onChange={e => s("startYear", e.target.value)} placeholder="2019" /></div>
+      <div>
+        <Label>{form.currentlyStudying ? "Completion Year (optional)" : "Completion Year"}</Label>
+        <Input value={form.completionYear} onChange={e => s("completionYear", e.target.value)} placeholder="2023" disabled={form.currentlyStudying} />
+      </div>
+      <div><Label>Percentage / GPA</Label><Input value={form.percentage} onChange={e => s("percentage", e.target.value)} placeholder="85% / 3.8 GPA" /></div>
+      <div className="flex items-center gap-3 pt-5">
+        <label className="flex items-center gap-2 cursor-pointer select-none text-sm text-slate-600">
+          <input type="checkbox" checked={form.currentlyStudying} onChange={e => s("currentlyStudying", e.target.checked)} className="rounded" />
+          Currently Studying
+        </label>
+      </div>
+    </div>
+  );
+}
+
+// ─── EXPERIENCE ───────────────────────────────────────────────────────────────
+const EMP_TYPES = ["Full-time", "Part-time", "Internship", "Freelance", "Contract"];
+const INDUSTRIES = ["Information Technology", "Finance / Banking", "Healthcare", "Education", "Marketing", "E-Commerce", "Telecom", "Manufacturing", "Real Estate", "Media", "Other"];
+const blankExp = { jobTitle: "", companyName: "", employmentType: "", industry: "", location: "", startDate: "", endDate: "", currentlyWorking: false, keyResponsibilities: "", achievements: "", lastDrawnSalary: "", noticePeriod: "" };
+
+export function ExperienceSection({ candidateId }: { candidateId: number }) {
+  const { toast } = useToast();
+  const { data: list = [], isLoading } = useGetExperience(candidateId);
+  const { mutate: add, isPending: adding } = useAddExperience();
+  const { mutate: update, isPending: updating } = useUpdateExperience();
+  const { mutate: remove } = useDeleteExperience();
+  const [editId, setEditId] = useState<number | "new" | null>(null);
+  const [form, setForm] = useState(blankExp);
+  const s = (k: string, v: any) => setForm((p) => ({ ...p, [k]: v }));
+
+  const startNew = () => { setForm(blankExp); setEditId("new"); };
+  const startEdit = (e: any) => {
+    setForm({ jobTitle: e.jobTitle, companyName: e.companyName, employmentType: e.employmentType, industry: e.industry || "", location: e.location || "", startDate: e.startDate || "", endDate: e.endDate || "", currentlyWorking: e.currentlyWorking, keyResponsibilities: e.keyResponsibilities || "", achievements: e.achievements || "", lastDrawnSalary: e.lastDrawnSalary || "", noticePeriod: e.noticePeriod || "" });
+    setEditId(e.id);
+  };
+  const cancel = () => { setEditId(null); setForm(blankExp); };
+  const save = () => {
+    if (!form.jobTitle || !form.companyName || !form.employmentType) return toast({ title: "Fill required fields", variant: "destructive" });
+    const payload = { ...form, endDate: form.currentlyWorking ? null : form.endDate };
+    if (editId === "new") {
+      add({ id: candidateId, data: payload as any }, { onSuccess: () => { cancel(); toast({ title: "Experience added" }); } });
+    } else {
+      update({ id: candidateId, experienceId: editId as number, data: payload as any }, { onSuccess: () => { cancel(); toast({ title: "Experience updated" }); } });
+    }
+  };
+
+  if (isLoading) return <div className="flex justify-center py-8"><Loader2 className="animate-spin text-primary" /></div>;
+
+  return (
+    <div className="space-y-4">
+      {list.length === 0 && editId !== "new" && <EmptyState label="Experience" onAdd={startNew} />}
+      {list.map((e: any) =>
+        editId === e.id ? (
+          <Card key={e.id} className="border-primary/30 bg-primary/5">
+            <ExpForm form={form} s={s} />
+            <div className="flex gap-2 mt-4">
+              <Btn onClick={save} disabled={updating}>{updating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} Save</Btn>
+              <Btn variant="ghost" onClick={cancel}><X className="w-4 h-4" /> Cancel</Btn>
+            </div>
+          </Card>
+        ) : (
+          <Card key={e.id} className="flex items-start justify-between gap-4">
+            <div className="flex-1">
+              <div className="font-semibold text-slate-900">{e.jobTitle}</div>
+              <div className="text-sm text-slate-500">{e.companyName} · {e.employmentType}{e.industry && ` · ${e.industry}`}</div>
+              <div className="text-xs text-slate-400 mt-1">{e.startDate && `${e.startDate} – `}{e.currentlyWorking ? "Present" : e.endDate} {e.location && `· ${e.location}`}</div>
+              {e.lastDrawnSalary && <div className="text-xs text-emerald-600 font-medium mt-1">Last Salary: {e.lastDrawnSalary}</div>}
+              {e.noticePeriod && <div className="text-xs text-blue-600 mt-0.5">Notice: {e.noticePeriod}</div>}
+            </div>
+            <div className="flex gap-1 shrink-0">
+              <Btn variant="ghost" size="sm" onClick={() => startEdit(e)}><Pencil className="w-3.5 h-3.5" /></Btn>
+              <Btn variant="danger" size="sm" onClick={() => remove({ id: candidateId, experienceId: e.id }, { onSuccess: () => toast({ title: "Removed" }) })}><Trash2 className="w-3.5 h-3.5" /></Btn>
+            </div>
+          </Card>
+        )
+      )}
+      {editId === "new" && (
+        <Card className="border-primary/30 bg-primary/5">
+          <ExpForm form={form} s={s} />
+          <div className="flex gap-2 mt-4">
+            <Btn onClick={save} disabled={adding}>{adding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} Save</Btn>
+            <Btn variant="ghost" onClick={cancel}><X className="w-4 h-4" /> Cancel</Btn>
+          </div>
+        </Card>
+      )}
+      {editId !== "new" && list.length > 0 && <Btn variant="outline" onClick={startNew}><Plus className="w-4 h-4" /> Add Experience</Btn>}
+    </div>
+  );
+}
+function ExpForm({ form, s }: { form: any; s: (k: string, v: any) => void }) {
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div><Label required>Job Title</Label><Input value={form.jobTitle} onChange={e => s("jobTitle", e.target.value)} placeholder="Senior Software Engineer" /></div>
+        <div><Label required>Company Name</Label><Input value={form.companyName} onChange={e => s("companyName", e.target.value)} placeholder="Tech Corp Ltd" /></div>
+        <div><Label required>Employment Type</Label><Select value={form.employmentType} onChange={e => s("employmentType", e.target.value)}><option value="">Select</option>{EMP_TYPES.map(t => <option key={t}>{t}</option>)}</Select></div>
+        <div><Label>Industry</Label><Select value={form.industry} onChange={e => s("industry", e.target.value)}><option value="">Select</option>{INDUSTRIES.map(i => <option key={i}>{i}</option>)}</Select></div>
+        <div><Label>Location</Label><Input value={form.location} onChange={e => s("location", e.target.value)} placeholder="Karachi, Pakistan" /></div>
+        <div><Label>Last Drawn Salary <span className="text-red-500">*</span></Label><Input value={form.lastDrawnSalary} onChange={e => s("lastDrawnSalary", e.target.value)} placeholder="120,000 PKR" /></div>
+        <div><Label>Start Date</Label><Input type="month" value={form.startDate} onChange={e => s("startDate", e.target.value)} /></div>
+        <div>
+          <Label>{form.currentlyWorking ? "End Date (disabled)" : "End Date"}</Label>
+          <Input type="month" value={form.endDate} onChange={e => s("endDate", e.target.value)} disabled={form.currentlyWorking} />
+        </div>
+        <div><Label>Notice Period</Label><Input value={form.noticePeriod} onChange={e => s("noticePeriod", e.target.value)} placeholder="1 month" /></div>
+        <div className="flex items-center gap-3 pt-5">
+          <label className="flex items-center gap-2 cursor-pointer select-none text-sm text-slate-600">
+            <input type="checkbox" checked={form.currentlyWorking} onChange={e => s("currentlyWorking", e.target.checked)} className="rounded" />
+            Currently Working Here
+          </label>
+        </div>
+      </div>
+      <div><Label>Key Responsibilities</Label><Textarea rows={3} value={form.keyResponsibilities} onChange={e => s("keyResponsibilities", e.target.value)} placeholder="Describe your main duties and responsibilities..." /></div>
+      <div><Label>Achievements</Label><Textarea rows={3} value={form.achievements} onChange={e => s("achievements", e.target.value)} placeholder="Notable accomplishments, metrics, awards..." /></div>
+    </div>
+  );
+}
+
+// ─── SKILLS ───────────────────────────────────────────────────────────────────
+const SKILL_CATS = ["Technical", "Soft Skill"];
+const PROFICIENCY = ["Beginner", "Intermediate", "Advanced", "Expert"];
+const PROF_COLORS: Record<string, string> = { Beginner: "bg-slate-100 text-slate-600", Intermediate: "bg-blue-50 text-blue-600", Advanced: "bg-emerald-50 text-emerald-600", Expert: "bg-amber-50 text-amber-600" };
+const blankSkill = { skillName: "", skillCategory: "Technical", proficiencyLevel: "Intermediate", yearsOfExperience: "", isPrimary: false };
+
+export function SkillsSection({ candidateId }: { candidateId: number }) {
+  const { toast } = useToast();
+  const { data: list = [], isLoading } = useGetSkills(candidateId);
+  const { mutate: add, isPending: adding } = useAddSkill();
+  const { mutate: update } = useUpdateSkill();
+  const { mutate: remove } = useDeleteSkill();
+  const [editId, setEditId] = useState<number | "new" | null>(null);
+  const [form, setForm] = useState(blankSkill);
+  const s = (k: string, v: any) => setForm((p) => ({ ...p, [k]: v }));
+
+  const startNew = () => { setForm(blankSkill); setEditId("new"); };
+  const startEdit = (sk: any) => { setForm({ skillName: sk.skillName, skillCategory: sk.skillCategory, proficiencyLevel: sk.proficiencyLevel, yearsOfExperience: sk.yearsOfExperience?.toString() || "", isPrimary: sk.isPrimary }); setEditId(sk.id); };
+  const cancel = () => { setEditId(null); setForm(blankSkill); };
+
+  const save = () => {
+    if (!form.skillName) return toast({ title: "Skill name is required", variant: "destructive" });
+    const payload = { skillName: form.skillName, skillCategory: form.skillCategory, proficiencyLevel: form.proficiencyLevel, yearsOfExperience: form.yearsOfExperience ? parseInt(form.yearsOfExperience) : null, isPrimary: form.isPrimary };
+    if (editId === "new") {
+      add({ id: candidateId, data: payload as any }, { onSuccess: () => { cancel(); toast({ title: "Skill added" }); } });
+    } else {
+      update({ id: candidateId, skillId: editId as number, data: payload as any }, { onSuccess: () => { cancel(); toast({ title: "Skill updated" }); } });
+    }
+  };
+
+  if (isLoading) return <div className="flex justify-center py-8"><Loader2 className="animate-spin text-primary" /></div>;
+
+  return (
+    <div className="space-y-4">
+      {list.length === 0 && editId !== "new" && <EmptyState label="Skills" onAdd={startNew} />}
+      <div className="flex flex-wrap gap-3">
+        {list.map((sk: any) =>
+          editId === sk.id ? null : (
+            <div key={sk.id} className={`flex items-center gap-2 px-3 py-2 rounded-xl border ${sk.isPrimary ? "border-amber-300 bg-amber-50" : "border-slate-200 bg-white"}`}>
+              {sk.isPrimary && <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />}
+              <span className="text-sm font-medium text-slate-800">{sk.skillName}</span>
+              <span className={`text-xs px-1.5 py-0.5 rounded-md font-medium ${PROF_COLORS[sk.proficiencyLevel] || "bg-slate-100 text-slate-600"}`}>{sk.proficiencyLevel}</span>
+              <span className="text-xs text-slate-400">{sk.skillCategory}</span>
+              {sk.yearsOfExperience && <span className="text-xs text-slate-400">{sk.yearsOfExperience}yr</span>}
+              <Btn variant="ghost" size="sm" onClick={() => startEdit(sk)}><Pencil className="w-3 h-3" /></Btn>
+              <Btn variant="ghost" size="sm" onClick={() => remove({ id: candidateId, skillId: sk.id }, { onSuccess: () => toast({ title: "Removed" }) })}><Trash2 className="w-3 h-3 text-red-400" /></Btn>
+            </div>
+          )
+        )}
+      </div>
+      {typeof editId === "number" && (
+        <Card className="border-primary/30 bg-primary/5">
+          <SkillForm form={form} s={s} />
+          <div className="flex gap-2 mt-4">
+            <Btn onClick={save}><Check className="w-4 h-4" /> Save</Btn>
+            <Btn variant="ghost" onClick={cancel}><X className="w-4 h-4" /> Cancel</Btn>
+          </div>
+        </Card>
+      )}
+      {editId === "new" && (
+        <Card className="border-primary/30 bg-primary/5">
+          <SkillForm form={form} s={s} />
+          <div className="flex gap-2 mt-4">
+            <Btn onClick={save} disabled={adding}>{adding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} Save</Btn>
+            <Btn variant="ghost" onClick={cancel}><X className="w-4 h-4" /> Cancel</Btn>
+          </div>
+        </Card>
+      )}
+      {editId !== "new" && <Btn variant="outline" onClick={startNew}><Plus className="w-4 h-4" /> Add Skill</Btn>}
+    </div>
+  );
+}
+function SkillForm({ form, s }: { form: any; s: (k: string, v: any) => void }) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div><Label required>Skill Name</Label><Input value={form.skillName} onChange={e => s("skillName", e.target.value)} placeholder="React.js" /></div>
+      <div><Label required>Category</Label><Select value={form.skillCategory} onChange={e => s("skillCategory", e.target.value)}>{SKILL_CATS.map(c => <option key={c}>{c}</option>)}</Select></div>
+      <div><Label required>Proficiency Level</Label><Select value={form.proficiencyLevel} onChange={e => s("proficiencyLevel", e.target.value)}>{PROFICIENCY.map(p => <option key={p}>{p}</option>)}</Select></div>
+      <div><Label>Years of Experience</Label><Input type="number" min="0" max="40" value={form.yearsOfExperience} onChange={e => s("yearsOfExperience", e.target.value)} placeholder="3" /></div>
+      <div className="flex items-center gap-3 pt-2">
+        <label className="flex items-center gap-2 cursor-pointer select-none text-sm text-slate-600">
+          <input type="checkbox" checked={form.isPrimary} onChange={e => s("isPrimary", e.target.checked)} className="rounded" />
+          <Star className="w-4 h-4 text-amber-500" /> Mark as Primary Skill
+        </label>
+      </div>
+    </div>
+  );
+}
+
+// ─── CERTIFICATIONS ───────────────────────────────────────────────────────────
+const blankCert = { certificationTitle: "", issuingOrganization: "", issueDate: "", expiryDate: "" };
+
+export function CertificationsSection({ candidateId }: { candidateId: number }) {
+  const { toast } = useToast();
+  const { data: list = [], isLoading } = useGetCertifications(candidateId);
+  const { mutate: add, isPending: adding } = useAddCertification();
+  const { mutate: update, isPending: updating } = useUpdateCertification();
+  const { mutate: remove } = useDeleteCertification();
+  const [editId, setEditId] = useState<number | "new" | null>(null);
+  const [form, setForm] = useState(blankCert);
+  const s = (k: string, v: any) => setForm((p) => ({ ...p, [k]: v }));
+  const startNew = () => { setForm(blankCert); setEditId("new"); };
+  const startEdit = (c: any) => { setForm({ certificationTitle: c.certificationTitle, issuingOrganization: c.issuingOrganization, issueDate: c.issueDate, expiryDate: c.expiryDate || "" }); setEditId(c.id); };
+  const cancel = () => { setEditId(null); setForm(blankCert); };
+  const save = () => {
+    if (!form.certificationTitle || !form.issuingOrganization || !form.issueDate) return toast({ title: "Fill required fields", variant: "destructive" });
+    const payload = { ...form, expiryDate: form.expiryDate || null };
+    if (editId === "new") {
+      add({ id: candidateId, data: payload as any }, { onSuccess: () => { cancel(); toast({ title: "Certification added" }); } });
+    } else {
+      update({ id: candidateId, certificationId: editId as number, data: payload as any }, { onSuccess: () => { cancel(); toast({ title: "Updated" }); } });
+    }
+  };
+  if (isLoading) return <div className="flex justify-center py-8"><Loader2 className="animate-spin text-primary" /></div>;
+  return (
+    <div className="space-y-4">
+      {list.length === 0 && editId !== "new" && <EmptyState label="Certification" onAdd={startNew} />}
+      {list.map((c: any) =>
+        editId === c.id ? (
+          <Card key={c.id} className="border-primary/30 bg-primary/5">
+            <CertForm form={form} s={s} />
+            <div className="flex gap-2 mt-4"><Btn onClick={save} disabled={updating}><Check className="w-4 h-4" /> Save</Btn><Btn variant="ghost" onClick={cancel}><X className="w-4 h-4" /> Cancel</Btn></div>
+          </Card>
+        ) : (
+          <Card key={c.id} className="flex items-start justify-between gap-4">
+            <div>
+              <div className="font-semibold text-slate-900">{c.certificationTitle}</div>
+              <div className="text-sm text-slate-500">{c.issuingOrganization}</div>
+              <div className="text-xs text-slate-400 mt-1">Issued: {c.issueDate}{c.expiryDate && ` · Expires: ${c.expiryDate}`}</div>
+            </div>
+            <div className="flex gap-1 shrink-0">
+              <Btn variant="ghost" size="sm" onClick={() => startEdit(c)}><Pencil className="w-3.5 h-3.5" /></Btn>
+              <Btn variant="danger" size="sm" onClick={() => remove({ id: candidateId, certificationId: c.id }, { onSuccess: () => toast({ title: "Removed" }) })}><Trash2 className="w-3.5 h-3.5" /></Btn>
+            </div>
+          </Card>
+        )
+      )}
+      {editId === "new" && (
+        <Card className="border-primary/30 bg-primary/5">
+          <CertForm form={form} s={s} />
+          <div className="flex gap-2 mt-4"><Btn onClick={save} disabled={adding}><Check className="w-4 h-4" /> Save</Btn><Btn variant="ghost" onClick={cancel}><X className="w-4 h-4" /> Cancel</Btn></div>
+        </Card>
+      )}
+      {editId !== "new" && list.length > 0 && <Btn variant="outline" onClick={startNew}><Plus className="w-4 h-4" /> Add Certification</Btn>}
+    </div>
+  );
+}
+function CertForm({ form, s }: { form: any; s: (k: string, v: any) => void }) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div><Label required>Certification Title</Label><Input value={form.certificationTitle} onChange={e => s("certificationTitle", e.target.value)} placeholder="AWS Solutions Architect" /></div>
+      <div><Label required>Issuing Organization</Label><Input value={form.issuingOrganization} onChange={e => s("issuingOrganization", e.target.value)} placeholder="Amazon Web Services" /></div>
+      <div><Label required>Issue Date</Label><Input type="month" value={form.issueDate} onChange={e => s("issueDate", e.target.value)} /></div>
+      <div><Label>Expiry Date</Label><Input type="month" value={form.expiryDate} onChange={e => s("expiryDate", e.target.value)} /></div>
+    </div>
+  );
+}
+
+// ─── PROJECTS ─────────────────────────────────────────────────────────────────
+const PROJECT_TYPES = ["Professional", "Academic", "Personal"];
+const blankProject = { projectTitle: "", projectType: "Professional", description: "", toolsTechnologies: "", roleInProject: "", projectLink: "" };
+
+export function ProjectsSection({ candidateId }: { candidateId: number }) {
+  const { toast } = useToast();
+  const { data: list = [], isLoading } = useGetProjects(candidateId);
+  const { mutate: add, isPending: adding } = useAddProject();
+  const { mutate: update, isPending: updating } = useUpdateProject();
+  const { mutate: remove } = useDeleteProject();
+  const [editId, setEditId] = useState<number | "new" | null>(null);
+  const [form, setForm] = useState(blankProject);
+  const s = (k: string, v: any) => setForm((p) => ({ ...p, [k]: v }));
+  const startNew = () => { setForm(blankProject); setEditId("new"); };
+  const startEdit = (p: any) => { setForm({ projectTitle: p.projectTitle, projectType: p.projectType, description: p.description, toolsTechnologies: p.toolsTechnologies, roleInProject: p.roleInProject, projectLink: p.projectLink || "" }); setEditId(p.id); };
+  const cancel = () => { setEditId(null); setForm(blankProject); };
+  const save = () => {
+    if (!form.projectTitle || !form.description || !form.toolsTechnologies || !form.roleInProject) return toast({ title: "Fill required fields", variant: "destructive" });
+    const payload = { ...form, projectLink: form.projectLink || null };
+    if (editId === "new") {
+      add({ id: candidateId, data: payload as any }, { onSuccess: () => { cancel(); toast({ title: "Project added" }); } });
+    } else {
+      update({ id: candidateId, projectId: editId as number, data: payload as any }, { onSuccess: () => { cancel(); toast({ title: "Updated" }); } });
+    }
+  };
+  if (isLoading) return <div className="flex justify-center py-8"><Loader2 className="animate-spin text-primary" /></div>;
+  return (
+    <div className="space-y-4">
+      {list.length === 0 && editId !== "new" && <EmptyState label="Project" onAdd={startNew} />}
+      {list.map((p: any) =>
+        editId === p.id ? (
+          <Card key={p.id} className="border-primary/30 bg-primary/5">
+            <ProjectForm form={form} s={s} />
+            <div className="flex gap-2 mt-4"><Btn onClick={save} disabled={updating}><Check className="w-4 h-4" /> Save</Btn><Btn variant="ghost" onClick={cancel}><X className="w-4 h-4" /> Cancel</Btn></div>
+          </Card>
+        ) : (
+          <Card key={p.id} className="flex items-start justify-between gap-4">
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="font-semibold text-slate-900">{p.projectTitle}</span>
+                <span className="text-xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-600">{p.projectType}</span>
+              </div>
+              <div className="text-sm text-slate-500 mt-1">{p.roleInProject}</div>
+              <div className="text-xs text-slate-400 mt-1">{p.toolsTechnologies}</div>
+              <p className="text-sm text-slate-600 mt-2 line-clamp-2">{p.description}</p>
+              {p.projectLink && <a href={p.projectLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline mt-2"><ExternalLink className="w-3 h-3" /> View Project</a>}
+            </div>
+            <div className="flex gap-1 shrink-0">
+              <Btn variant="ghost" size="sm" onClick={() => startEdit(p)}><Pencil className="w-3.5 h-3.5" /></Btn>
+              <Btn variant="danger" size="sm" onClick={() => remove({ id: candidateId, projectId: p.id }, { onSuccess: () => toast({ title: "Removed" }) })}><Trash2 className="w-3.5 h-3.5" /></Btn>
+            </div>
+          </Card>
+        )
+      )}
+      {editId === "new" && (
+        <Card className="border-primary/30 bg-primary/5">
+          <ProjectForm form={form} s={s} />
+          <div className="flex gap-2 mt-4"><Btn onClick={save} disabled={adding}><Check className="w-4 h-4" /> Save</Btn><Btn variant="ghost" onClick={cancel}><X className="w-4 h-4" /> Cancel</Btn></div>
+        </Card>
+      )}
+      {editId !== "new" && list.length > 0 && <Btn variant="outline" onClick={startNew}><Plus className="w-4 h-4" /> Add Project</Btn>}
+    </div>
+  );
+}
+function ProjectForm({ form, s }: { form: any; s: (k: string, v: any) => void }) {
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div><Label required>Project Title</Label><Input value={form.projectTitle} onChange={e => s("projectTitle", e.target.value)} placeholder="E-Commerce Platform" /></div>
+        <div><Label required>Project Type</Label><Select value={form.projectType} onChange={e => s("projectType", e.target.value)}>{PROJECT_TYPES.map(t => <option key={t}>{t}</option>)}</Select></div>
+        <div><Label required>Role in Project</Label><Input value={form.roleInProject} onChange={e => s("roleInProject", e.target.value)} placeholder="Lead Developer" /></div>
+        <div><Label>Project Link (GitHub / Live)</Label><Input value={form.projectLink} onChange={e => s("projectLink", e.target.value)} placeholder="https://github.com/..." /></div>
+      </div>
+      <div><Label required>Tools / Technologies Used</Label><Input value={form.toolsTechnologies} onChange={e => s("toolsTechnologies", e.target.value)} placeholder="React, Node.js, PostgreSQL, Docker" /></div>
+      <div><Label required>Description</Label><Textarea rows={4} value={form.description} onChange={e => s("description", e.target.value)} placeholder="Describe the project, its purpose, and your contributions..." /></div>
+    </div>
+  );
+}
+
+// ─── STRENGTHS & IMPROVEMENTS ─────────────────────────────────────────────────
+export function StrengthsSection({ candidateId }: { candidateId: number }) {
+  const { toast } = useToast();
+  const { data, isLoading } = useGetStrengths(candidateId);
+  const allItems: any[] = (data as any)?.strengths || [];
+  const strengths = allItems.filter((s: any) => s.type === "strength");
+  const improvements = allItems.filter((s: any) => s.type === "improvement");
+  const { mutate: add, isPending: adding } = useAddStrength();
+  const { mutate: update } = useUpdateStrength();
+  const { mutate: remove } = useDeleteStrength();
+  const [editId, setEditId] = useState<number | null>(null);
+  const [newType, setNewType] = useState<"strength" | "improvement" | null>(null);
+  const [form, setForm] = useState({ type: "strength", title: "", description: "" });
+  const s = (k: string, v: any) => setForm((p) => ({ ...p, [k]: v }));
+
+  const startNew = (type: "strength" | "improvement") => { setForm({ type, title: "", description: "" }); setNewType(type); setEditId(null); };
+  const startEdit = (item: any) => { setForm({ type: item.type, title: item.title, description: item.description || "" }); setEditId(item.id); setNewType(null); };
+  const cancel = () => { setEditId(null); setNewType(null); };
+  const save = () => {
+    if (!form.title) return toast({ title: "Title is required", variant: "destructive" });
+    if (newType) {
+      add({ id: candidateId, data: form as any }, { onSuccess: () => { cancel(); toast({ title: `${form.type === "strength" ? "Strength" : "Improvement area"} added` }); } });
+    } else if (editId) {
+      update({ id: candidateId, strengthId: editId, data: form as any }, { onSuccess: () => { cancel(); toast({ title: "Updated" }); } });
+    }
+  };
+
+  if (isLoading) return <div className="flex justify-center py-8"><Loader2 className="animate-spin text-primary" /></div>;
+
+  return (
+    <div className="grid md:grid-cols-2 gap-6">
+      {/* Strengths */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h4 className="font-semibold text-slate-800 flex items-center gap-2"><TrendingUp className="w-4 h-4 text-emerald-500" /> Areas of Strength</h4>
+          <Btn variant="outline" size="sm" onClick={() => startNew("strength")}><Plus className="w-3.5 h-3.5" /> Add</Btn>
+        </div>
+        <p className="text-xs text-slate-400">Relevant professional strengths and work behaviors</p>
+        {strengths.map((item: any) =>
+          editId === item.id && form.type === "strength" ? (
+            <Card key={item.id} className="border-emerald-300 bg-emerald-50/50">
+              <div className="space-y-3"><div><Label required>Strength Title</Label><Input value={form.title} onChange={e => s("title", e.target.value)} /></div><div><Label>Description</Label><Textarea rows={2} value={form.description} onChange={e => s("description", e.target.value)} /></div></div>
+              <div className="flex gap-2 mt-3"><Btn size="sm" onClick={save}><Check className="w-3.5 h-3.5" /> Save</Btn><Btn size="sm" variant="ghost" onClick={cancel}><X className="w-3.5 h-3.5" /></Btn></div>
+            </Card>
+          ) : (
+            <Card key={item.id} className="border-emerald-200 bg-emerald-50/30">
+              <div className="flex justify-between gap-2">
+                <div><div className="font-medium text-slate-800 text-sm">{item.title}</div>{item.description && <div className="text-xs text-slate-500 mt-1">{item.description}</div>}</div>
+                <div className="flex gap-1 shrink-0"><Btn variant="ghost" size="sm" onClick={() => startEdit(item)}><Pencil className="w-3 h-3" /></Btn><Btn variant="ghost" size="sm" onClick={() => remove({ id: candidateId, strengthId: item.id }, { onSuccess: () => toast({ title: "Removed" }) })}><Trash2 className="w-3 h-3 text-red-400" /></Btn></div>
+              </div>
+            </Card>
+          )
+        )}
+        {newType === "strength" && (
+          <Card className="border-emerald-300 bg-emerald-50/50">
+            <div className="space-y-3"><div><Label required>Strength Title</Label><Input value={form.title} onChange={e => s("title", e.target.value)} placeholder="Technical Problem Solving" /></div><div><Label>Description</Label><Textarea rows={2} value={form.description} onChange={e => s("description", e.target.value)} placeholder="Ability to break down complex problems..." /></div></div>
+            <div className="flex gap-2 mt-3"><Btn size="sm" onClick={save} disabled={adding}><Check className="w-3.5 h-3.5" /> Save</Btn><Btn size="sm" variant="ghost" onClick={cancel}><X className="w-3.5 h-3.5" /></Btn></div>
+          </Card>
+        )}
+        {strengths.length === 0 && !newType && <div className="text-center py-6 text-xs text-slate-400 border-2 border-dashed border-slate-200 rounded-xl">No strengths added yet</div>}
+      </div>
+
+      {/* Improvements */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h4 className="font-semibold text-slate-800 flex items-center gap-2"><AlertCircle className="w-4 h-4 text-amber-500" /> Areas of Improvement</h4>
+          <Btn variant="outline" size="sm" onClick={() => startNew("improvement")}><Plus className="w-3.5 h-3.5" /> Add</Btn>
+        </div>
+        <p className="text-xs text-slate-400">Show honesty and willingness to grow</p>
+        {improvements.map((item: any) =>
+          editId === item.id && form.type === "improvement" ? (
+            <Card key={item.id} className="border-amber-300 bg-amber-50/50">
+              <div className="space-y-3"><div><Label required>Improvement Area</Label><Input value={form.title} onChange={e => s("title", e.target.value)} /></div><div><Label>Description</Label><Textarea rows={2} value={form.description} onChange={e => s("description", e.target.value)} /></div></div>
+              <div className="flex gap-2 mt-3"><Btn size="sm" onClick={save}><Check className="w-3.5 h-3.5" /> Save</Btn><Btn size="sm" variant="ghost" onClick={cancel}><X className="w-3.5 h-3.5" /></Btn></div>
+            </Card>
+          ) : (
+            <Card key={item.id} className="border-amber-200 bg-amber-50/30">
+              <div className="flex justify-between gap-2">
+                <div><div className="font-medium text-slate-800 text-sm">{item.title}</div>{item.description && <div className="text-xs text-slate-500 mt-1">{item.description}</div>}</div>
+                <div className="flex gap-1 shrink-0"><Btn variant="ghost" size="sm" onClick={() => startEdit(item)}><Pencil className="w-3 h-3" /></Btn><Btn variant="ghost" size="sm" onClick={() => remove({ id: candidateId, strengthId: item.id }, { onSuccess: () => toast({ title: "Removed" }) })}><Trash2 className="w-3 h-3 text-red-400" /></Btn></div>
+              </div>
+            </Card>
+          )
+        )}
+        {newType === "improvement" && (
+          <Card className="border-amber-300 bg-amber-50/50">
+            <div className="space-y-3"><div><Label required>Improvement Area</Label><Input value={form.title} onChange={e => s("title", e.target.value)} placeholder="Public Speaking" /></div><div><Label>Description</Label><Textarea rows={2} value={form.description} onChange={e => s("description", e.target.value)} placeholder="Working on improving presentation skills..." /></div></div>
+            <div className="flex gap-2 mt-3"><Btn size="sm" onClick={save} disabled={adding}><Check className="w-3.5 h-3.5" /> Save</Btn><Btn size="sm" variant="ghost" onClick={cancel}><X className="w-3.5 h-3.5" /></Btn></div>
+          </Card>
+        )}
+        {improvements.length === 0 && !newType && <div className="text-center py-6 text-xs text-slate-400 border-2 border-dashed border-slate-200 rounded-xl">No improvement areas added yet</div>}
+      </div>
+    </div>
+  );
+}
+
+// ─── JOB PREFERENCES ─────────────────────────────────────────────────────────
+const ALL_INDUSTRIES = ["Information Technology", "Finance / Banking", "Healthcare", "Education", "Marketing", "E-Commerce", "Telecom", "Manufacturing", "Real Estate", "Media", "Other"];
+const JOB_TYPES = ["Full-time", "Part-time", "Internship", "Remote", "Hybrid", "Contract"];
+const WORK_MODES = ["On-site", "Remote", "Hybrid"];
+const CITIES = ["Karachi", "Lahore", "Islamabad", "Rawalpindi", "Peshawar", "Quetta", "Faisalabad", "Multan", "International"];
+const SHIFTS = ["Morning (9am-5pm)", "Evening (2pm-10pm)", "Night (10pm-6am)", "Flexible"];
+
+export function PreferencesSection({ candidateId }: { candidateId: number }) {
+  const { toast } = useToast();
+  const { data, isLoading } = useGetPreferences(candidateId);
+  const { mutate: save, isPending } = useUpdatePreferences();
+  const [form, setForm] = useState<any>(null);
+  const [isEditing, setIsEditing] = useState(false);
+
+  if (isLoading) return <div className="flex justify-center py-8"><Loader2 className="animate-spin text-primary" /></div>;
+
+  const prefs = data as any;
+  const cur = form ?? prefs;
+
+  const edit = () => {
+    setForm({
+      preferredIndustries: prefs?.preferredIndustries ?? [],
+      preferredJobTypes: prefs?.preferredJobTypes ?? [],
+      preferredWorkModes: prefs?.preferredWorkModes ?? [],
+      preferredLocations: prefs?.preferredLocations ?? [],
+      expectedSalary: prefs?.expectedSalary ?? "",
+      willingToRelocate: prefs?.willingToRelocate ?? false,
+      availableToJoin: prefs?.availableToJoin ?? "",
+      preferredShiftTiming: prefs?.preferredShiftTiming ?? "",
+    });
+    setIsEditing(true);
+  };
+  const cancel = () => { setForm(null); setIsEditing(false); };
+
+  const toggleMulti = (arr: string[], val: string) =>
+    arr.includes(val) ? arr.filter((x: string) => x !== val) : [...arr, val];
+
+  const handleSave = () => {
+    save({ id: candidateId, data: { ...cur, willingToRelocate: cur.willingToRelocate } }, {
+      onSuccess: () => { toast({ title: "Preferences saved" }); cancel(); },
+    });
+  };
+
+  const MultiSelect = ({ label, options, field }: { label: string; options: string[]; field: string }) => (
+    <div>
+      <Label>{label}</Label>
+      <div className="flex flex-wrap gap-2 mt-1">
+        {options.map(opt => {
+          const selected = (cur?.[field] ?? []).includes(opt);
+          return (
+            <button key={opt} type="button" onClick={() => isEditing && setForm((p: any) => ({ ...p, [field]: toggleMulti(p[field], opt) }))}
+              className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-all ${selected ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200"} ${!isEditing ? "cursor-default" : "cursor-pointer hover:border-primary"}`}>
+              {opt}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-end">
+        {isEditing ? (
+          <div className="flex gap-2">
+            <Btn onClick={handleSave} disabled={isPending}>{isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} Save Preferences</Btn>
+            <Btn variant="ghost" onClick={cancel}><X className="w-4 h-4" /> Cancel</Btn>
+          </div>
+        ) : (
+          <Btn variant="outline" onClick={edit}><Pencil className="w-4 h-4" /> Edit Preferences</Btn>
+        )}
+      </div>
+
+      <div className="grid md:grid-cols-2 gap-6">
+        <MultiSelect label="Preferred Industry *" options={ALL_INDUSTRIES} field="preferredIndustries" />
+        <MultiSelect label="Preferred Job Type *" options={JOB_TYPES} field="preferredJobTypes" />
+        <MultiSelect label="Preferred Work Mode *" options={WORK_MODES} field="preferredWorkModes" />
+        <MultiSelect label="Preferred Location" options={CITIES} field="preferredLocations" />
+      </div>
+
+      <div className="grid md:grid-cols-2 gap-4">
+        <div>
+          <Label>Expected Salary *</Label>
+          {isEditing ? <Input value={cur?.expectedSalary || ""} onChange={e => setForm((p: any) => ({ ...p, expectedSalary: e.target.value }))} placeholder="200,000 PKR / month" /> : <div className="text-sm text-slate-700 mt-1">{cur?.expectedSalary || "—"}</div>}
+        </div>
+        <div>
+          <Label>Preferred Shift Timing</Label>
+          {isEditing ? <Select value={cur?.preferredShiftTiming || ""} onChange={e => setForm((p: any) => ({ ...p, preferredShiftTiming: e.target.value }))}><option value="">Select</option>{SHIFTS.map(s => <option key={s}>{s}</option>)}</Select> : <div className="text-sm text-slate-700 mt-1">{cur?.preferredShiftTiming || "—"}</div>}
+        </div>
+        <div>
+          <Label>Available to Join From</Label>
+          {isEditing ? <Input type="date" value={cur?.availableToJoin || ""} onChange={e => setForm((p: any) => ({ ...p, availableToJoin: e.target.value }))} /> : <div className="text-sm text-slate-700 mt-1">{cur?.availableToJoin || "—"}</div>}
+        </div>
+        <div>
+          <Label>Willing to Relocate</Label>
+          <div className="mt-2">
+            {isEditing ? (
+              <label className="flex items-center gap-3 cursor-pointer">
+                {cur?.willingToRelocate ? <ToggleRight className="w-8 h-8 text-primary cursor-pointer" onClick={() => setForm((p: any) => ({ ...p, willingToRelocate: false }))} /> : <ToggleLeft className="w-8 h-8 text-slate-400 cursor-pointer" onClick={() => setForm((p: any) => ({ ...p, willingToRelocate: true }))} />}
+                <span className="text-sm text-slate-700">{cur?.willingToRelocate ? "Yes, willing to relocate" : "No, not willing to relocate"}</span>
+              </label>
+            ) : <div className="text-sm text-slate-700">{cur?.willingToRelocate ? "✅ Yes" : "❌ No"}</div>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── PRIVACY & SECURITY ───────────────────────────────────────────────────────
+export function PrivacySection({ candidateId }: { candidateId: number }) {
+  const { toast } = useToast();
+  const { data, isLoading } = useGetPrivacySettings(candidateId);
+  const { mutate: updatePrivacy, isPending: savingPrivacy } = useUpdatePrivacySettings();
+  const { data: sec, isLoading: secLoading } = useGetSecuritySettings(candidateId);
+  const { mutate: updateSec, isPending: savingSec } = useUpdateSecuritySettings();
+
+  const privacy = data as any;
+  const security = sec as any;
+
+  if (isLoading || secLoading) return <div className="flex justify-center py-8"><Loader2 className="animate-spin text-primary" /></div>;
+
+  return (
+    <div className="space-y-8">
+      {/* Profile Visibility */}
+      <div>
+        <h4 className="font-semibold text-slate-800 mb-4">Profile Visibility</h4>
+        <div className="grid sm:grid-cols-2 gap-4">
+          {["public", "private"].map(vis => (
+            <button key={vis} type="button" onClick={() => updatePrivacy({ id: candidateId, data: { profileVisibility: vis } }, { onSuccess: () => toast({ title: `Profile set to ${vis}` }) })}
+              className={`text-left p-5 rounded-2xl border-2 transition-all ${privacy?.profileVisibility === vis ? "border-primary bg-primary/5" : "border-slate-200 hover:border-slate-300"}`}>
+              <div className="font-semibold capitalize text-slate-900 mb-1">{vis === "public" ? "🌐 Public" : "🔒 Private"}</div>
+              <div className="text-xs text-slate-500">{vis === "public" ? "Your profile is visible to all recruiters and employers on the platform." : "Your profile is hidden from recruiters. Only you can see it."}</div>
+              {privacy?.profileVisibility === vis && <div className="mt-2 text-xs text-primary font-medium">✓ Currently selected</div>}
+            </button>
+          ))}
+        </div>
+        {savingPrivacy && <div className="text-xs text-slate-400 mt-2 flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> Saving...</div>}
+      </div>
+
+      {/* Notification Preferences */}
+      <div>
+        <h4 className="font-semibold text-slate-800 mb-4">Notification Preferences</h4>
+        <div className="space-y-4">
+          {[
+            { key: "emailNotifications", label: "Email Notifications", desc: "Receive job alerts, application updates, and messages via email" },
+            { key: "whatsappNotifications", label: "WhatsApp Notifications", desc: "Receive notifications via WhatsApp messages" },
+          ].map(({ key, label, desc }) => (
+            <div key={key} className="flex items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <div>
+                <div className="font-medium text-slate-800 text-sm">{label}</div>
+                <div className="text-xs text-slate-500">{desc}</div>
+              </div>
+              <button type="button" onClick={() => updateSec({ id: candidateId, data: { emailNotifications: key === "emailNotifications" ? !security?.emailNotifications : security?.emailNotifications ?? true, whatsappNotifications: key === "whatsappNotifications" ? !security?.whatsappNotifications : security?.whatsappNotifications ?? false } }, { onSuccess: () => toast({ title: "Settings saved" }) })}>
+                {security?.[key] ? <ToggleRight className="w-8 h-8 text-primary" /> : <ToggleLeft className="w-8 h-8 text-slate-300" />}
+              </button>
+            </div>
+          ))}
+        </div>
+        {savingSec && <div className="text-xs text-slate-400 mt-2 flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> Saving...</div>}
+      </div>
+    </div>
+  );
+}
+
+// ─── PROFILE INSIGHTS ────────────────────────────────────────────────────────
+export function InsightsSection({ candidateId }: { candidateId: number }) {
+  const { data, isLoading } = useGetInsights(candidateId);
+  const insights = data as any;
+  if (isLoading) return <div className="flex justify-center py-8"><Loader2 className="animate-spin text-primary" /></div>;
+  if (!insights) return <div className="text-slate-400 text-sm text-center py-8">No insights available yet.</div>;
+
+  const sections = [
+    { label: "Basic Profile", done: insights.basicInfoComplete },
+    { label: "Education", done: insights.educationComplete },
+    { label: "Experience", done: insights.experienceComplete },
+    { label: "Skills (3+)", done: insights.skillsComplete },
+    { label: "Certifications", done: insights.certificationsComplete },
+    { label: "Projects", done: insights.projectsComplete },
+    { label: "Job Preferences", done: insights.preferencesComplete },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div className="grid sm:grid-cols-3 gap-4">
+        <div className="bg-blue-50 rounded-2xl p-5 border border-blue-100">
+          <div className="text-xs text-blue-600 font-semibold mb-1">Profile Completion</div>
+          <div className="text-4xl font-bold text-blue-700">{insights.completionPercentage}<span className="text-lg">%</span></div>
+          <Progress value={insights.completionPercentage} className="h-2 mt-3 bg-blue-100" />
+        </div>
+        <div className="bg-indigo-50 rounded-2xl p-5 border border-indigo-100">
+          <div className="text-xs text-indigo-600 font-semibold mb-1">Resume Score</div>
+          <div className="text-4xl font-bold text-indigo-700">{insights.resumeScore ?? "—"}<span className="text-lg text-indigo-400">/100</span></div>
+        </div>
+        <div className="bg-teal-50 rounded-2xl p-5 border border-teal-100">
+          <div className="text-xs text-teal-600 font-semibold mb-1">AI Job Match</div>
+          <div className="text-4xl font-bold text-teal-700">{insights.aiJobMatchScore ?? "—"}<span className="text-lg text-teal-400">%</span></div>
+        </div>
+      </div>
+
+      <div className="grid sm:grid-cols-2 gap-6">
+        <div>
+          <h4 className="font-semibold text-slate-800 mb-3">Section Completion</h4>
+          <div className="space-y-2">
+            {sections.map(({ label, done }) => (
+              <div key={label} className="flex items-center gap-3 text-sm">
+                {done ? <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" /> : <div className="w-4 h-4 rounded-full border-2 border-slate-300 shrink-0" />}
+                <span className={done ? "text-slate-700" : "text-slate-400"}>{label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {insights.aiSuggestions?.length > 0 && (
+          <div>
+            <h4 className="font-semibold text-slate-800 mb-3 flex items-center gap-2"><Brain className="w-4 h-4 text-indigo-500" /> AI Suggestions</h4>
+            <ul className="space-y-2">
+              {insights.aiSuggestions.map((s: string, i: number) => (
+                <li key={i} className="flex gap-2 text-sm text-slate-600"><Zap className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />{s}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+
+      {insights.missingSections?.length > 0 && (
+        <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl">
+          <div className="text-sm font-semibold text-amber-800 mb-2">Complete these sections to improve your score:</div>
+          <div className="flex flex-wrap gap-2">
+            {insights.missingSections.map((sec: string) => (
+              <span key={sec} className="px-3 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-700">{sec}</span>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── DOCUMENTS ────────────────────────────────────────────────────────────────
+export function DocumentsSection({ candidateId }: { candidateId: number }) {
+  const { toast } = useToast();
+  const { data: docs = [], isLoading } = useGetDocuments(candidateId);
+  const { mutate: upload, isPending: uploading } = useUploadDocument();
+  const { mutate: remove } = useDeleteDocument();
+  const [fileName, setFileName] = useState("");
+  const [fileUrl, setFileUrl] = useState("");
+
+  const handleUpload = () => {
+    if (!fileName || !fileUrl) return toast({ title: "Enter file name and URL", variant: "destructive" });
+    upload({ id: candidateId, data: { fileName, fileUrl, fileType: "pdf", documentType: "resume" } as any }, {
+      onSuccess: () => { setFileName(""); setFileUrl(""); toast({ title: "Resume uploaded" }); },
+    });
+  };
+
+  if (isLoading) return <div className="flex justify-center py-8"><Loader2 className="animate-spin text-primary" /></div>;
+
+  return (
+    <div className="space-y-6">
+      <div className="p-5 bg-slate-50 rounded-2xl border border-slate-200">
+        <h4 className="font-semibold text-slate-800 mb-4 flex items-center gap-2"><Upload className="w-4 h-4" /> Upload Resume / CV</h4>
+        <div className="space-y-3">
+          <div><Label required>Document / File Name</Label><Input value={fileName} onChange={e => setFileName(e.target.value)} placeholder="Ahmed_Hassan_CV_2024.pdf" /></div>
+          <div><Label required>File URL (Google Drive / Dropbox / Direct link)</Label><Input value={fileUrl} onChange={e => setFileUrl(e.target.value)} placeholder="https://drive.google.com/..." /></div>
+          <Btn onClick={handleUpload} disabled={uploading}>{uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />} Upload Document</Btn>
+        </div>
+      </div>
+
+      {(docs as any[]).length === 0 ? (
+        <div className="text-center py-6 text-sm text-slate-400 border-2 border-dashed border-slate-200 rounded-2xl">No documents uploaded yet</div>
+      ) : (
+        <div className="space-y-3">
+          <h4 className="font-semibold text-slate-800">Uploaded Documents</h4>
+          {(docs as any[]).map((doc: any) => (
+            <div key={doc.id} className="flex items-center justify-between p-4 rounded-xl bg-white border border-slate-200">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center text-red-500 text-xs font-bold">PDF</div>
+                <div>
+                  <div className="font-medium text-slate-800 text-sm">{doc.fileName}</div>
+                  <div className="text-xs text-slate-400">{doc.documentType} · {new Date(doc.uploadedAt).toLocaleDateString()}</div>
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <a href={doc.fileUrl} target="_blank" rel="noopener noreferrer">
+                  <Btn variant="outline" size="sm"><Download className="w-3.5 h-3.5" /> Download</Btn>
+                </a>
+                <Btn variant="danger" size="sm" onClick={() => remove({ id: candidateId, documentId: doc.id }, { onSuccess: () => toast({ title: "Removed" }) })}><Trash2 className="w-3.5 h-3.5" /></Btn>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -4,6 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 import Home from "@/pages/Home";
+import Register from "@/pages/Register";
 import CandidateDashboard from "@/pages/CandidateDashboard";
 import RecruiterDashboard from "@/pages/RecruiterDashboard";
 import RecruiterCandidateView from "@/pages/RecruiterCandidateView";
@@ -22,6 +23,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
+      <Route path="/register" component={Register} />
       <Route path="/candidate/:id" component={CandidateDashboard} />
       <Route path="/candidates" component={RecruiterDashboard} />
       <Route path="/recruiter/:id" component={RecruiterCandidateView} />

@@ -1,50 +1,80 @@
 import { useState, useEffect } from "react";
-import { useRoute } from "wouter";
+import { useRoute, Link } from "wouter";
 import { Navbar } from "@/components/layout/Navbar";
 import { Sidebar } from "@/components/dashboard/Sidebar";
 import { SectionWrapper } from "@/components/dashboard/SectionWrapper";
 import { BasicInfoForm, OverviewForm } from "@/components/dashboard/ProfileForms";
+import {
+  EducationSection, ExperienceSection, SkillsSection,
+  CertificationsSection, ProjectsSection, StrengthsSection,
+  PreferencesSection, PrivacySection, InsightsSection, DocumentsSection,
+} from "@/components/dashboard/SectionForms";
 import { useGetCandidate } from "@workspace/api-client-react";
-import { 
-  User, FileText, GraduationCap, Briefcase, 
-  Wrench, Award, FolderKanban, TrendingUp, 
-  Settings, Shield, ShieldCheck, PieChart, FileDown,
-  AlertCircle, CheckCircle2
+import {
+  User, FileText, GraduationCap, Briefcase,
+  Wrench, Award, FolderKanban, TrendingUp,
+  Settings, Shield, PieChart, FileDown,
+  AlertCircle, CheckCircle2, UserPlus
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 
+const NAV_SECTIONS = [
+  { id: "basic-info",    label: "Basic Profile",            icon: User },
+  { id: "overview",      label: "Professional Overview",    icon: FileText },
+  { id: "education",     label: "Education Details",        icon: GraduationCap },
+  { id: "experience",    label: "Work Experience",          icon: Briefcase },
+  { id: "skills",        label: "Skills & Expertise",       icon: Wrench },
+  { id: "certifications",label: "Certifications",           icon: Award },
+  { id: "projects",      label: "Portfolio / Projects",     icon: FolderKanban },
+  { id: "strengths",     label: "Strengths & Improvements", icon: TrendingUp },
+  { id: "preferences",   label: "Job Preferences",          icon: Settings },
+  { id: "privacy",       label: "Visibility & Privacy",     icon: Shield },
+  { id: "insights",      label: "Profile Insights",         icon: PieChart },
+  { id: "documents",     label: "Download CV",              icon: FileDown },
+];
+
 export default function CandidateDashboard() {
   const [, params] = useRoute("/candidate/:id");
-  const id = params?.id ? parseInt(params.id, 10) : 1;
+  const id = params?.id ? parseInt(params.id, 10) : NaN;
   const [activeSection, setActiveSection] = useState("basic-info");
-  
-  const { data, isLoading, error } = useGetCandidate(id);
 
-  // Simple scroll spy
+  const { data, isLoading, error } = useGetCandidate(id, { query: { enabled: !isNaN(id) } });
+
   useEffect(() => {
     const handleScroll = () => {
       const sections = document.querySelectorAll("section[id]");
-      let currentId = "basic-info";
-      
-      sections.forEach((section) => {
-        const sectionTop = (section as HTMLElement).offsetTop;
-        if (window.scrollY >= sectionTop - 100) {
-          currentId = section.getAttribute("id") || "basic-info";
+      let current = "basic-info";
+      sections.forEach((sec) => {
+        if (window.scrollY >= (sec as HTMLElement).offsetTop - 120) {
+          current = sec.getAttribute("id") || "basic-info";
         }
       });
-      
-      setActiveSection(currentId);
+      setActiveSection(current);
     };
-
-    window.addEventListener("scroll", handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  if (isNaN(id)) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <div className="bg-white p-10 rounded-2xl shadow-sm border border-slate-200 text-center max-w-md">
+          <UserPlus className="w-14 h-14 text-primary mx-auto mb-4" />
+          <h2 className="text-2xl font-bold mb-2 text-slate-900">No Profile Selected</h2>
+          <p className="text-slate-500 mb-6">Please register as a new candidate or access your profile directly.</p>
+          <Link href="/register" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-white font-semibold shadow-md hover:bg-primary/90 transition">
+            Register as a Candidate
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <div className="flex flex-col items-center gap-4 animate-pulse">
-          <div className="w-12 h-12 rounded-full border-4 border-primary border-t-transparent animate-spin"></div>
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-12 h-12 rounded-full border-4 border-primary border-t-transparent animate-spin" />
           <p className="text-slate-500 font-medium">Loading your profile...</p>
         </div>
       </div>
@@ -54,107 +84,155 @@ export default function CandidateDashboard() {
   if (error || !data) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <div className="bg-white p-8 rounded-2xl shadow-sm text-center max-w-md">
+        <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 text-center max-w-md">
           <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
-          <h2 className="text-xl font-bold mb-2">Failed to load profile</h2>
-          <p className="text-slate-600 mb-6">We couldn't retrieve your data. The API might not be connected.</p>
+          <h2 className="text-xl font-bold mb-2 text-slate-900">Profile Not Found</h2>
+          <p className="text-slate-500 mb-6">Candidate #{id} does not exist or could not be loaded.</p>
+          <div className="flex gap-3 justify-center">
+            <Link href="/register" className="px-5 py-2.5 rounded-xl bg-primary text-white font-semibold text-sm hover:bg-primary/90 transition">
+              Register New Profile
+            </Link>
+            <Link href="/candidates" className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition">
+              Browse Candidates
+            </Link>
+          </div>
         </div>
       </div>
     );
   }
 
-  const completionPct = data.insights?.completionPercentage || 65;
+  const completionPct = (data as any).insights?.completionPercentage ?? 0;
+  const profile = (data as any).profile;
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans">
-      <Navbar />
-      
+      <Navbar candidateId={id} />
+
       <div className="pt-16 flex max-w-[1400px] mx-auto">
-        <Sidebar activeSection={activeSection} />
-        
-        <main className="flex-1 p-4 sm:p-8 lg:p-10 space-y-10 pb-32">
-          
-          {/* Header & Progress */}
-          <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 animate-slide-up flex flex-col sm:flex-row items-center justify-between gap-6">
-            <div className="flex items-center gap-6">
-              <div className="relative">
-                <img 
-                  src={data.profile.profilePhotoUrl || `${import.meta.env.BASE_URL}images/avatar-placeholder.png`} 
-                  alt="Profile" 
-                  className="w-20 h-20 rounded-2xl object-cover border border-slate-200 shadow-sm"
-                />
-              </div>
+        {/* Sidebar */}
+        <aside className="hidden lg:flex flex-col w-64 shrink-0 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto border-r border-slate-200 bg-white py-6 px-3">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 px-3 mb-3">Profile Sections</p>
+          <nav className="space-y-0.5">
+            {NAV_SECTIONS.map(({ id: sid, label, icon: Icon }) => (
+              <a
+                key={sid}
+                href={`#${sid}`}
+                onClick={(e) => { e.preventDefault(); document.getElementById(sid)?.scrollIntoView({ behavior: "smooth", block: "start" }); setActiveSection(sid); }}
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${activeSection === sid ? "bg-primary/10 text-primary" : "text-slate-600 hover:text-primary hover:bg-slate-50"}`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                {label}
+              </a>
+            ))}
+          </nav>
+        </aside>
+
+        {/* Main Content */}
+        <main className="flex-1 p-4 sm:p-8 lg:p-10 space-y-8 pb-32 min-w-0">
+          {/* Profile Header */}
+          <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-col sm:flex-row items-center sm:items-start justify-between gap-6">
+            <div className="flex items-center gap-5">
+              <img
+                src={profile.profilePhotoUrl || `${import.meta.env.BASE_URL}images/avatar-placeholder.png`}
+                alt="Profile"
+                className="w-20 h-20 rounded-2xl object-cover border border-slate-200 shadow-sm shrink-0"
+              />
               <div>
-                <h1 className="text-2xl font-display font-bold text-slate-900">{data.profile.fullName}</h1>
-                <p className="text-slate-500">{data.profile.email}</p>
+                <h1 className="text-2xl font-bold text-slate-900">{profile.fullName}</h1>
+                <p className="text-slate-500 text-sm">{profile.email}</p>
+                <div className="flex items-center gap-3 mt-2">
+                  <span className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full ${profile.emailVerified ? "bg-emerald-50 text-emerald-600" : "bg-slate-100 text-slate-500"}`}>
+                    <CheckCircle2 className="w-3 h-3" /> Email {profile.emailVerified ? "Verified" : "Unverified"}
+                  </span>
+                  <span className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full ${profile.phoneVerified ? "bg-emerald-50 text-emerald-600" : "bg-slate-100 text-slate-500"}`}>
+                    <CheckCircle2 className="w-3 h-3" /> Phone {profile.phoneVerified ? "Verified" : "Unverified"}
+                  </span>
+                </div>
               </div>
             </div>
-            
-            <div className="w-full sm:w-64 space-y-2 bg-slate-50 p-4 rounded-xl border border-slate-100">
+            <div className="w-full sm:w-60 shrink-0 p-4 bg-slate-50 rounded-xl border border-slate-100 space-y-2">
               <div className="flex justify-between text-sm font-medium">
-                <span className="text-slate-700">Profile Strength</span>
-                <span className="text-primary">{completionPct}%</span>
+                <span className="text-slate-600">Profile Strength</span>
+                <span className="text-primary font-bold">{completionPct}%</span>
               </div>
-              <Progress value={completionPct} className="h-2 bg-slate-200" />
+              <Progress value={completionPct} className="h-2.5 bg-slate-200" />
+              <p className="text-xs text-slate-400">{completionPct < 50 ? "Keep going! Add more sections." : completionPct < 80 ? "Good progress! Almost there." : "Great profile!"}</p>
             </div>
           </div>
 
-          <div className="space-y-10">
-            {/* 1. Basic Info */}
+          {/* All Sections */}
+          <div className="space-y-8">
             <section id="basic-info">
-              <SectionWrapper id="basic-info-wrapper" title="Basic Profile Information" icon={User}>
-                <BasicInfoForm profile={data.profile} />
+              <SectionWrapper id="s1" title="Basic Profile Information" icon={User}>
+                <BasicInfoForm profile={profile} />
               </SectionWrapper>
             </section>
 
-            {/* 2. Overview */}
             <section id="overview">
-              <SectionWrapper id="overview-wrapper" title="Professional Overview" icon={FileText}>
-                <OverviewForm profile={data.profile} />
+              <SectionWrapper id="s2" title="Professional Overview" icon={FileText}>
+                <OverviewForm profile={profile} />
               </SectionWrapper>
             </section>
-            
-            {/* For brevity, displaying placeholder cards for the remaining sections, assuming generic repeating list forms */}
-            
+
             <section id="education">
-              <SectionWrapper id="edu-wrapper" title="Education Details" icon={GraduationCap}>
-                <div className="text-center py-10 bg-slate-50 rounded-xl border border-dashed border-slate-300">
-                   <p className="text-slate-500">Education entries will appear here.</p>
-                   <button className="mt-4 text-primary font-medium hover:underline">+ Add Education</button>
-                </div>
+              <SectionWrapper id="s3" title="Education Details" icon={GraduationCap}>
+                <EducationSection candidateId={id} />
               </SectionWrapper>
             </section>
 
             <section id="experience">
-              <SectionWrapper id="exp-wrapper" title="Work Experience" icon={Briefcase}>
-                <div className="text-center py-10 bg-slate-50 rounded-xl border border-dashed border-slate-300">
-                   <p className="text-slate-500">Work experience entries will appear here.</p>
-                   <button className="mt-4 text-primary font-medium hover:underline">+ Add Experience</button>
-                </div>
+              <SectionWrapper id="s4" title="Work Experience" icon={Briefcase}>
+                <ExperienceSection candidateId={id} />
+              </SectionWrapper>
+            </section>
+
+            <section id="skills">
+              <SectionWrapper id="s5" title="Skills & Expertise" icon={Wrench}>
+                <SkillsSection candidateId={id} />
+              </SectionWrapper>
+            </section>
+
+            <section id="certifications">
+              <SectionWrapper id="s6" title="Certifications & Courses" icon={Award}>
+                <CertificationsSection candidateId={id} />
+              </SectionWrapper>
+            </section>
+
+            <section id="projects">
+              <SectionWrapper id="s7" title="Portfolio / Projects" icon={FolderKanban}>
+                <ProjectsSection candidateId={id} />
+              </SectionWrapper>
+            </section>
+
+            <section id="strengths">
+              <SectionWrapper id="s8" title="Strengths & Areas of Improvement" icon={TrendingUp}>
+                <StrengthsSection candidateId={id} />
+              </SectionWrapper>
+            </section>
+
+            <section id="preferences">
+              <SectionWrapper id="s9" title="Job Preferences" icon={Settings}>
+                <PreferencesSection candidateId={id} />
+              </SectionWrapper>
+            </section>
+
+            <section id="privacy">
+              <SectionWrapper id="s10" title="Visibility, Privacy & Security" icon={Shield}>
+                <PrivacySection candidateId={id} />
               </SectionWrapper>
             </section>
 
             <section id="insights">
-              <SectionWrapper id="insights-wrapper" title="AI Profile Insights" icon={PieChart}>
-                <div className="grid md:grid-cols-2 gap-6">
-                  <div className="bg-indigo-50 p-6 rounded-2xl border border-indigo-100">
-                    <h3 className="font-bold text-indigo-900 mb-2">Resume Score</h3>
-                    <div className="text-5xl font-display font-extrabold text-indigo-600">{data.insights?.resumeScore || 85}<span className="text-xl text-indigo-400">/100</span></div>
-                  </div>
-                  <div className="bg-white p-6 rounded-2xl border border-slate-200">
-                    <h3 className="font-bold text-slate-800 mb-4">AI Suggestions</h3>
-                    <ul className="space-y-3">
-                      {(data.insights?.aiSuggestions || ["Add more quantifiable achievements.", "Include industry keywords."]).map((s, i) => (
-                        <li key={i} className="flex gap-2 text-sm text-slate-600">
-                          <CheckCircle2 className="w-4 h-4 text-teal-500 shrink-0 mt-0.5" /> {s}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
+              <SectionWrapper id="s11" title="Profile Strength & AI Insights" icon={PieChart}>
+                <InsightsSection candidateId={id} />
               </SectionWrapper>
             </section>
 
+            <section id="documents">
+              <SectionWrapper id="s12" title="Download CV / Documents" icon={FileDown}>
+                <DocumentsSection candidateId={id} />
+              </SectionWrapper>
+            </section>
           </div>
         </main>
       </div>
