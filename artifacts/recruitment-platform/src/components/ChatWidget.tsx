@@ -113,7 +113,7 @@ export function ChatWidget() {
       </button>
 
       {open && (
-        <div className="fixed bottom-[7.5rem] right-20 z-50 w-[380px] max-w-[calc(100vw-2rem)] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col" style={{ height: "520px" }}>
+        <div className="fixed bottom-[7.5rem] right-20 z-50 w-[380px] max-w-[calc(100vw-2rem)] max-h-[calc(100vh-10rem)] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col" style={{ height: "520px" }}>
           <div className="bg-gradient-to-r from-primary to-emerald-500 px-4 py-3 flex items-center gap-3">
             <div className="w-9 h-9 bg-white/20 rounded-full flex items-center justify-center">
               {tab === "ai" ? <Bot className="w-5 h-5 text-white" /> : <Headphones className="w-5 h-5 text-white" />}
