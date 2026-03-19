@@ -11,7 +11,6 @@ import {
 } from "@/components/dashboard/SectionForms";
 import { JobsForYouSection, MyApplicationsSection, SavedJobsSection } from "@/components/dashboard/JobsSection";
 import { AccountSettingsSection } from "@/components/dashboard/AccountSettingsSection";
-import { CoverLetterSection } from "@/components/dashboard/CoverLetterSection";
 import { useGetCandidate } from "@workspace/api-client-react";
 import {
   User, FileText, GraduationCap, Briefcase,
@@ -42,7 +41,6 @@ const PORTAL_SECTIONS = [
   { id: "jobs",           label: "Jobs for You",             icon: Sparkles },
   { id: "applications",   label: "My Applications",          icon: Send },
   { id: "saved-jobs",     label: "Saved Jobs",               icon: Bookmark },
-  { id: "cover-letter",   label: "Cover Letter Generator",   icon: FileText },
   { id: "account",        label: "Account Settings",         icon: KeyRound },
 ];
 
@@ -334,12 +332,6 @@ export default function CandidateDashboard() {
             <section id="saved-jobs">
               <SectionWrapper id="s-saved" title="Saved Jobs" icon={Bookmark}>
                 <SavedJobsSection candidateId={id} />
-              </SectionWrapper>
-            </section>
-
-            <section id="cover-letter">
-              <SectionWrapper id="s-cover" title="Cover Letter Generator" icon={FileText}>
-                <CoverLetterSection candidateId={id} profile={profile} />
               </SectionWrapper>
             </section>
 
