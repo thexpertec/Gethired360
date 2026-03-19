@@ -39,6 +39,7 @@ export const candidateEducationTable = pgTable("candidate_education", {
   completionYear: text("completion_year"),
   currentlyStudying: boolean("currently_studying").notNull().default(false),
   percentage: text("percentage"),
+  otherDegreeLevel: text("other_degree_level"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

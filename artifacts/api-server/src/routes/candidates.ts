@@ -603,6 +603,7 @@ function formatEducation(e: any) {
     completionYear: e.completionYear ?? e.completion_year ?? null,
     currentlyStudying: e.currentlyStudying ?? e.currently_studying ?? false,
     percentage: e.percentage ?? null,
+    otherDegreeLevel: e.otherDegreeLevel ?? e.other_degree_level ?? null,
     createdAt: (e.createdAt ?? e.created_at)?.toISOString?.() ?? e.createdAt ?? e.created_at,
   };
 }

@@ -65,8 +65,8 @@ function useInvalidate(candidateId: number) {
 }
 
 // ─── EDUCATION ────────────────────────────────────────────────────────────────
-const DEGREE_LEVELS = ["Matric", "Intermediate", "Bachelor", "Master", "PhD", "Diploma", "Other"];
-const blankEdu = { degreeLevel: "", degreeTitle: "", majorSubjects: "", institute: "", startYear: "", completionYear: "", currentlyStudying: false, percentage: "" };
+const DEGREE_LEVELS = ["Primary", "Middle", "Matric / SSC", "Intermediate / HSSC", "DAE / Diploma", "Certificate", "Associate Degree", "Bachelor's Degree", "Master's Degree", "MPhil", "PhD", "Post Doctorate", "Other"];
+const blankEdu = { degreeLevel: "", degreeTitle: "", majorSubjects: "", institute: "", startYear: "", completionYear: "", currentlyStudying: false, percentage: "", otherDegreeLevel: "" };
 
 export function EducationSection({ candidateId }: { candidateId: number }) {
   const { toast } = useToast();
@@ -80,13 +80,15 @@ export function EducationSection({ candidateId }: { candidateId: number }) {
   const s = (k: string, v: any) => setForm(p => ({ ...p, [k]: v }));
 
   const startNew = () => { setForm(blankEdu); setEditId("new"); };
-  const startEdit = (e: any) => { setForm({ degreeLevel: e.degreeLevel ?? "", degreeTitle: e.degreeTitle ?? "", majorSubjects: e.majorSubjects ?? "", institute: e.institute ?? "", startYear: e.startYear ?? "", completionYear: e.completionYear ?? "", currentlyStudying: e.currentlyStudying ?? false, percentage: e.percentage ?? "" }); setEditId(e.id); };
+  const startEdit = (e: any) => { setForm({ degreeLevel: e.degreeLevel ?? "", degreeTitle: e.degreeTitle ?? "", majorSubjects: e.majorSubjects ?? "", institute: e.institute ?? "", startYear: e.startYear ?? "", completionYear: e.completionYear ?? "", currentlyStudying: e.currentlyStudying ?? false, percentage: e.percentage ?? "", otherDegreeLevel: e.otherDegreeLevel ?? "" }); setEditId(e.id); };
   const cancel = () => { setEditId(null); setForm(blankEdu); };
 
   const save = () => {
     if (!form.degreeLevel || !form.degreeTitle || !form.majorSubjects || !form.institute)
       return toast({ title: "Please fill required fields", variant: "destructive" });
-    const payload = { ...form, completionYear: form.currentlyStudying ? null : (form.completionYear || null) };
+    if (form.degreeLevel === "Other" && !form.otherDegreeLevel?.trim())
+      return toast({ title: "Please specify your qualification", variant: "destructive" });
+    const payload = { ...form, completionYear: form.currentlyStudying ? null : (form.completionYear || null), otherDegreeLevel: form.degreeLevel === "Other" ? form.otherDegreeLevel : null };
     if (editId === "new") {
       add({ id: candidateId, data: payload as any }, {
         onSuccess: () => { cancel(); invalidate("education"); toast({ title: "Education added" }); },
@@ -120,7 +122,7 @@ export function EducationSection({ candidateId }: { candidateId: number }) {
             <Btn variant="danger" size="sm" onClick={() => remove({ id: candidateId, educationId: e.id }, { onSuccess: () => { invalidate("education"); toast({ title: "Removed" }); } })}><Trash2 className="w-3.5 h-3.5" /></Btn>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-y-3 gap-x-6 pr-20">
-            <div><div className="text-xs text-slate-400 mb-0.5">Degree</div><div className="text-sm font-semibold text-slate-900">{e.degreeLevel} — {e.degreeTitle}</div></div>
+            <div><div className="text-xs text-slate-400 mb-0.5">Degree</div><div className="text-sm font-semibold text-slate-900">{e.degreeLevel === "Other" && e.otherDegreeLevel ? e.otherDegreeLevel : e.degreeLevel} — {e.degreeTitle}</div></div>
             <div><div className="text-xs text-slate-400 mb-0.5">Institute</div><div className="text-sm font-medium text-slate-700">{e.institute}</div></div>
             <div><div className="text-xs text-slate-400 mb-0.5">Major Subjects</div><div className="text-sm text-slate-700">{e.majorSubjects}</div></div>
             <div><div className="text-xs text-slate-400 mb-0.5">Duration</div><div className="text-sm text-slate-700">{e.startYear && `${e.startYear} – `}{e.currentlyStudying ? "Present" : e.completionYear}</div></div>
@@ -144,7 +146,19 @@ export function EducationSection({ candidateId }: { candidateId: number }) {
 function EduForm({ form, s }: { form: any; s: (k: string, v: any) => void }) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <div><Label required>Degree Level</Label><Select value={form.degreeLevel} onChange={e => s("degreeLevel", e.target.value)}><option value="">Select</option>{DEGREE_LEVELS.map(l => <option key={l}>{l}</option>)}</Select></div>
+      <div>
+        <Label required>Degree Level</Label>
+        <Select value={form.degreeLevel} onChange={e => { s("degreeLevel", e.target.value); if (e.target.value !== "Other") s("otherDegreeLevel", ""); }}>
+          <option value="">Select</option>{DEGREE_LEVELS.map(l => <option key={l}>{l}</option>)}
+        </Select>
+        {form.degreeLevel === "Other" && (
+          <div className="mt-2">
+            <Label required>Specify Qualification</Label>
+            <Input value={form.otherDegreeLevel ?? ""} onChange={e => s("otherDegreeLevel", e.target.value)} placeholder="Enter your qualification" />
+            {form.degreeLevel === "Other" && !form.otherDegreeLevel?.trim() && <p className="text-xs text-red-500 mt-1">Please specify your qualification</p>}
+          </div>
+        )}
+      </div>
       <div><Label required>Degree Title</Label><Input value={form.degreeTitle} onChange={e => s("degreeTitle", e.target.value)} placeholder="BS Computer Science" /></div>
       <div><Label required>Major Subjects</Label><Input value={form.majorSubjects} onChange={e => s("majorSubjects", e.target.value)} placeholder="Software Engineering, Algorithms" /></div>
       <div><Label required>Institute / University</Label><Input value={form.institute} onChange={e => s("institute", e.target.value)} placeholder="FAST National University" /></div>
