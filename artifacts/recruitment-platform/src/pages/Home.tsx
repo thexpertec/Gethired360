@@ -337,20 +337,15 @@ function StickyCTABar() {
   if (!visible) return null;
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 bg-slate-900/95 backdrop-blur-md border-t border-slate-700 py-2.5 px-4 sm:px-8 transition-transform">
-      <div className="max-w-7xl mx-auto flex items-center justify-between flex-wrap gap-2">
-        <div className="flex items-center gap-3">
-          <span className="text-white/70 text-sm">Looking for a Job?</span>
-          <Link href={stored ? `/candidate/${stored.id}#jobs` : "/login"} className="px-4 py-1.5 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-primary/90 transition-colors">
-            Apply for Jobs
-          </Link>
-        </div>
-        <div className="flex items-center gap-3">
-          <span className="text-white/70 text-sm hidden sm:inline">Hiring Talent?</span>
-          <Link href="/register" className="px-4 py-1.5 bg-white text-slate-900 text-sm font-semibold rounded-lg hover:bg-slate-100 transition-colors">
-            Post a Job
-          </Link>
-        </div>
+    <div className="fixed bottom-0 left-0 right-0 z-50 bg-slate-900/95 backdrop-blur-md border-t border-slate-700 transition-transform">
+      <p className="text-center text-white/70 text-xs py-1.5">Looking for a Job? or Hiring Talent?</p>
+      <div className="flex">
+        <Link href={stored ? `/candidate/${stored.id}#jobs` : "/login"} className="flex-1 py-2.5 bg-primary text-white text-sm font-semibold text-center hover:bg-primary/90 transition-colors">
+          Apply for Jobs
+        </Link>
+        <Link href="/register" className="flex-1 py-2.5 bg-white text-slate-900 text-sm font-semibold text-center hover:bg-slate-100 transition-colors">
+          Hire a Talent
+        </Link>
       </div>
     </div>
   );
