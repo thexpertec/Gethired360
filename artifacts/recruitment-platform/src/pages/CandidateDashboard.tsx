@@ -19,6 +19,7 @@ import {
   Settings, Shield, PieChart, FileDown,
   AlertCircle, CheckCircle2, UserPlus,
   Sparkles, Send, Bookmark, KeyRound, MapPin, Camera,
+  Share2, Copy, Check, X,
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 
@@ -51,6 +52,8 @@ export default function CandidateDashboard() {
   const [, params] = useRoute("/candidate/:id");
   const id = params?.id ? parseInt(params.id, 10) : NaN;
   const [activeSection, setActiveSection] = useState("insights");
+  const [shareOpen, setShareOpen] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
   const qc = useQueryClient();
 
   const loggedInId = localStorage.getItem("candidateId");
@@ -300,15 +303,75 @@ export default function CandidateDashboard() {
                 </div>
               </div>
             </div>
-            <div className="w-full sm:w-60 shrink-0 p-4 bg-slate-50 rounded-xl border border-slate-100 space-y-2">
-              <div className="flex justify-between text-sm font-medium">
-                <span className="text-slate-600">Profile Strength</span>
-                <span className="text-primary font-bold">{completionPct}%</span>
+            <div className="flex flex-col gap-3 shrink-0">
+              <div className="relative">
+                <button
+                  onClick={() => setShareOpen(!shareOpen)}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold shadow-md hover:bg-primary/90 transition w-full justify-center"
+                >
+                  <Share2 className="w-4 h-4" /> Share Profile
+                </button>
+
+                {shareOpen && (
+                  <>
+                    <div className="fixed inset-0 z-40" onClick={() => setShareOpen(false)} />
+                    <div className="absolute right-0 top-12 z-50 w-64 bg-white rounded-xl shadow-xl border border-slate-200 p-3 space-y-1">
+                      <p className="text-xs font-bold text-slate-400 uppercase tracking-wider px-2 mb-2">Share on</p>
+                      {[
+                        { name: "WhatsApp", color: "bg-green-500", icon: "M.067 20.516c-.073.587-.117 1.177-.117 1.768 0 10.141 8.243 18.384 18.384 18.384 3.16 0 6.131-.8 8.731-2.207l9.093 2.417-2.474-8.87A18.27 18.27 0 0 0 36.317 22.3C36.317 12.16 28.074 3.917 17.933 3.917S-.451 12.16-.451 22.3c0 3.48.98 6.727 2.676 9.5", url: (u: string, t: string) => `https://api.whatsapp.com/send?text=${encodeURIComponent(t + " " + u)}` },
+                        { name: "LinkedIn", color: "bg-blue-600", icon: "", url: (u: string, t: string) => `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(u)}` },
+                        { name: "Facebook", color: "bg-blue-500", icon: "", url: (u: string, t: string) => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(u)}` },
+                        { name: "X (Twitter)", color: "bg-black", icon: "", url: (u: string, t: string) => `https://twitter.com/intent/tweet?text=${encodeURIComponent(t)}&url=${encodeURIComponent(u)}` },
+                        { name: "Email", color: "bg-slate-600", icon: "", url: (u: string, t: string) => `mailto:?subject=${encodeURIComponent(t)}&body=${encodeURIComponent("Check out my professional profile: " + u)}` },
+                      ].map((platform) => {
+                        const shareUrl = `${window.location.origin}/profile/${id}`;
+                        const shareText = `Check out ${profile.fullName}'s professional profile on GetHired360`;
+                        return (
+                          <a
+                            key={platform.name}
+                            href={platform.url(shareUrl, shareText)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => setShareOpen(false)}
+                            className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-50 transition text-sm font-medium text-slate-700"
+                          >
+                            <span className={`w-8 h-8 rounded-lg ${platform.color} flex items-center justify-center text-white text-xs font-bold`}>
+                              {platform.name[0]}
+                            </span>
+                            {platform.name}
+                          </a>
+                        );
+                      })}
+                      <div className="border-t border-slate-100 mt-1 pt-1">
+                        <button
+                          onClick={() => {
+                            navigator.clipboard.writeText(`${window.location.origin}/profile/${id}`);
+                            setLinkCopied(true);
+                            setTimeout(() => setLinkCopied(false), 2000);
+                            setShareOpen(false);
+                          }}
+                          className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-50 transition text-sm font-medium text-slate-700 w-full"
+                        >
+                          <span className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+                            {linkCopied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                          </span>
+                          {linkCopied ? "Link Copied!" : "Copy Profile Link"}
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
               </div>
-              <Progress value={completionPct} className="h-2.5 bg-slate-200" />
-              <p className="text-xs text-slate-400">
-                {completionPct < 50 ? "Keep going! Add more sections." : completionPct < 80 ? "Good progress! Almost there." : "Great profile!"}
-              </p>
+              <div className="p-4 bg-slate-50 rounded-xl border border-slate-100 space-y-2 w-full sm:w-60">
+                <div className="flex justify-between text-sm font-medium">
+                  <span className="text-slate-600">Profile Strength</span>
+                  <span className="text-primary font-bold">{completionPct}%</span>
+                </div>
+                <Progress value={completionPct} className="h-2.5 bg-slate-200" />
+                <p className="text-xs text-slate-400">
+                  {completionPct < 50 ? "Keep going! Add more sections." : completionPct < 80 ? "Good progress! Almost there." : "Great profile!"}
+                </p>
+              </div>
             </div>
           </div>
 
