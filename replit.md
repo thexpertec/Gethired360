@@ -22,7 +22,7 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 A full-featured recruitment platform with a 12-section candidate profile dashboard plus a complete candidate portal.
 
 ### Pages
-- `/` — Home landing page
+- `/` — Landing page (13 sections: top bar, sticky header, hero slider, brand logos, featured jobs from API, sticky CTA bar, why section, stats, how it works, CV builder, get hired steps, hire fast steps, footer)
 - `/login` — Email-based login (POST /api/candidates/login)
 - `/register` — Candidate registration
 - `/candidate/:id` — Full candidate dashboard (12 profile + 5 portal sections)

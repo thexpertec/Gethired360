@@ -1,0 +1,126 @@
+Build ONLY the Home Page (Landing Page) for a recruitment platform (Talent Pipeline / GetHired360) with a clean, minimal, modern, no-image UI.
+
+Goal:
+Create a fast, professional, text-first landing page focused on job discovery and hiring. Keep design simple, premium, and conversion-focused. Jobs listing is a key section.
+
+Scope Rules:
+- Only build Home Page (no other pages)
+- No candidate listings
+- Jobs should be displayed
+- Use placeholders for navigation
+- Keep code modular for future expansion
+
+-----------------------------------
+SECTIONS (IN ORDER)
+-----------------------------------
+
+1. Top Bar
+- Thin strip with short hiring message
+
+2. Header (Sticky)
+- Logo
+- Links: Home, Jobs, CV Builder, Employers (placeholders)
+- CTAs: Post a Job, Sign In
+
+3. Hero Slider (2–3 slides)
+- Strong headline + subheading
+- CTAs: Find Jobs, Post a Job
+- Mention: AI matching, verified candidates, fast hiring
+- No images, only clean UI elements
+
+4. Brand Logos Slider
+- Auto-sliding partner logos (minimal style)
+
+5. Featured Jobs (IMPORTANT)
+- Card-based job listing
+- Fields:
+  - Job Title
+  - Company
+  - Location
+  - Salary
+  - Experience
+  - Job Type
+  - Short description
+- Buttons: View Details, Apply Now
+- Include search input
+- Button: All Jobs (placeholder)
+
+6. Sticky Thin CTA Bar
+- Always visible on scroll
+- Left: “Looking for a Job?” → Apply for Jobs
+- Right: “Hiring Talent?” → Post a Job
+
+7. Why GetHired360
+- 3–5 value points:
+  - Verified Candidates
+  - Fast Hiring
+  - Smart Matching
+  - Easy Process
+
+8. Stats
+- 2800+ Completed Recruitment
+- 80000+ Verified Candidates
+
+9. How It Works
+- Two columns:
+  A. Candidates → Profile → Match → Apply
+  B. Employers → Post → Get Candidates → Hire
+
+10. CV Builder
+- Short section
+- CTA: Build Your CV
+
+11. How to Get Hired?
+- Steps:
+  - Complete Profile
+  - Build CV
+  - Apply Jobs
+- CTA: Apply for Job
+
+12. How to Hire Fast?
+- Steps:
+  - Post Job
+  - Get Candidates
+  - Shortlist & Hire
+- CTA: Post a Job
+
+13. Footer
+- Brand + short line
+- Quick links:
+  - Jobs, CV Builder, Apply, Post Job, Sign In, Support
+- CTA buttons
+- Social links (LinkedIn, Facebook, WhatsApp)
+
+-----------------------------------
+UI/UX RULES
+-----------------------------------
+- No heavy images
+- Clean typography + spacing
+- Card-based layout
+- Fully responsive
+- Highlight CTAs clearly
+- Smooth sliders (hero + logos)
+- Keep design minimal and premium
+
+-----------------------------------
+BACKEND PREP
+-----------------------------------
+Prepare structure for:
+- Users
+- Candidate Profiles
+- Jobs
+- Applications
+- Saved Jobs
+- Notifications
+
+- Jobs section should be ready to connect to API
+- Use dummy data for now
+
+-----------------------------------
+OUTPUT
+-----------------------------------
+- Fully working landing page
+- Clean, modern UI
+- Jobs section as main highlight
+- Sticky CTA + sliders working
+- Ready for future expansion

@@ -1,105 +1,698 @@
+import { useState, useEffect } from "react";
 import { Link } from "wouter";
-import { Navbar } from "@/components/layout/Navbar";
-import { ArrowRight, CheckCircle2, Sparkles, Target, Zap } from "lucide-react";
+import {
+  ArrowRight, Briefcase, MapPin, DollarSign, Clock, Search, ChevronRight,
+  CheckCircle2, Sparkles, Target, Zap, Users, Shield, FileText, Send,
+  Building2, Star, Award,
+  Linkedin, Facebook, MessageCircle,
+} from "lucide-react";
 
-export default function Home() {
+/* ═══════════════════════════════════════════════════════════════════════════
+   0. HELPERS
+   ═══════════════════════════════════════════════════════════════════════════ */
+function getStoredCandidate(): { id: number; name: string } | null {
+  try {
+    const id = localStorage.getItem("candidateId");
+    const name = localStorage.getItem("candidateName") || "";
+    if (id && !isNaN(Number(id))) return { id: Number(id), name };
+  } catch {}
+  return null;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   1. TOP BAR
+   ═══════════════════════════════════════════════════════════════════════════ */
+function TopBar() {
   return (
-    <div className="min-h-screen bg-background font-sans selection:bg-primary/20">
-      <Navbar />
+    <div className="bg-slate-900 text-white text-center py-2 text-xs font-medium tracking-wide">
+      <span className="opacity-80">Pakistan's fastest-growing recruitment platform</span>
+      <span className="mx-2 opacity-40">|</span>
+      <Link href="/register" className="text-primary hover:underline font-semibold">Join 80,000+ candidates today</Link>
+    </div>
+  );
+}
 
-      <main className="pt-16">
-        <section className="relative pt-20 pb-32 lg:pt-32 lg:pb-48 overflow-hidden">
-          <div className="absolute inset-0 z-0">
-            <img
-              src={`${import.meta.env.BASE_URL}images/hero-bg.png`}
-              alt="Professional Background"
-              className="w-full h-full object-cover opacity-20 object-center"
+/* ═══════════════════════════════════════════════════════════════════════════
+   2. HEADER (STICKY)
+   ═══════════════════════════════════════════════════════════════════════════ */
+function Header() {
+  const [scrolled, setScrolled] = useState(false);
+  const stored = getStoredCandidate();
+
+  useEffect(() => {
+    const h = () => setScrolled(window.scrollY > 20);
+    window.addEventListener("scroll", h, { passive: true });
+    return () => window.removeEventListener("scroll", h);
+  }, []);
+
+  return (
+    <header className={`sticky top-0 z-50 transition-all duration-300 ${scrolled ? "bg-white/95 backdrop-blur-md shadow-sm border-b border-slate-100" : "bg-white"}`}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-16">
+        <Link href="/" className="flex items-center gap-2 group">
+          <div className="w-8 h-8 rounded-xl bg-primary flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform">
+            <Briefcase className="w-5 h-5" />
+          </div>
+          <span className="font-display font-bold text-xl tracking-tight text-slate-900">
+            Elevate<span className="text-primary">Hire</span>
+          </span>
+        </Link>
+
+        <nav className="hidden md:flex items-center gap-1">
+          {[
+            { label: "Home", href: "/" },
+            { label: "Jobs", href: "#jobs" },
+            { label: "CV Builder", href: "#cv-builder" },
+            { label: "How It Works", href: "#how-it-works" },
+          ].map(link => (
+            <a key={link.label} href={link.href} className="px-4 py-2 text-sm font-medium text-slate-600 hover:text-primary rounded-lg hover:bg-primary/5 transition-colors">
+              {link.label}
+            </a>
+          ))}
+        </nav>
+
+        <div className="flex items-center gap-2">
+          {stored ? (
+            <Link href={`/candidate/${stored.id}`} className="px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/5 rounded-xl transition-colors">
+              My Dashboard
+            </Link>
+          ) : (
+            <Link href="/login" className="px-4 py-2 text-sm font-semibold text-slate-700 hover:text-primary transition-colors">
+              Sign In
+            </Link>
+          )}
+          <Link href="/register" className="hidden sm:flex items-center gap-1.5 px-5 py-2.5 bg-primary text-white font-semibold text-sm rounded-xl shadow-md shadow-primary/20 hover:bg-primary/90 hover:-translate-y-0.5 transition-all">
+            Post a Job <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   3. HERO SLIDER
+   ═══════════════════════════════════════════════════════════════════════════ */
+const HERO_SLIDES = [
+  {
+    badge: "AI-Powered Matching",
+    headline: ["Find Your Perfect", "Career Match"],
+    sub: "Smart algorithms connect you with jobs that fit your skills, experience, and aspirations. No more endless scrolling.",
+    gradient: "from-primary to-blue-600",
+  },
+  {
+    badge: "Verified Candidates",
+    headline: ["Hire Top Talent", "In Record Time"],
+    sub: "Access 80,000+ verified professionals across Pakistan. Post a job and get matched candidates within hours.",
+    gradient: "from-violet-600 to-primary",
+  },
+  {
+    badge: "Complete Platform",
+    headline: ["Build. Apply.", "Get Hired."],
+    sub: "Create your professional profile, generate a polished CV, and apply to top companies — all in one platform.",
+    gradient: "from-blue-600 to-teal-500",
+  },
+];
+
+function HeroSlider() {
+  const [active, setActive] = useState(0);
+
+  useEffect(() => {
+    const t = setInterval(() => setActive(p => (p + 1) % HERO_SLIDES.length), 5000);
+    return () => clearInterval(t);
+  }, []);
+
+  const slide = HERO_SLIDES[active];
+
+  return (
+    <section className="relative py-20 lg:py-28 overflow-hidden bg-gradient-to-br from-slate-50 via-white to-blue-50/50">
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute -top-40 -right-40 w-80 h-80 rounded-full bg-primary/5 blur-3xl" />
+        <div className="absolute -bottom-40 -left-40 w-80 h-80 rounded-full bg-blue-500/5 blur-3xl" />
+      </div>
+
+      <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <div key={active} className="animate-fade-in">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 text-primary font-semibold text-sm mb-8">
+            <Sparkles className="w-4 h-4" />
+            {slide.badge}
+          </div>
+
+          <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-display font-extrabold text-slate-900 tracking-tight mb-6 leading-[1.1]">
+            {slide.headline[0]} <br className="hidden sm:block" />
+            <span className={`text-transparent bg-clip-text bg-gradient-to-r ${slide.gradient}`}>
+              {slide.headline[1]}
+            </span>
+          </h1>
+
+          <p className="max-w-2xl mx-auto text-lg md:text-xl text-slate-500 mb-10 leading-relaxed">
+            {slide.sub}
+          </p>
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-8">
+          <Link href="#jobs" className="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-white font-semibold shadow-lg shadow-primary/25 hover:shadow-xl hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2">
+            Find Jobs <Search className="w-5 h-5" />
+          </Link>
+          <Link href="/register" className="w-full sm:w-auto px-8 py-4 rounded-xl bg-white text-slate-900 border-2 border-slate-200 font-semibold shadow-sm hover:border-primary/30 hover:bg-slate-50 transition-all flex items-center justify-center gap-2">
+            Post a Job <Send className="w-5 h-5" />
+          </Link>
+        </div>
+
+        {/* Dots */}
+        <div className="flex items-center justify-center gap-2 mt-6">
+          {HERO_SLIDES.map((_, i) => (
+            <button key={i} onClick={() => setActive(i)} aria-label={`Go to slide ${i + 1}`} className={`h-2 rounded-full transition-all duration-300 ${i === active ? "w-8 bg-primary" : "w-2 bg-slate-300 hover:bg-slate-400"}`} />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   4. BRAND LOGOS SLIDER
+   ═══════════════════════════════════════════════════════════════════════════ */
+const BRANDS = [
+  "Systems Limited", "10Pearls", "Arbisoft", "TRG Pakistan", "Netsol", "Confiz",
+  "Jazz", "Daraz", "Folio3", "Tkxel", "HBL", "Contour Software",
+];
+
+function LogoSlider() {
+  return (
+    <section className="py-10 bg-white border-y border-slate-100 overflow-hidden">
+      <p className="text-center text-xs font-bold uppercase tracking-widest text-slate-400 mb-6">Trusted by Pakistan's top employers</p>
+      <div className="relative">
+        <div className="flex gap-12 animate-scroll-x">
+          {[...BRANDS, ...BRANDS].map((name, i) => (
+            <div key={i} className="flex items-center gap-2 shrink-0 px-6 py-3 rounded-xl bg-slate-50 border border-slate-100">
+              <Building2 className="w-5 h-5 text-slate-400" />
+              <span className="text-sm font-semibold text-slate-500 whitespace-nowrap">{name}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   5. FEATURED JOBS
+   ═══════════════════════════════════════════════════════════════════════════ */
+function FeaturedJobs() {
+  const [jobs, setJobs] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const stored = getStoredCandidate();
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (stored?.id) params.set("candidateId", String(stored.id));
+    const controller = new AbortController();
+    fetch(`/api/jobs?${params}`, { signal: controller.signal })
+      .then(r => { if (!r.ok) throw new Error("Failed"); return r.json(); })
+      .then(d => { setJobs(d.jobs ?? []); setLoading(false); })
+      .catch(e => { if (e.name !== "AbortError") setLoading(false); });
+    return () => controller.abort();
+  }, []);
+
+  const filtered = search
+    ? jobs.filter(j => j.title.toLowerCase().includes(search.toLowerCase()) || j.company.toLowerCase().includes(search.toLowerCase()) || j.location.toLowerCase().includes(search.toLowerCase()))
+    : jobs;
+
+  const display = filtered.slice(0, 6);
+
+  return (
+    <section id="jobs" className="py-20 lg:py-28 bg-gradient-to-b from-white to-slate-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center mb-12">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-600 font-semibold text-xs mb-4 uppercase tracking-wide">
+            <Briefcase className="w-3.5 h-3.5" /> Featured Opportunities
+          </div>
+          <h2 className="text-3xl md:text-4xl font-display font-bold text-slate-900 mb-4">Latest Job Openings</h2>
+          <p className="text-slate-500 max-w-xl mx-auto">Discover roles that match your skills and experience. New positions added daily.</p>
+        </div>
+
+        {/* Search */}
+        <div className="max-w-xl mx-auto mb-10">
+          <div className="relative">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+            <input
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder="Search jobs by title, company, or location..."
+              aria-label="Search jobs by title, company, or location"
+              className="w-full pl-12 pr-4 py-3.5 border border-slate-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-white shadow-sm"
             />
-            <div className="absolute inset-0 bg-gradient-to-b from-background/80 via-background to-background" />
           </div>
+        </div>
 
-          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary font-medium text-sm mb-8 animate-fade-in">
-              <Sparkles className="w-4 h-4" />
-              <span>Next Generation Recruitment</span>
-            </div>
-
-            <h1 className="text-5xl md:text-7xl font-display font-extrabold text-slate-900 tracking-tight mb-8 animate-slide-up">
-              Where Talent Meets <br className="hidden md:block" />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-accent">Opportunity</span>
-            </h1>
-
-            <p className="max-w-2xl mx-auto text-lg md:text-xl text-slate-600 mb-10 animate-slide-up" style={{ animationDelay: "100ms" }}>
-              The most intelligent candidate profile system. Build a standout profile with AI insights, or discover top talent with precision matching.
-            </p>
-
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 animate-slide-up" style={{ animationDelay: "200ms" }}>
-              <Link
-                href="/register"
-                className="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-white font-semibold shadow-lg shadow-primary/25 hover:shadow-xl hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
-              >
-                Create Your Profile <ArrowRight className="w-5 h-5" />
-              </Link>
-              <Link
-                href="/candidates"
-                className="w-full sm:w-auto px-8 py-4 rounded-xl bg-white text-slate-900 border-2 border-slate-200 font-semibold shadow-sm hover:border-slate-300 hover:bg-slate-50 transition-all flex items-center justify-center gap-2"
-              >
-                Recruiter Access
-              </Link>
-            </div>
-
-            <p className="mt-6 text-sm text-slate-400 animate-slide-up" style={{ animationDelay: "300ms" }}>
-              Already have a profile?{" "}
-              <Link href="/candidates" className="text-primary hover:underline font-medium">
-                Browse all candidates
-              </Link>
-            </p>
+        {loading ? (
+          <div className="flex justify-center py-16">
+            <div className="w-10 h-10 rounded-full border-4 border-primary border-t-transparent animate-spin" />
           </div>
-        </section>
+        ) : display.length === 0 ? (
+          <div className="text-center py-16 text-slate-400">No jobs found matching your search.</div>
+        ) : (
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {display.map(job => (
+              <div key={job.id} className="bg-white rounded-2xl border border-slate-200 p-6 hover:shadow-lg hover:-translate-y-1 transition-all group">
+                <div className="flex items-start justify-between gap-2 mb-3">
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-bold text-slate-800 mb-1 group-hover:text-primary transition-colors">{job.title}</h3>
+                    <div className="flex items-center gap-1.5 text-sm text-slate-500">
+                      <Building2 className="w-3.5 h-3.5 shrink-0" />
+                      <span className="font-medium">{job.company}</span>
+                    </div>
+                  </div>
+                  {job.matchScore && (
+                    <div className={`shrink-0 text-xs font-bold px-2.5 py-1 rounded-full text-white ${job.matchScore >= 80 ? "bg-emerald-500" : job.matchScore >= 60 ? "bg-blue-500" : "bg-amber-500"}`}>
+                      {job.matchScore}%
+                    </div>
+                  )}
+                </div>
 
-        <section className="py-24 bg-white">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center mb-16">
-              <h2 className="text-3xl font-display font-bold text-slate-900 mb-4">Everything You Need to Stand Out</h2>
-              <p className="text-slate-500 max-w-xl mx-auto">A comprehensive platform built for Pakistan's job market — from fresh graduates to seasoned professionals.</p>
-            </div>
-            <div className="grid md:grid-cols-3 gap-12">
-              <div className="flex flex-col items-center text-center">
-                <div className="w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mb-6 shadow-sm">
-                  <Target className="w-8 h-8" />
+                <div className="flex flex-wrap gap-1.5 mb-3">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs bg-slate-50 text-slate-600 border border-slate-100">
+                    <MapPin className="w-3 h-3" />{job.location}
+                  </span>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs bg-slate-50 text-slate-600 border border-slate-100">
+                    <DollarSign className="w-3 h-3" />{job.salaryRange}
+                  </span>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs bg-slate-50 text-slate-600 border border-slate-100">
+                    <Clock className="w-3 h-3" />{job.workMode}
+                  </span>
                 </div>
-                <h3 className="text-xl font-display font-bold text-slate-900 mb-3">12-Point Profile System</h3>
-                <p className="text-slate-600">Comprehensive data collection from basic info to job preferences, education, experience, and more.</p>
-              </div>
-              <div className="flex flex-col items-center text-center">
-                <div className="w-16 h-16 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center mb-6 shadow-sm">
-                  <Zap className="w-8 h-8" />
+
+                {job.experienceLevel && (
+                  <div className="text-xs text-slate-400 mb-2">
+                    {job.experienceLevel} · {job.jobType}
+                    {job.requiredExperienceYears > 0 && ` · ${job.requiredExperienceYears}+ yrs`}
+                  </div>
+                )}
+
+                <p className="text-sm text-slate-500 line-clamp-2 mb-4">{job.description}</p>
+
+                {(job.requiredSkills as string[])?.length > 0 && (
+                  <div className="flex flex-wrap gap-1 mb-4">
+                    {(job.requiredSkills as string[]).slice(0, 3).map((s: string) => (
+                      <span key={s} className="px-2 py-0.5 bg-primary/5 text-primary rounded-md text-xs font-medium">{s}</span>
+                    ))}
+                    {(job.requiredSkills as string[]).length > 3 && (
+                      <span className="px-2 py-0.5 bg-slate-50 text-slate-400 rounded-md text-xs">+{(job.requiredSkills as string[]).length - 3}</span>
+                    )}
+                  </div>
+                )}
+
+                <div className="flex gap-2 pt-3 border-t border-slate-100">
+                  <Link href={stored ? `/candidate/${stored.id}#jobs` : "/login"} className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2.5 bg-primary text-white text-sm font-semibold rounded-xl hover:bg-primary/90 transition-colors">
+                    Apply Now <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                  <Link href={stored ? `/candidate/${stored.id}#jobs` : "/login"} className="px-4 py-2.5 border border-slate-200 text-slate-600 text-sm font-medium rounded-xl hover:bg-slate-50 transition-colors">
+                    Details
+                  </Link>
                 </div>
-                <h3 className="text-xl font-display font-bold text-slate-900 mb-3">AI Insights & Scoring</h3>
-                <p className="text-slate-600">Automated resume scoring, profile completion tracking, and personalized improvement suggestions.</p>
               </div>
-              <div className="flex flex-col items-center text-center">
-                <div className="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-6 shadow-sm">
-                  <CheckCircle2 className="w-8 h-8" />
-                </div>
-                <h3 className="text-xl font-display font-bold text-slate-900 mb-3">Recruiter Dashboard</h3>
-                <p className="text-slate-600">Powerful search and filtering tools for recruiters to find exactly who they're looking for.</p>
-              </div>
-            </div>
+            ))}
           </div>
-        </section>
+        )}
 
-        {/* CTA Banner */}
-        <section className="py-20 bg-gradient-to-r from-primary to-accent">
-          <div className="max-w-3xl mx-auto text-center px-4">
-            <h2 className="text-3xl font-display font-bold text-white mb-4">Ready to Get Hired?</h2>
-            <p className="text-white/80 mb-8">Create your free candidate profile in under 2 minutes. No credit card required.</p>
-            <Link href="/register" className="inline-flex items-center gap-2 px-8 py-4 rounded-xl bg-white text-primary font-semibold shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all">
-              Get Started — It's Free <ArrowRight className="w-5 h-5" />
+        <div className="text-center mt-10">
+          <Link href={stored ? `/candidate/${stored.id}#jobs` : "/login"} className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl border-2 border-primary text-primary font-semibold hover:bg-primary hover:text-white transition-all">
+            View All Jobs <ChevronRight className="w-5 h-5" />
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   6. STICKY CTA BAR
+   ═══════════════════════════════════════════════════════════════════════════ */
+function StickyCTABar() {
+  const [visible, setVisible] = useState(false);
+  const stored = getStoredCandidate();
+
+  useEffect(() => {
+    const h = () => setVisible(window.scrollY > 600);
+    window.addEventListener("scroll", h, { passive: true });
+    return () => window.removeEventListener("scroll", h);
+  }, []);
+
+  if (!visible) return null;
+
+  return (
+    <div className="fixed bottom-0 left-0 right-0 z-50 bg-slate-900/95 backdrop-blur-md border-t border-slate-700 py-2.5 px-4 sm:px-8 transition-transform">
+      <div className="max-w-7xl mx-auto flex items-center justify-between flex-wrap gap-2">
+        <div className="flex items-center gap-3">
+          <span className="text-white/70 text-sm">Looking for a Job?</span>
+          <Link href={stored ? `/candidate/${stored.id}#jobs` : "/login"} className="px-4 py-1.5 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-primary/90 transition-colors">
+            Apply for Jobs
+          </Link>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="text-white/70 text-sm hidden sm:inline">Hiring Talent?</span>
+          <Link href="/register" className="px-4 py-1.5 bg-white text-slate-900 text-sm font-semibold rounded-lg hover:bg-slate-100 transition-colors">
+            Post a Job
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   7. WHY ELEVATEHIRE
+   ═══════════════════════════════════════════════════════════════════════════ */
+function WhySection() {
+  const points = [
+    { icon: Shield, title: "Verified Candidates", desc: "Every profile is verified with CNIC and professional credentials for quality assurance.", color: "bg-emerald-50 text-emerald-600" },
+    { icon: Zap, title: "Fast Hiring", desc: "Reduce time-to-hire by 60% with AI-powered matching that surfaces the best candidates instantly.", color: "bg-amber-50 text-amber-600" },
+    { icon: Sparkles, title: "Smart Matching", desc: "Our algorithm analyzes skills, experience, education, and preferences for precision matches.", color: "bg-violet-50 text-violet-600" },
+    { icon: Target, title: "Easy Process", desc: "From profile creation to application — everything streamlined into a seamless experience.", color: "bg-blue-50 text-blue-600" },
+  ];
+
+  return (
+    <section className="py-20 lg:py-28 bg-white">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center mb-14">
+          <h2 className="text-3xl md:text-4xl font-display font-bold text-slate-900 mb-4">Why ElevateHire?</h2>
+          <p className="text-slate-500 max-w-xl mx-auto">Built for Pakistan's talent ecosystem — connecting the right people to the right opportunities.</p>
+        </div>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {points.map(p => (
+            <div key={p.title} className="bg-white rounded-2xl border border-slate-200 p-6 hover:shadow-md transition-shadow text-center group">
+              <div className={`w-14 h-14 rounded-2xl ${p.color} flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform`}>
+                <p.icon className="w-7 h-7" />
+              </div>
+              <h3 className="font-bold text-slate-800 mb-2">{p.title}</h3>
+              <p className="text-sm text-slate-500 leading-relaxed">{p.desc}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   8. STATS
+   ═══════════════════════════════════════════════════════════════════════════ */
+function StatsSection() {
+  const stats = [
+    { number: "2,800+", label: "Successful Placements", icon: CheckCircle2 },
+    { number: "80,000+", label: "Verified Candidates", icon: Users },
+    { number: "1,200+", label: "Partner Companies", icon: Building2 },
+    { number: "95%", label: "Satisfaction Rate", icon: Star },
+  ];
+
+  return (
+    <section className="py-16 bg-gradient-to-r from-primary to-blue-600">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
+          {stats.map(s => (
+            <div key={s.label} className="text-center">
+              <s.icon className="w-8 h-8 text-white/60 mx-auto mb-3" />
+              <div className="text-3xl md:text-4xl font-display font-extrabold text-white mb-1">{s.number}</div>
+              <div className="text-sm text-white/70 font-medium">{s.label}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   9. HOW IT WORKS (TWO COLUMNS)
+   ═══════════════════════════════════════════════════════════════════════════ */
+function HowItWorks() {
+  return (
+    <section id="how-it-works" className="py-20 lg:py-28 bg-slate-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center mb-14">
+          <h2 className="text-3xl md:text-4xl font-display font-bold text-slate-900 mb-4">How It Works</h2>
+          <p className="text-slate-500 max-w-xl mx-auto">Whether you're looking for a job or hiring talent, we've made it simple.</p>
+        </div>
+
+        <div className="grid md:grid-cols-2 gap-8 lg:gap-12">
+          {/* Candidates */}
+          <div className="bg-white rounded-3xl border border-slate-200 p-8 shadow-sm">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary font-semibold text-sm mb-6">
+              <Users className="w-4 h-4" /> For Candidates
+            </div>
+            <div className="space-y-6">
+              {[
+                { step: "01", title: "Create Your Profile", desc: "Build a comprehensive 12-section profile showcasing your skills and experience." },
+                { step: "02", title: "Get Matched", desc: "Our AI analyzes your profile and matches you with the best job opportunities." },
+                { step: "03", title: "Apply & Get Hired", desc: "Apply with one click, track your applications, and land your dream job." },
+              ].map((s, i) => (
+                <div key={i} className="flex gap-4">
+                  <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary font-bold text-sm flex items-center justify-center shrink-0">{s.step}</div>
+                  <div>
+                    <h4 className="font-bold text-slate-800 mb-1">{s.title}</h4>
+                    <p className="text-sm text-slate-500">{s.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <Link href="/register" className="mt-8 inline-flex items-center gap-2 px-6 py-3 bg-primary text-white font-semibold rounded-xl hover:bg-primary/90 transition-colors">
+              Start Your Profile <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
-        </section>
-      </main>
+
+          {/* Employers */}
+          <div className="bg-white rounded-3xl border border-slate-200 p-8 shadow-sm">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-50 text-violet-600 font-semibold text-sm mb-6">
+              <Building2 className="w-4 h-4" /> For Employers
+            </div>
+            <div className="space-y-6">
+              {[
+                { step: "01", title: "Post Your Job", desc: "Create a detailed job listing with requirements, salary, and work mode preferences." },
+                { step: "02", title: "Get Matched Candidates", desc: "Receive AI-ranked candidates that best fit your requirements within hours." },
+                { step: "03", title: "Shortlist & Hire", desc: "Review profiles, schedule interviews, and hire the perfect candidate." },
+              ].map((s, i) => (
+                <div key={i} className="flex gap-4">
+                  <div className="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 font-bold text-sm flex items-center justify-center shrink-0">{s.step}</div>
+                  <div>
+                    <h4 className="font-bold text-slate-800 mb-1">{s.title}</h4>
+                    <p className="text-sm text-slate-500">{s.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <Link href="/candidates" className="mt-8 inline-flex items-center gap-2 px-6 py-3 bg-violet-600 text-white font-semibold rounded-xl hover:bg-violet-700 transition-colors">
+              Start Hiring <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   10. CV BUILDER
+   ═══════════════════════════════════════════════════════════════════════════ */
+function CVBuilderSection() {
+  const stored = getStoredCandidate();
+
+  return (
+    <section id="cv-builder" className="py-20 bg-white">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-3xl p-10 md:p-14 text-center relative overflow-hidden">
+          <div className="absolute inset-0 overflow-hidden pointer-events-none">
+            <div className="absolute top-0 right-0 w-64 h-64 rounded-full bg-primary/10 blur-3xl" />
+            <div className="absolute bottom-0 left-0 w-64 h-64 rounded-full bg-blue-500/10 blur-3xl" />
+          </div>
+          <div className="relative z-10">
+            <div className="w-16 h-16 rounded-2xl bg-white/10 flex items-center justify-center mx-auto mb-6">
+              <FileText className="w-8 h-8 text-white" />
+            </div>
+            <h2 className="text-3xl md:text-4xl font-display font-bold text-white mb-4">Professional CV Builder</h2>
+            <p className="text-white/60 max-w-xl mx-auto mb-8 text-lg">Generate a polished, ATS-friendly CV from your profile in seconds. No design skills needed.</p>
+            <Link
+              href={stored ? `/candidate/${stored.id}#documents` : "/register"}
+              className="inline-flex items-center gap-2 px-8 py-4 bg-white text-slate-900 font-semibold rounded-xl shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all"
+            >
+              Build Your CV <ArrowRight className="w-5 h-5" />
+            </Link>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   11. HOW TO GET HIRED
+   ═══════════════════════════════════════════════════════════════════════════ */
+function GetHiredSection() {
+  const stored = getStoredCandidate();
+  const steps = [
+    { icon: Users, title: "Complete Your Profile", desc: "Fill in all 12 sections for maximum visibility to employers." },
+    { icon: FileText, title: "Build Your CV", desc: "Generate a professional PDF resume with one click." },
+    { icon: Send, title: "Apply to Jobs", desc: "Browse matched jobs and apply with personalized cover letters." },
+  ];
+
+  return (
+    <section className="py-20 lg:py-24 bg-gradient-to-b from-slate-50 to-white">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center mb-14">
+          <h2 className="text-3xl md:text-4xl font-display font-bold text-slate-900 mb-4">How to Get Hired?</h2>
+          <p className="text-slate-500">Three simple steps to your next career move.</p>
+        </div>
+        <div className="grid md:grid-cols-3 gap-6 mb-10">
+          {steps.map((s, i) => (
+            <div key={i} className="relative text-center bg-white rounded-2xl border border-slate-200 p-8 hover:shadow-md transition-shadow">
+              <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-7 h-7 rounded-full bg-primary text-white text-xs font-bold flex items-center justify-center">{i + 1}</div>
+              <div className="w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto mb-4">
+                <s.icon className="w-7 h-7" />
+              </div>
+              <h3 className="font-bold text-slate-800 mb-2">{s.title}</h3>
+              <p className="text-sm text-slate-500">{s.desc}</p>
+            </div>
+          ))}
+        </div>
+        <div className="text-center">
+          <Link href={stored ? `/candidate/${stored.id}#jobs` : "/register"} className="inline-flex items-center gap-2 px-8 py-3.5 bg-primary text-white font-semibold rounded-xl shadow-md hover:bg-primary/90 transition-all">
+            Apply for a Job <ArrowRight className="w-5 h-5" />
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   12. HOW TO HIRE FAST
+   ═══════════════════════════════════════════════════════════════════════════ */
+function HireFastSection() {
+  const steps = [
+    { icon: Send, title: "Post Your Job", desc: "Describe the role, requirements, and salary to attract the right candidates." },
+    { icon: Users, title: "Get Matched Candidates", desc: "Our AI instantly ranks and surfaces the best-fit candidates for your role." },
+    { icon: Award, title: "Shortlist & Hire", desc: "Review detailed profiles, schedule interviews, and make data-driven hiring decisions." },
+  ];
+
+  return (
+    <section className="py-20 lg:py-24 bg-white">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center mb-14">
+          <h2 className="text-3xl md:text-4xl font-display font-bold text-slate-900 mb-4">How to Hire Fast?</h2>
+          <p className="text-slate-500">Find qualified talent in days, not months.</p>
+        </div>
+        <div className="grid md:grid-cols-3 gap-6 mb-10">
+          {steps.map((s, i) => (
+            <div key={i} className="relative text-center bg-gradient-to-br from-violet-50 to-white rounded-2xl border border-violet-100 p-8 hover:shadow-md transition-shadow">
+              <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-7 h-7 rounded-full bg-violet-600 text-white text-xs font-bold flex items-center justify-center">{i + 1}</div>
+              <div className="w-14 h-14 rounded-2xl bg-violet-100 text-violet-600 flex items-center justify-center mx-auto mb-4">
+                <s.icon className="w-7 h-7" />
+              </div>
+              <h3 className="font-bold text-slate-800 mb-2">{s.title}</h3>
+              <p className="text-sm text-slate-500">{s.desc}</p>
+            </div>
+          ))}
+        </div>
+        <div className="text-center">
+          <Link href="/register" className="inline-flex items-center gap-2 px-8 py-3.5 bg-violet-600 text-white font-semibold rounded-xl shadow-md hover:bg-violet-700 transition-all">
+            Post a Job <ArrowRight className="w-5 h-5" />
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   13. FOOTER
+   ═══════════════════════════════════════════════════════════════════════════ */
+function Footer() {
+  const stored = getStoredCandidate();
+
+  return (
+    <footer className="bg-slate-900 text-white pt-16 pb-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid md:grid-cols-4 gap-10 mb-12">
+          {/* Brand */}
+          <div className="md:col-span-1">
+            <div className="flex items-center gap-2 mb-4">
+              <div className="w-8 h-8 rounded-xl bg-primary flex items-center justify-center text-white shadow-md">
+                <Briefcase className="w-5 h-5" />
+              </div>
+              <span className="font-display font-bold text-xl">Elevate<span className="text-primary">Hire</span></span>
+            </div>
+            <p className="text-sm text-slate-400 leading-relaxed mb-6">Pakistan's intelligent recruitment platform connecting top talent with leading employers.</p>
+            <div className="flex gap-3">
+              <a href="#" aria-label="LinkedIn" className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center hover:bg-primary transition-colors"><Linkedin className="w-4 h-4" /></a>
+              <a href="#" aria-label="Facebook" className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center hover:bg-primary transition-colors"><Facebook className="w-4 h-4" /></a>
+              <a href="#" aria-label="WhatsApp" className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center hover:bg-primary transition-colors"><MessageCircle className="w-4 h-4" /></a>
+            </div>
+          </div>
+
+          {/* Quick Links */}
+          <div>
+            <h4 className="font-semibold text-white mb-4">For Candidates</h4>
+            <ul className="space-y-2.5 text-sm text-slate-400">
+              <li><a href="#jobs" className="hover:text-primary transition-colors">Browse Jobs</a></li>
+              <li><a href="#cv-builder" className="hover:text-primary transition-colors">CV Builder</a></li>
+              <li><Link href={stored ? `/candidate/${stored.id}` : "/register"} className="hover:text-primary transition-colors">My Dashboard</Link></li>
+              <li><Link href="/register" className="hover:text-primary transition-colors">Create Profile</Link></li>
+            </ul>
+          </div>
+
+          <div>
+            <h4 className="font-semibold text-white mb-4">For Employers</h4>
+            <ul className="space-y-2.5 text-sm text-slate-400">
+              <li><Link href="/register" className="hover:text-primary transition-colors">Post a Job</Link></li>
+              <li><Link href="/candidates" className="hover:text-primary transition-colors">Search Candidates</Link></li>
+              <li><a href="#how-it-works" className="hover:text-primary transition-colors">How It Works</a></li>
+              <li><a href="#" className="hover:text-primary transition-colors">Pricing</a></li>
+            </ul>
+          </div>
+
+          <div>
+            <h4 className="font-semibold text-white mb-4">Support</h4>
+            <ul className="space-y-2.5 text-sm text-slate-400">
+              <li><a href="#" className="hover:text-primary transition-colors">Help Center</a></li>
+              <li><a href="#" className="hover:text-primary transition-colors">Contact Us</a></li>
+              <li><a href="#" className="hover:text-primary transition-colors">Privacy Policy</a></li>
+              <li><a href="#" className="hover:text-primary transition-colors">Terms of Service</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="border-t border-slate-800 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <p className="text-xs text-slate-500">&copy; {new Date().getFullYear()} ElevateHire. All rights reserved.</p>
+          <div className="flex items-center gap-4 text-xs text-slate-500">
+            <Link href="/login" className="hover:text-primary transition-colors">Sign In</Link>
+            <Link href="/register" className="hover:text-primary transition-colors">Register</Link>
+            <a href="#" className="hover:text-primary transition-colors">Sitemap</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   MAIN PAGE
+   ═══════════════════════════════════════════════════════════════════════════ */
+export default function Home() {
+  return (
+    <div className="min-h-screen bg-white font-sans selection:bg-primary/20">
+      <TopBar />
+      <Header />
+      <HeroSlider />
+      <LogoSlider />
+      <FeaturedJobs />
+      <WhySection />
+      <StatsSection />
+      <HowItWorks />
+      <CVBuilderSection />
+      <GetHiredSection />
+      <HireFastSection />
+      <Footer />
+      <StickyCTABar />
     </div>
   );
 }
