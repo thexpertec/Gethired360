@@ -17,9 +17,9 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Build**: esbuild (CJS bundle)
 - **Frontend**: React + Vite, TailwindCSS, shadcn/ui, React Query, react-hook-form, Framer Motion
 
-## Application: ElevateHire — Full Candidate Portal
+## Application: GetHired360 — Full Candidate Portal
 
-A full-featured recruitment platform with a 12-section candidate profile dashboard plus a complete candidate portal.
+A full-featured recruitment platform with a 12-section candidate profile dashboard plus a complete candidate portal. Green/black color scheme matching the GetHired360 brand.
 
 ### Pages
 - `/` — Landing page (13 sections: top bar, sticky header, hero slider, brand logos, featured jobs from API, sticky CTA bar, why section, stats, how it works, CV builder, get hired steps, hire fast steps, footer)

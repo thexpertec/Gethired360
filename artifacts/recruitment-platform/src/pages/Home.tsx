@@ -49,12 +49,7 @@ function Header() {
     <header className={`sticky top-0 z-50 transition-all duration-300 ${scrolled ? "bg-white/95 backdrop-blur-md shadow-sm border-b border-slate-100" : "bg-white"}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-16">
         <Link href="/" className="flex items-center gap-2 group">
-          <div className="w-8 h-8 rounded-xl bg-primary flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform">
-            <Briefcase className="w-5 h-5" />
-          </div>
-          <span className="font-display font-bold text-xl tracking-tight text-slate-900">
-            Elevate<span className="text-primary">Hire</span>
-          </span>
+          <img src={`${import.meta.env.BASE_URL}images/logo.png`} alt="GetHired360" className="h-9 group-hover:scale-105 transition-transform" />
         </Link>
 
         <nav className="hidden md:flex items-center gap-1">
@@ -97,19 +92,19 @@ const HERO_SLIDES = [
     badge: "AI-Powered Matching",
     headline: ["Find Your Perfect", "Career Match"],
     sub: "Smart algorithms connect you with jobs that fit your skills, experience, and aspirations. No more endless scrolling.",
-    gradient: "from-primary to-blue-600",
+    gradient: "from-primary to-emerald-600",
   },
   {
     badge: "Verified Candidates",
     headline: ["Hire Top Talent", "In Record Time"],
     sub: "Access 80,000+ verified professionals across Pakistan. Post a job and get matched candidates within hours.",
-    gradient: "from-violet-600 to-primary",
+    gradient: "from-emerald-700 to-primary",
   },
   {
     badge: "Complete Platform",
     headline: ["Build. Apply.", "Get Hired."],
     sub: "Create your professional profile, generate a polished CV, and apply to top companies — all in one platform.",
-    gradient: "from-blue-600 to-teal-500",
+    gradient: "from-green-600 to-emerald-500",
   },
 ];
 
@@ -124,10 +119,10 @@ function HeroSlider() {
   const slide = HERO_SLIDES[active];
 
   return (
-    <section className="relative py-20 lg:py-28 overflow-hidden bg-gradient-to-br from-slate-50 via-white to-blue-50/50">
+    <section className="relative py-20 lg:py-28 overflow-hidden bg-gradient-to-br from-slate-50 via-white to-green-50/50">
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute -top-40 -right-40 w-80 h-80 rounded-full bg-primary/5 blur-3xl" />
-        <div className="absolute -bottom-40 -left-40 w-80 h-80 rounded-full bg-blue-500/5 blur-3xl" />
+        <div className="absolute -bottom-40 -left-40 w-80 h-80 rounded-full bg-green-500/5 blur-3xl" />
       </div>
 
       <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
@@ -225,7 +220,7 @@ function FeaturedJobs() {
     <section id="jobs" className="py-20 lg:py-28 bg-gradient-to-b from-white to-slate-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-12">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-600 font-semibold text-xs mb-4 uppercase tracking-wide">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-green-50 text-green-700 font-semibold text-xs mb-4 uppercase tracking-wide">
             <Briefcase className="w-3.5 h-3.5" /> Featured Opportunities
           </div>
           <h2 className="text-3xl md:text-4xl font-display font-bold text-slate-900 mb-4">Latest Job Openings</h2>
@@ -376,7 +371,7 @@ function WhySection() {
     <section className="py-20 lg:py-28 bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-14">
-          <h2 className="text-3xl md:text-4xl font-display font-bold text-slate-900 mb-4">Why ElevateHire?</h2>
+          <h2 className="text-3xl md:text-4xl font-display font-bold text-slate-900 mb-4">Why GetHired360?</h2>
           <p className="text-slate-500 max-w-xl mx-auto">Built for Pakistan's talent ecosystem — connecting the right people to the right opportunities.</p>
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -407,7 +402,7 @@ function StatsSection() {
   ];
 
   return (
-    <section className="py-16 bg-gradient-to-r from-primary to-blue-600">
+    <section className="py-16 bg-gradient-to-r from-primary to-emerald-700">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
           {stats.map(s => (
@@ -503,7 +498,7 @@ function CVBuilderSection() {
         <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-3xl p-10 md:p-14 text-center relative overflow-hidden">
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
             <div className="absolute top-0 right-0 w-64 h-64 rounded-full bg-primary/10 blur-3xl" />
-            <div className="absolute bottom-0 left-0 w-64 h-64 rounded-full bg-blue-500/10 blur-3xl" />
+            <div className="absolute bottom-0 left-0 w-64 h-64 rounded-full bg-green-500/10 blur-3xl" />
           </div>
           <div className="relative z-10">
             <div className="w-16 h-16 rounded-2xl bg-white/10 flex items-center justify-center mx-auto mb-6">
@@ -616,10 +611,7 @@ function Footer() {
           {/* Brand */}
           <div className="md:col-span-1">
             <div className="flex items-center gap-2 mb-4">
-              <div className="w-8 h-8 rounded-xl bg-primary flex items-center justify-center text-white shadow-md">
-                <Briefcase className="w-5 h-5" />
-              </div>
-              <span className="font-display font-bold text-xl">Elevate<span className="text-primary">Hire</span></span>
+              <img src={`${import.meta.env.BASE_URL}images/logo.png`} alt="GetHired360" className="h-8 brightness-0 invert" />
             </div>
             <p className="text-sm text-slate-400 leading-relaxed mb-6">Pakistan's intelligent recruitment platform connecting top talent with leading employers.</p>
             <div className="flex gap-3">
@@ -662,7 +654,7 @@ function Footer() {
         </div>
 
         <div className="border-t border-slate-800 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-xs text-slate-500">&copy; {new Date().getFullYear()} ElevateHire. All rights reserved.</p>
+          <p className="text-xs text-slate-500">&copy; {new Date().getFullYear()} GetHired360. All rights reserved.</p>
           <div className="flex items-center gap-4 text-xs text-slate-500">
             <Link href="/login" className="hover:text-primary transition-colors">Sign In</Link>
             <Link href="/register" className="hover:text-primary transition-colors">Register</Link>
