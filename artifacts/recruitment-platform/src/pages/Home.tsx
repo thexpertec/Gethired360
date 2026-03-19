@@ -437,7 +437,7 @@ function HowItWorks() {
                 { step: "02", title: "Get Matched", desc: "Our AI analyzes your profile and matches you with the best job opportunities." },
                 { step: "03", title: "Apply & Get Hired", desc: "Apply with one click, track your applications, and land your dream job." },
               ].map((s, i) => (
-                <div key={i} className="flex gap-4">
+                <div key={i} className="flex flex-col sm:flex-row gap-2 sm:gap-4">
                   <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary font-bold text-sm flex items-center justify-center shrink-0">{s.step}</div>
                   <div>
                     <h4 className="font-bold text-slate-800 mb-1">{s.title}</h4>
@@ -462,7 +462,7 @@ function HowItWorks() {
                 { step: "02", title: "Get Matched Candidates", desc: "Receive AI-ranked candidates that best fit your requirements within hours." },
                 { step: "03", title: "Shortlist & Hire", desc: "Review profiles, schedule interviews, and hire the perfect candidate." },
               ].map((s, i) => (
-                <div key={i} className="flex gap-4">
+                <div key={i} className="flex flex-col sm:flex-row gap-2 sm:gap-4">
                   <div className="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 font-bold text-sm flex items-center justify-center shrink-0">{s.step}</div>
                   <div>
                     <h4 className="font-bold text-slate-800 mb-1">{s.title}</h4>
