@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useUpdateCandidate } from "@workspace/api-client-react";
 import type { CandidateProfile } from "@workspace/api-client-react/src/generated/api.schemas";
 import { Input } from "@/components/ui/input";
@@ -11,7 +12,8 @@ import { Check, Loader2 } from "lucide-react";
 export function BasicInfoForm({ profile }: { profile: CandidateProfile }) {
   const { mutate, isPending } = useUpdateCandidate();
   const { toast } = useToast();
-  
+  const qc = useQueryClient();
+
   const [formData, setFormData] = useState({
     fullName: profile.fullName || "",
     email: profile.email || "",
@@ -25,8 +27,11 @@ export function BasicInfoForm({ profile }: { profile: CandidateProfile }) {
     e.preventDefault();
     mutate({ id: profile.id, data: { ...profile, ...formData } }, {
       onSuccess: () => {
-        toast({ title: "Profile updated successfully", description: "Your basic information has been saved." });
-      }
+        qc.invalidateQueries({ queryKey: [`/api/candidates/${profile.id}`] });
+        qc.invalidateQueries({ queryKey: [`/api/candidates/${profile.id}/insights`] });
+        toast({ title: "Profile updated", description: "Basic information saved successfully." });
+      },
+      onError: () => toast({ title: "Failed to save", variant: "destructive" }),
     });
   };
 
@@ -35,27 +40,27 @@ export function BasicInfoForm({ profile }: { profile: CandidateProfile }) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="space-y-2">
           <Label htmlFor="fullName">Full Name <span className="text-red-500">*</span></Label>
-          <Input id="fullName" value={formData.fullName} onChange={e => setFormData({...formData, fullName: e.target.value})} required className="bg-slate-50" />
+          <Input id="fullName" value={formData.fullName} onChange={e => setFormData({ ...formData, fullName: e.target.value })} required className="bg-slate-50" />
         </div>
         <div className="space-y-2">
           <Label htmlFor="email">Email Address <span className="text-red-500">*</span></Label>
-          <Input id="email" type="email" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} required className="bg-slate-50" />
+          <Input id="email" type="email" value={formData.email} onChange={e => setFormData({ ...formData, email: e.target.value })} required className="bg-slate-50" />
         </div>
         <div className="space-y-2">
           <Label htmlFor="phone">Phone Number <span className="text-red-500">*</span></Label>
-          <Input id="phone" value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} required className="bg-slate-50" />
+          <Input id="phone" value={formData.phone} onChange={e => setFormData({ ...formData, phone: e.target.value })} required className="bg-slate-50" />
         </div>
         <div className="space-y-2">
           <Label htmlFor="cnic">CNIC / ID Number <span className="text-red-500">*</span></Label>
-          <Input id="cnic" value={formData.cnic} onChange={e => setFormData({...formData, cnic: e.target.value})} required className="bg-slate-50" />
+          <Input id="cnic" value={formData.cnic} onChange={e => setFormData({ ...formData, cnic: e.target.value })} required className="bg-slate-50" />
         </div>
         <div className="space-y-2">
           <Label htmlFor="city">City</Label>
-          <Input id="city" value={formData.city} onChange={e => setFormData({...formData, city: e.target.value})} className="bg-slate-50" />
+          <Input id="city" value={formData.city} onChange={e => setFormData({ ...formData, city: e.target.value })} className="bg-slate-50" />
         </div>
         <div className="space-y-2">
           <Label htmlFor="socialProfile">LinkedIn Profile URL</Label>
-          <Input id="socialProfile" value={formData.socialProfile} onChange={e => setFormData({...formData, socialProfile: e.target.value})} className="bg-slate-50" placeholder="https://linkedin.com/in/..." />
+          <Input id="socialProfile" value={formData.socialProfile} onChange={e => setFormData({ ...formData, socialProfile: e.target.value })} className="bg-slate-50" placeholder="https://linkedin.com/in/..." />
         </div>
       </div>
       <div className="flex justify-end">
@@ -71,6 +76,7 @@ export function BasicInfoForm({ profile }: { profile: CandidateProfile }) {
 export function OverviewForm({ profile }: { profile: CandidateProfile }) {
   const { mutate, isPending } = useUpdateCandidate();
   const { toast } = useToast();
+  const qc = useQueryClient();
   const [overview, setOverview] = useState(profile.professionalOverview || "");
 
   const wordCount = overview.trim() ? overview.trim().split(/\s+/).length : 0;
@@ -79,32 +85,36 @@ export function OverviewForm({ profile }: { profile: CandidateProfile }) {
     e.preventDefault();
     mutate({ id: profile.id, data: { ...profile, professionalOverview: overview } }, {
       onSuccess: () => {
-        toast({ title: "Overview updated successfully" });
-      }
+        qc.invalidateQueries({ queryKey: [`/api/candidates/${profile.id}`] });
+        qc.invalidateQueries({ queryKey: [`/api/candidates/${profile.id}/insights`] });
+        toast({ title: "Overview saved" });
+      },
+      onError: () => toast({ title: "Failed to save", variant: "destructive" }),
     });
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="space-y-2">
-        <Label htmlFor="overview">Professional Summary (50-150 words)</Label>
-        <Textarea 
-          id="overview" 
-          value={overview} 
-          onChange={e => setOverview(e.target.value)} 
+        <Label htmlFor="overview">Professional Summary (50–150 words recommended)</Label>
+        <Textarea
+          id="overview"
+          value={overview}
+          onChange={e => setOverview(e.target.value)}
           className="min-h-[150px] bg-slate-50 text-base"
           placeholder="Highlight your key achievements, skills, and career goals..."
         />
         <div className="flex justify-between text-xs text-muted-foreground">
           <span>Be concise and impactful.</span>
-          <span className={wordCount > 150 || wordCount < 50 ? "text-amber-600" : "text-green-600"}>
-            {wordCount} words
+          <span className={wordCount > 150 ? "text-amber-600" : wordCount >= 50 ? "text-green-600" : "text-slate-400"}>
+            {wordCount} / 150 words
           </span>
         </div>
       </div>
       <div className="flex justify-end">
         <Button type="submit" disabled={isPending} className="px-6 rounded-xl">
-          {isPending ? "Saving..." : "Save Overview"}
+          {isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Check className="w-4 h-4 mr-2" />}
+          Save Overview
         </Button>
       </div>
     </form>
