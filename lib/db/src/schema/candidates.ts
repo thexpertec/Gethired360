@@ -17,6 +17,7 @@ export const candidateProfilesTable = pgTable("candidate_profiles", {
   professionalSummary: text("professional_summary"),
   professionalOverview: text("professional_overview"),
   profilePhotoUrl: text("profile_photo_url"),
+  passwordHash: text("password_hash"),
   emailVerified: boolean("email_verified").notNull().default(false),
   phoneVerified: boolean("phone_verified").notNull().default(false),
   profileStatus: text("profile_status").notNull().default("draft"),

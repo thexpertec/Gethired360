@@ -15,6 +15,7 @@ import {
   candidateDocumentsTable,
 } from "@workspace/db";
 import { eq, and, ilike, or, sql } from "drizzle-orm";
+import bcrypt from "bcryptjs";
 
 const router: IRouter = Router();
 
@@ -129,17 +130,30 @@ router.get("/", async (req, res) => {
   }
 });
 
-// POST /candidates/login — email-based profile lookup
+// POST /candidates/login — email/phone + password authentication
 router.post("/login", async (req, res) => {
   try {
-    const { email } = req.body;
-    if (!email) return res.status(400).json({ error: "Email is required" });
+    const { email, phone, password } = req.body;
+    const identifier = (email || phone || "").trim();
+    if (!identifier) return res.status(400).json({ error: "Email or phone is required" });
+    if (!password) return res.status(400).json({ error: "Password is required" });
+
     const [candidate] = await db
       .select()
       .from(candidateProfilesTable)
-      .where(ilike(candidateProfilesTable.email, email.trim()))
+      .where(
+        email
+          ? ilike(candidateProfilesTable.email, identifier)
+          : eq(candidateProfilesTable.phone, identifier)
+      )
       .limit(1);
-    if (!candidate) return res.status(404).json({ error: "No candidate found with that email" });
+
+    if (!candidate) return res.status(401).json({ error: "Invalid credentials" });
+    if (!candidate.passwordHash) return res.status(401).json({ error: "Invalid credentials. Please register again with a password." });
+
+    const valid = await bcrypt.compare(password, candidate.passwordHash);
+    if (!valid) return res.status(401).json({ error: "Invalid credentials" });
+
     res.json({ id: candidate.id, fullName: candidate.fullName, email: candidate.email });
   } catch (e) {
     console.error(e);
@@ -151,6 +165,11 @@ router.post("/login", async (req, res) => {
 router.post("/", async (req, res) => {
   try {
     const data = req.body;
+    let passwordHash: string | null = null;
+    if (data.password) {
+      if (data.password.length < 6) return res.status(400).json({ error: "Password must be at least 6 characters" });
+      passwordHash = await bcrypt.hash(data.password, 10);
+    }
     const [candidate] = await db
       .insert(candidateProfilesTable)
       .values({
@@ -158,6 +177,7 @@ router.post("/", async (req, res) => {
         email: data.email,
         phone: data.phone,
         cnic: data.cnic,
+        passwordHash,
         dateOfBirth: data.dateOfBirth ?? null,
         gender: data.gender ?? null,
         city: data.city ?? null,
