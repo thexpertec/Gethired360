@@ -79,6 +79,101 @@ export default function PublicProfile() {
   }, 0);
 
   const expertSkills = skills.filter((s: any) => (s.proficiencyLevel || s.proficiency_level || "").toLowerCase() === "expert");
+  const advancedSkills = skills.filter((s: any) => (s.proficiencyLevel || s.proficiency_level || "").toLowerCase() === "advanced");
+
+  const strengths: { icon: string; title: string; description: string }[] = [];
+
+  if (expertSkills.length >= 3) {
+    strengths.push({
+      icon: "code",
+      title: "Multi-Technology Expert",
+      description: `Demonstrated expert-level proficiency across ${expertSkills.length} technologies including ${expertSkills.slice(0, 3).map((s: any) => s.skillName || s.skill_name).join(", ")}, showing deep technical mastery.`,
+    });
+  } else if (expertSkills.length > 0) {
+    strengths.push({
+      icon: "code",
+      title: "Technical Specialist",
+      description: `Expert-level command of ${expertSkills.map((s: any) => s.skillName || s.skill_name).join(" and ")}, with a proven track record of delivering results using these technologies.`,
+    });
+  }
+
+  if (Math.round(totalYears) >= 5) {
+    strengths.push({
+      icon: "clock",
+      title: "Seasoned Professional",
+      description: `With ${Math.round(totalYears)}+ years of hands-on industry experience across ${experience.length} roles, brings mature problem-solving skills and deep domain understanding.`,
+    });
+  } else if (Math.round(totalYears) >= 2) {
+    strengths.push({
+      icon: "clock",
+      title: "Growing Professional",
+      description: `${Math.round(totalYears)}+ years of progressive experience across ${experience.length} role${experience.length > 1 ? "s" : ""}, demonstrating consistent career growth and dedication.`,
+    });
+  }
+
+  const hasLeadRole = experience.some((e: any) => {
+    const title = (e.jobTitle || e.job_title || "").toLowerCase();
+    return title.includes("senior") || title.includes("lead") || title.includes("manager") || title.includes("head") || title.includes("director") || title.includes("principal");
+  });
+  if (hasLeadRole) {
+    strengths.push({
+      icon: "users",
+      title: "Leadership Experience",
+      description: "Has held senior or leadership positions, bringing team management, mentorship, and strategic decision-making capabilities to the table.",
+    });
+  }
+
+  if (skills.length >= 8) {
+    const expertCount = expertSkills.length;
+    const advCount = advancedSkills.length;
+    strengths.push({
+      icon: "layers",
+      title: "Versatile Skill Set",
+      description: `Commands a broad technology stack of ${skills.length} skills — ${expertCount} at expert level and ${advCount} at advanced level — enabling effective contributions across the full development lifecycle.`,
+    });
+  }
+
+  if (certifications.length >= 2) {
+    strengths.push({
+      icon: "award",
+      title: "Industry-Certified",
+      description: `Holds ${certifications.length} professional certifications, reflecting commitment to continuous learning and validation of expertise by recognized organizations.`,
+    });
+  } else if (certifications.length === 1) {
+    const certName = certifications[0].certificationTitle || certifications[0].certName || "";
+    strengths.push({
+      icon: "award",
+      title: "Certified Professional",
+      description: `Holds the ${certName} certification, demonstrating validated expertise and commitment to professional development.`,
+    });
+  }
+
+  if (projects.length >= 2) {
+    const types = [...new Set(projects.map((p: any) => p.projectType).filter(Boolean))];
+    strengths.push({
+      icon: "rocket",
+      title: "Proven Builder",
+      description: `Delivered ${projects.length} impactful projects${types.length > 1 ? ` spanning ${types.join(", ").toLowerCase()} work` : ""}, demonstrating ability to ship real-world solutions from concept to completion.`,
+    });
+  }
+
+  if (profile.portfolioWebsite && profile.socialProfile) {
+    strengths.push({
+      icon: "globe",
+      title: "Strong Online Presence",
+      description: "Maintains an active professional presence with both a portfolio and LinkedIn profile, showing engagement with the wider tech community.",
+    });
+  }
+
+  const strengthIcons: Record<string, any> = {
+    code: Wrench,
+    clock: Calendar,
+    users: Briefcase,
+    layers: TrendingUp,
+    award: Award,
+    rocket: FolderKanban,
+    globe: Globe,
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100/50">
@@ -180,6 +275,58 @@ export default function PublicProfile() {
             <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200">
               <h2 className="text-lg font-bold text-slate-900 mb-3">About Me</h2>
               <p className="text-slate-600 leading-relaxed text-[15px]">{profile.professionalOverview}</p>
+            </div>
+          </div>
+        )}
+
+        {strengths.length > 0 && (
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 mt-6">
+            <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary/20 to-emerald-100 flex items-center justify-center">
+                  <TrendingUp className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900">Key Strengths</h2>
+                  <p className="text-xs text-slate-400">What makes this candidate stand out</p>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {strengths.map((s, i) => {
+                  const Icon = strengthIcons[s.icon] || TrendingUp;
+                  const colors = [
+                    "from-primary/10 to-emerald-50 border-primary/15",
+                    "from-blue-50 to-indigo-50/50 border-blue-100",
+                    "from-violet-50 to-purple-50/50 border-violet-100",
+                    "from-amber-50 to-orange-50/50 border-amber-100",
+                    "from-rose-50 to-pink-50/50 border-rose-100",
+                    "from-cyan-50 to-teal-50/50 border-cyan-100",
+                    "from-emerald-50 to-green-50/50 border-emerald-100",
+                  ];
+                  const iconColors = [
+                    "bg-primary/15 text-primary",
+                    "bg-blue-100 text-blue-600",
+                    "bg-violet-100 text-violet-600",
+                    "bg-amber-100 text-amber-600",
+                    "bg-rose-100 text-rose-600",
+                    "bg-cyan-100 text-cyan-600",
+                    "bg-emerald-100 text-emerald-600",
+                  ];
+                  return (
+                    <div key={i} className={`p-5 rounded-xl bg-gradient-to-br border ${colors[i % colors.length]} transition-all hover:shadow-md`}>
+                      <div className="flex items-start gap-3.5">
+                        <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${iconColors[i % iconColors.length]}`}>
+                          <Icon className="w-5 h-5" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h3 className="font-bold text-slate-900 text-sm">{s.title}</h3>
+                          <p className="text-xs text-slate-600 mt-1 leading-relaxed">{s.description}</p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
         )}
