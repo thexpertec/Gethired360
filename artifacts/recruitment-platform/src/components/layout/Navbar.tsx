@@ -134,6 +134,13 @@ export function Navbar({ candidateId }: NavbarProps) {
   const stored = getStoredCandidate();
   const effectiveId = candidateId ?? stored?.id;
   const candidateName = stored?.name;
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const h = () => setScrolled(window.scrollY > 50);
+    window.addEventListener("scroll", h, { passive: true });
+    return () => window.removeEventListener("scroll", h);
+  }, []);
 
   const handleLogout = () => {
     localStorage.removeItem("candidateId");
@@ -141,52 +148,67 @@ export function Navbar({ candidateId }: NavbarProps) {
     window.location.href = "/";
   };
 
+  const isGuest = !effectiveId;
+  const showMobileStickyButtons = isGuest && scrolled;
+
   return (
-    <nav className="fixed top-0 left-0 right-0 h-16 bg-white/80 backdrop-blur-md border-b border-slate-200 z-50 px-4 sm:px-6 lg:px-8 flex items-center justify-between">
-      <Link href="/" className="flex items-center gap-2 group">
-        <img src={`${import.meta.env.BASE_URL}images/logo.png`} alt="GetHired360" className="h-10 sm:h-12 group-hover:scale-105 transition-transform" />
-      </Link>
+    <nav className="fixed top-0 left-0 right-0 z-50">
+      {showMobileStickyButtons && (
+        <div className="sm:hidden flex">
+          <Link href="/register" className="flex-1 py-3 bg-primary text-white text-sm font-semibold text-center">
+            Register
+          </Link>
+          <Link href="/login" className="flex-1 py-3 bg-slate-900 text-white text-sm font-semibold text-center">
+            Sign In
+          </Link>
+        </div>
+      )}
 
-      <div className="flex items-center gap-1 sm:gap-2">
-        {effectiveId ? (
-          <>
-            {/* Notification Bell */}
-            <NotificationBell candidateId={effectiveId} />
+      <div className={`h-16 bg-white/80 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 lg:px-8 flex items-center justify-between ${showMobileStickyButtons ? "hidden sm:flex" : "flex"}`}>
+        <Link href="/" className="flex items-center gap-2 group">
+          <img src={`${import.meta.env.BASE_URL}images/logo.png`} alt="GetHired360" className="h-10 sm:h-12 group-hover:scale-105 transition-transform" />
+        </Link>
 
-            <Link
-              href={`/candidate/${effectiveId}`}
-              className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full text-sm font-medium text-slate-600 hover:text-primary hover:bg-primary/5 transition-colors"
-            >
-              <LayoutDashboard className="w-4 h-4" />
-              <span className="hidden sm:inline">{candidateName ? candidateName.split(" ")[0] : "My Dashboard"}</span>
-            </Link>
-            <button
-              onClick={handleLogout}
-              title="Logout"
-              className="flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-medium text-slate-500 hover:text-red-500 hover:bg-red-50 transition-colors"
-            >
-              <LogOut className="w-4 h-4" />
-              <span className="hidden sm:inline">Logout</span>
-            </button>
-          </>
-        ) : (
-          <>
-            <Link
-              href="/login"
-              className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full text-sm font-medium text-slate-600 hover:text-primary hover:bg-primary/5 transition-colors"
-            >
-              <LogIn className="w-4 h-4" />
-              <span className="hidden sm:inline">Login</span>
-            </Link>
-            <Link
-              href="/register"
-              className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full text-sm font-medium text-slate-600 hover:text-primary hover:bg-primary/5 transition-colors"
-            >
-              <UserPlus className="w-4 h-4" />
-              <span className="hidden sm:inline">Register</span>
-            </Link>
-          </>
-        )}
+        <div className="flex items-center gap-1 sm:gap-2">
+          {effectiveId ? (
+            <>
+              <NotificationBell candidateId={effectiveId} />
+
+              <Link
+                href={`/candidate/${effectiveId}`}
+                className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full text-sm font-medium text-slate-600 hover:text-primary hover:bg-primary/5 transition-colors"
+              >
+                <LayoutDashboard className="w-4 h-4" />
+                <span className="hidden sm:inline">{candidateName ? candidateName.split(" ")[0] : "My Dashboard"}</span>
+              </Link>
+              <button
+                onClick={handleLogout}
+                title="Logout"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-medium text-slate-500 hover:text-red-500 hover:bg-red-50 transition-colors"
+              >
+                <LogOut className="w-4 h-4" />
+                <span className="hidden sm:inline">Logout</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <Link
+                href="/login"
+                className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full text-sm font-medium text-slate-600 hover:text-primary hover:bg-primary/5 transition-colors"
+              >
+                <LogIn className="w-4 h-4" />
+                <span className="hidden sm:inline">Login</span>
+              </Link>
+              <Link
+                href="/register"
+                className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full text-sm font-medium text-slate-600 hover:text-primary hover:bg-primary/5 transition-colors"
+              >
+                <UserPlus className="w-4 h-4" />
+                <span className="hidden sm:inline">Register</span>
+              </Link>
+            </>
+          )}
+        </div>
       </div>
     </nav>
   );
