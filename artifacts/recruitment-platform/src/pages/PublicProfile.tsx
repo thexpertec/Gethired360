@@ -5,7 +5,7 @@ import { useGetCandidate } from "@workspace/api-client-react";
 import {
   MapPin, Briefcase, GraduationCap, Wrench, Award,
   FolderKanban, AlertCircle, Share2, ExternalLink, CheckCircle2,
-  Globe, Linkedin, Calendar, TrendingUp, Star, Copy, Check,
+  Globe, Calendar, TrendingUp, Star, Copy, Check,
 } from "lucide-react";
 
 const proficiencyColor = (level: string) => {
@@ -157,13 +157,6 @@ export default function PublicProfile() {
     });
   }
 
-  if (profile.portfolioWebsite && profile.socialProfile) {
-    strengths.push({
-      icon: "globe",
-      title: "Strong Online Presence",
-      description: "Maintains an active professional presence with both a portfolio and LinkedIn profile, showing engagement with the wider tech community.",
-    });
-  }
 
   const strengthIcons: Record<string, any> = {
     code: Wrench,
@@ -221,19 +214,10 @@ export default function PublicProfile() {
                       <Briefcase className="w-3.5 h-3.5 text-primary" /> {Math.round(totalYears)}+ Years Experience
                     </span>
                   )}
-                  {profile.socialProfile && (
-                    <a href={profile.socialProfile} target="_blank" rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-sm text-blue-600 bg-blue-50/80 px-3 py-1.5 rounded-full border border-blue-100 shadow-sm hover:bg-blue-100/80 transition"
-                    >
-                      <Linkedin className="w-3.5 h-3.5" /> LinkedIn
-                    </a>
-                  )}
-                  {profile.portfolioWebsite && (
-                    <a href={profile.portfolioWebsite} target="_blank" rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-sm text-slate-600 bg-white/80 px-3 py-1.5 rounded-full border border-slate-200/50 shadow-sm hover:bg-slate-50 transition"
-                    >
-                      <Globe className="w-3.5 h-3.5 text-primary" /> Portfolio
-                    </a>
+                  {projects.length > 0 && (
+                    <span className="inline-flex items-center gap-1.5 text-sm text-violet-600 bg-violet-50/80 px-3 py-1.5 rounded-full border border-violet-100 shadow-sm">
+                      <FolderKanban className="w-3.5 h-3.5" /> {projects.length} Portfolio Project{projects.length !== 1 ? "s" : ""}
+                    </span>
                   )}
                 </div>
 
