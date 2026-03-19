@@ -3,7 +3,7 @@ import { useRoute, Link } from "wouter";
 import { Navbar } from "@/components/layout/Navbar";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { SectionWrapper } from "@/components/dashboard/SectionWrapper";
-import { BasicInfoForm, OverviewForm } from "@/components/dashboard/ProfileForms";
+import { BasicInfoForm, OverviewForm, AddressForm } from "@/components/dashboard/ProfileForms";
 import {
   EducationSection, ExperienceSection, SkillsSection,
   CertificationsSection, ProjectsSection, StrengthsSection,
@@ -18,13 +18,14 @@ import {
   Wrench, Award, FolderKanban, TrendingUp,
   Settings, Shield, PieChart, FileDown,
   AlertCircle, CheckCircle2, UserPlus,
-  Sparkles, Send, Bookmark, KeyRound,
+  Sparkles, Send, Bookmark, KeyRound, MapPin,
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 
 const PROFILE_SECTIONS = [
   { id: "insights",       label: "Profile Insights",         icon: PieChart },
   { id: "basic-info",     label: "Basic Profile",            icon: User },
+  { id: "address",        label: "Address Details",          icon: MapPin },
   { id: "overview",       label: "Professional Overview",    icon: FileText },
   { id: "education",      label: "Education Details",        icon: GraduationCap },
   { id: "experience",     label: "Work Experience",          icon: Briefcase },
@@ -241,6 +242,12 @@ export default function CandidateDashboard() {
             <section id="basic-info">
               <SectionWrapper id="s1" title="Basic Profile Information" icon={User}>
                 <BasicInfoForm profile={profile} />
+              </SectionWrapper>
+            </section>
+
+            <section id="address">
+              <SectionWrapper id="s1b" title="Address Details" icon={MapPin}>
+                <AddressForm profile={profile} />
               </SectionWrapper>
             </section>
 

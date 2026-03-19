@@ -19,7 +19,6 @@ export function BasicInfoForm({ profile }: { profile: CandidateProfile }) {
     email: profile.email || "",
     phone: profile.phone || "",
     cnic: profile.cnic || "",
-    city: profile.city || "",
     socialProfile: profile.socialProfile || "",
   });
 
@@ -53,10 +52,6 @@ export function BasicInfoForm({ profile }: { profile: CandidateProfile }) {
         <div className="space-y-2">
           <Label htmlFor="cnic">CNIC / ID Number <span className="text-red-500">*</span></Label>
           <Input id="cnic" value={formData.cnic} onChange={e => setFormData({ ...formData, cnic: e.target.value })} required className="bg-slate-50" />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="city">City</Label>
-          <Input id="city" value={formData.city} onChange={e => setFormData({ ...formData, city: e.target.value })} className="bg-slate-50" />
         </div>
         <div className="space-y-2">
           <Label htmlFor="socialProfile">LinkedIn Profile URL</Label>
@@ -115,6 +110,64 @@ export function OverviewForm({ profile }: { profile: CandidateProfile }) {
         <Button type="submit" disabled={isPending} className="px-6 rounded-xl">
           {isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Check className="w-4 h-4 mr-2" />}
           Save Overview
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+export function AddressForm({ profile }: { profile: CandidateProfile }) {
+  const { mutate, isPending } = useUpdateCandidate();
+  const { toast } = useToast();
+  const qc = useQueryClient();
+
+  const [formData, setFormData] = useState({
+    country: (profile as any).country || "",
+    state: (profile as any).state || "",
+    city: profile.city || "",
+    area: (profile as any).area || "",
+    currentAddress: (profile as any).currentAddress || "",
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    mutate({ id: profile.id, data: { ...profile, ...formData } }, {
+      onSuccess: () => {
+        qc.invalidateQueries({ queryKey: [`/api/candidates/${profile.id}`] });
+        toast({ title: "Address updated", description: "Address information saved successfully." });
+      },
+      onError: () => toast({ title: "Failed to save", variant: "destructive" }),
+    });
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="space-y-2">
+          <Label htmlFor="country">Country</Label>
+          <Input id="country" value={formData.country} onChange={e => setFormData({ ...formData, country: e.target.value })} className="bg-slate-50" placeholder="Pakistan" />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="state">State / Province</Label>
+          <Input id="state" value={formData.state} onChange={e => setFormData({ ...formData, state: e.target.value })} className="bg-slate-50" placeholder="Punjab" />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="city">City</Label>
+          <Input id="city" value={formData.city} onChange={e => setFormData({ ...formData, city: e.target.value })} className="bg-slate-50" placeholder="Lahore" />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="area">Area / Town</Label>
+          <Input id="area" value={formData.area} onChange={e => setFormData({ ...formData, area: e.target.value })} className="bg-slate-50" placeholder="Gulberg III" />
+        </div>
+        <div className="space-y-2 md:col-span-2">
+          <Label htmlFor="currentAddress">Full Address</Label>
+          <Input id="currentAddress" value={formData.currentAddress} onChange={e => setFormData({ ...formData, currentAddress: e.target.value })} className="bg-slate-50" placeholder="House #123, Street 45, Gulberg III, Lahore" />
+        </div>
+      </div>
+      <div className="flex justify-end">
+        <Button type="submit" disabled={isPending} className="px-6 rounded-xl">
+          {isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Check className="w-4 h-4 mr-2" />}
+          Save Address
         </Button>
       </div>
     </form>
