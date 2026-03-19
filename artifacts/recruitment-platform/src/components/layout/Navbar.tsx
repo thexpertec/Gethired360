@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { Link } from "wouter";
 import {
   Briefcase, UserPlus, LayoutDashboard, LogIn, LogOut,
-  Bell, CheckCheck, Info, Sparkles, X, Send, Bookmark,
+  Bell, CheckCheck, Info, Sparkles, X, Send, Bookmark, Settings,
 } from "lucide-react";
 
 interface NavbarProps {
@@ -187,6 +187,12 @@ export function Navbar({ candidateId }: NavbarProps) {
             className="flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-medium text-slate-500 hover:text-primary hover:bg-primary/5 transition-colors"
           >
             <Bookmark className="w-4 h-4" /> Saved Jobs
+          </button>
+          <button
+            onClick={() => scrollToSection("account")}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-medium text-slate-500 hover:text-primary hover:bg-primary/5 transition-colors"
+          >
+            <Settings className="w-4 h-4" />
           </button>
         </div>
       )}
