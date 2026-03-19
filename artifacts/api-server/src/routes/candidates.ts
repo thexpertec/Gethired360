@@ -32,10 +32,7 @@ function calcInsights(
     profile.email &&
     profile.phone &&
     profile.cnic &&
-    profile.dateOfBirth &&
-    profile.gender &&
-    profile.city &&
-    profile.professionalSummary
+    profile.city
   );
   const educationComplete = education.length > 0;
   const experienceComplete = experience.length > 0;

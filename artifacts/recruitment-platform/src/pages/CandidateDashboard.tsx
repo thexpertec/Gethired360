@@ -129,7 +129,22 @@ export default function CandidateDashboard() {
     <div className="min-h-screen bg-slate-50 font-sans">
       <Navbar candidateId={id} />
 
-      <div className="pt-16 flex max-w-[1400px] mx-auto">
+      {/* Sticky Profile Completion Bar */}
+      <div className="fixed top-16 left-0 right-0 z-40">
+        <div className="h-1 bg-slate-200/80 backdrop-blur-sm">
+          <div
+            className="h-full bg-gradient-to-r from-primary to-blue-400 transition-all duration-700 ease-out"
+            style={{ width: `${completionPct}%` }}
+          />
+        </div>
+        {completionPct < 100 && (
+          <div className="absolute right-4 top-1.5 bg-white/90 backdrop-blur-sm border border-slate-200 shadow-sm rounded-full px-2.5 py-0.5 text-[10px] font-bold text-primary">
+            {completionPct}%
+          </div>
+        )}
+      </div>
+
+      <div className="pt-[calc(4rem+4px)] flex max-w-[1400px] mx-auto">
         {/* ─── Sidebar ─────────────────────────────────────────────── */}
         <aside className="hidden lg:flex flex-col w-64 shrink-0 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto border-r border-slate-200 bg-white py-5 px-3">
 
