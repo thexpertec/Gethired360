@@ -573,7 +573,16 @@ export default function PublicProfile() {
           </div>
         )}
 
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 mt-10 text-center">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 mt-8 flex justify-center">
+          <button
+            onClick={handleShare}
+            className="inline-flex items-center gap-2.5 px-10 py-4 rounded-2xl bg-gradient-to-r from-primary to-emerald-500 text-white text-lg font-bold shadow-lg hover:shadow-xl hover:scale-[1.02] active:scale-[0.98] transition-all"
+          >
+            <Briefcase className="w-5 h-5" /> Hire Me
+          </button>
+        </div>
+
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 mt-8 text-center">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-slate-200 shadow-sm">
             <img src={`${import.meta.env.BASE_URL}images/logo-mark.png`} alt="" className="w-5 h-5" />
             <p className="text-sm text-slate-500">
