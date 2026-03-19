@@ -63,6 +63,13 @@ export default function CandidateDashboard() {
       const profile: any = (data as any).profile ?? data;
       localStorage.setItem("candidateId", String(id));
       if (profile?.fullName) localStorage.setItem("candidateName", profile.fullName);
+      const hash = window.location.hash.replace("#", "");
+      if (hash) {
+        setTimeout(() => {
+          const el = document.getElementById(hash);
+          if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 300);
+      }
     }
   }, [data, id]);
 

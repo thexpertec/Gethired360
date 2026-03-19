@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { Link } from "wouter";
 import {
   Briefcase, UserPlus, LayoutDashboard, LogIn, LogOut,
-  Bell, CheckCheck, Info, Sparkles, X,
+  Bell, CheckCheck, Info, Sparkles, X, Send, Bookmark,
 } from "lucide-react";
 
 interface NavbarProps {
@@ -151,11 +151,45 @@ export function Navbar({ candidateId }: NavbarProps) {
   const isGuest = !effectiveId;
   const showMobileStickyButtons = isGuest && scrolled;
 
+  const scrollToSection = (sectionId: string) => {
+    const dashPath = `/candidate/${effectiveId}`;
+    const currentPath = window.location.pathname.replace(import.meta.env.BASE_URL?.replace(/\/$/, "") || "", "");
+    if (currentPath !== dashPath) {
+      window.location.href = `${import.meta.env.BASE_URL?.replace(/\/$/, "") || ""}${dashPath}#${sectionId}`;
+      return;
+    }
+    const el = document.getElementById(sectionId);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   const logoBar = (
     <div className="h-16 bg-white/80 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 lg:px-8 flex items-center justify-between">
       <Link href="/" className="flex items-center gap-2 group">
         <img src={`${import.meta.env.BASE_URL}images/logo.png`} alt="GetHired360" className="h-10 sm:h-12 group-hover:scale-105 transition-transform" />
       </Link>
+
+      {effectiveId && (
+        <div className="hidden md:flex items-center gap-1">
+          <button
+            onClick={() => scrollToSection("applications")}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-medium text-slate-500 hover:text-primary hover:bg-primary/5 transition-colors"
+          >
+            <Send className="w-4 h-4" /> My Applications
+          </button>
+          <button
+            onClick={() => scrollToSection("jobs")}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-medium text-slate-500 hover:text-primary hover:bg-primary/5 transition-colors"
+          >
+            <Sparkles className="w-4 h-4" /> Jobs for You
+          </button>
+          <button
+            onClick={() => scrollToSection("saved-jobs")}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-medium text-slate-500 hover:text-primary hover:bg-primary/5 transition-colors"
+          >
+            <Bookmark className="w-4 h-4" /> Saved Jobs
+          </button>
+        </div>
+      )}
 
       <div className="flex items-center gap-1 sm:gap-2">
         {effectiveId ? (
