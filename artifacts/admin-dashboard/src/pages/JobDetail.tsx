@@ -142,19 +142,19 @@ export default function JobDetail() {
         <div className="grid lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-5">
             {job.jobOverview && (
-              <Card><CardContent className="p-5"><h3 className="text-sm font-semibold mb-2">Overview</h3><p className="text-sm text-muted-foreground leading-relaxed">{job.jobOverview}</p></CardContent></Card>
+              <Card><CardContent className="p-5"><h3 className="text-sm font-semibold mb-2">Overview</h3><div className="text-sm text-muted-foreground leading-relaxed prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: job.jobOverview }} /></CardContent></Card>
             )}
             {job.description && (
-              <Card><CardContent className="p-5"><h3 className="text-sm font-semibold mb-2">Description</h3><p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">{job.description}</p></CardContent></Card>
+              <Card><CardContent className="p-5"><h3 className="text-sm font-semibold mb-2">Description</h3><div className="text-sm text-muted-foreground leading-relaxed prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: job.description }} /></CardContent></Card>
             )}
             {job.responsibilities && (
-              <Card><CardContent className="p-5"><h3 className="text-sm font-semibold mb-2">Responsibilities</h3><p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">{job.responsibilities}</p></CardContent></Card>
+              <Card><CardContent className="p-5"><h3 className="text-sm font-semibold mb-2">Responsibilities</h3><div className="text-sm text-muted-foreground leading-relaxed prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: job.responsibilities }} /></CardContent></Card>
             )}
             {job.requirements && (
-              <Card><CardContent className="p-5"><h3 className="text-sm font-semibold mb-2">Requirements</h3><p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">{job.requirements}</p></CardContent></Card>
+              <Card><CardContent className="p-5"><h3 className="text-sm font-semibold mb-2">Requirements</h3><div className="text-sm text-muted-foreground leading-relaxed prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: job.requirements }} /></CardContent></Card>
             )}
             {job.benefits && (
-              <Card><CardContent className="p-5"><h3 className="text-sm font-semibold mb-2">Benefits</h3><p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">{job.benefits}</p></CardContent></Card>
+              <Card><CardContent className="p-5"><h3 className="text-sm font-semibold mb-2">Benefits</h3><div className="text-sm text-muted-foreground leading-relaxed prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: job.benefits }} /></CardContent></Card>
             )}
             {job.requiredSkills && job.requiredSkills.length > 0 && (
               <Card><CardContent className="p-5">

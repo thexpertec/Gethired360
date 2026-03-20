@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import RichTextEditor from "@/components/RichTextEditor";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
@@ -737,31 +738,27 @@ export default function JobForm() {
 
               <div className="space-y-1.5">
                 <Label>Job Overview <span className="text-destructive">*</span></Label>
-                <Textarea
-                  rows={2}
-                  value={form.jobOverview}
-                  onChange={e => set("jobOverview", e.target.value)}
-                  placeholder="Brief summary of the role (2-3 sentences)"
-                  className={errors.jobOverview ? "border-destructive" : ""}
-                />
+                <div className={errors.jobOverview ? "[&>div]:border-destructive" : ""}>
+                  <RichTextEditor value={form.jobOverview} onChange={v => set("jobOverview", v)} placeholder="Brief summary of the role (2-3 sentences)" minHeight="80px" />
+                </div>
                 <FieldError field="jobOverview" />
               </div>
               <div className="space-y-1.5">
                 <Label>Full Job Description</Label>
-                <Textarea rows={5} value={form.description} onChange={e => set("description", e.target.value)} placeholder="Detailed description of the job..." />
+                <RichTextEditor value={form.description} onChange={v => set("description", v)} placeholder="Detailed description of the job..." minHeight="160px" />
               </div>
               <div className="grid sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <Label>Responsibilities</Label>
-                  <Textarea rows={4} value={form.responsibilities} onChange={e => set("responsibilities", e.target.value)} placeholder="Key responsibilities..." />
+                  <RichTextEditor value={form.responsibilities} onChange={v => set("responsibilities", v)} placeholder="Key responsibilities..." minHeight="120px" />
                 </div>
                 <div className="space-y-1.5">
                   <Label>Requirements</Label>
-                  <Textarea rows={4} value={form.requirements} onChange={e => set("requirements", e.target.value)} placeholder="Job requirements..." />
+                  <RichTextEditor value={form.requirements} onChange={v => set("requirements", v)} placeholder="Job requirements..." minHeight="120px" />
                 </div>
                 <div className="space-y-1.5">
                   <Label>Benefits</Label>
-                  <Textarea rows={3} value={form.benefits} onChange={e => set("benefits", e.target.value)} placeholder="Benefits and perks..." />
+                  <RichTextEditor value={form.benefits} onChange={v => set("benefits", v)} placeholder="Benefits and perks..." minHeight="100px" />
                 </div>
               </div>
             </CardContent>
@@ -824,7 +821,7 @@ export default function JobForm() {
 
               <div className="space-y-1.5">
                 <Label>Internal Notes</Label>
-                <Textarea rows={3} value={form.notes} onChange={e => set("notes", e.target.value)} placeholder="Notes visible only to the team (not shown to candidates)" />
+                <RichTextEditor value={form.notes} onChange={v => set("notes", v)} placeholder="Notes visible only to the team (not shown to candidates)" minHeight="80px" />
               </div>
             </CardContent>
           </Card>

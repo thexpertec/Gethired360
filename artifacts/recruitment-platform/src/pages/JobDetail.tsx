@@ -140,15 +140,19 @@ export default function JobDetail() {
 
             <div>
               <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-3">Job Description</h3>
-              <div className="text-slate-700 leading-relaxed">
-                {job.description.split("\n").map((line, i) => {
-                  const trimmed = line.trim();
-                  if (!trimmed) return <div key={i} className="h-3" />;
-                  const isHeading = /^(About the Role|Responsibilities|Requirements|Benefits|Qualifications|What We Offer|Who You Are|Key Duties|Perks):?$/i.test(trimmed.replace(/:$/, ""));
-                  if (isHeading) return <h4 key={i} className="text-lg font-bold text-slate-900 mt-4 mb-1">{trimmed}</h4>;
-                  return <p key={i} className="text-sm text-slate-600">{line}</p>;
-                })}
-              </div>
+              {job.description.includes("<") ? (
+                <div className="text-slate-700 leading-relaxed prose prose-sm max-w-none prose-headings:text-slate-900 prose-p:text-slate-600 prose-li:text-slate-600 prose-a:text-primary" dangerouslySetInnerHTML={{ __html: job.description }} />
+              ) : (
+                <div className="text-slate-700 leading-relaxed">
+                  {job.description.split("\n").map((line: string, i: number) => {
+                    const trimmed = line.trim();
+                    if (!trimmed) return <div key={i} className="h-3" />;
+                    const isHeading = /^(About the Role|Responsibilities|Requirements|Benefits|Qualifications|What We Offer|Who You Are|Key Duties|Perks):?$/i.test(trimmed.replace(/:$/, ""));
+                    if (isHeading) return <h4 key={i} className="text-lg font-bold text-slate-900 mt-4 mb-1">{trimmed}</h4>;
+                    return <p key={i} className="text-sm text-slate-600">{line}</p>;
+                  })}
+                </div>
+              )}
             </div>
 
             {job.requiredSkills?.length > 0 && (

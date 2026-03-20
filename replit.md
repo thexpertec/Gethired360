@@ -149,7 +149,7 @@ A full admin ATS (Applicant Tracking System) dashboard for managing jobs, applic
 - `/admin/login` — Admin login with email/password (bcrypt, server-side token auth)
 - `/admin/` — Dashboard with summary cards (total jobs, applications, hired, closing soon)
 - `/admin/jobs` — Jobs listing with search, filters, pagination, bulk actions
-- `/admin/jobs/new` — Single-page ATS job form (scrollable sections with sticky nav, per-section save)
+- `/admin/jobs/new` — Single-page ATS job form (scrollable sections with sticky nav, per-section save, Tiptap rich text editors)
 - `/admin/jobs/:id` — Job detail with tabs (Overview, Applicants, Pipeline, Activity)
 - `/admin/jobs/:id/edit` — Same single-page ATS form in edit mode (pre-filled, section-wise PATCH saves)
 - `/admin/candidates` — Candidate browser with search
