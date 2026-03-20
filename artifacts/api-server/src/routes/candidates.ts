@@ -163,16 +163,48 @@ router.post("/login", async (req, res) => {
 router.post("/", async (req, res) => {
   try {
     const data = req.body;
-    let passwordHash: string | null = null;
-    if (data.password) {
-      if (data.password.length < 6) return res.status(400).json({ error: "Password must be at least 6 characters" });
-      passwordHash = await bcrypt.hash(data.password, 10);
+    const fieldErrors: Record<string, string> = {};
+
+    if (!data.fullName?.trim()) fieldErrors.fullName = "Full name is required";
+    if (!data.email?.trim()) {
+      fieldErrors.email = "Email address is required";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
+      fieldErrors.email = "Please enter a valid email address";
     }
+    if (!data.phone?.trim()) fieldErrors.phone = "Phone number is required";
+    if (!data.password) {
+      fieldErrors.password = "Password is required";
+    } else if (data.password.length < 6) {
+      fieldErrors.password = "Password must be at least 6 characters";
+    }
+
+    if (Object.keys(fieldErrors).length > 0) {
+      return res.status(400).json({ error: "Please fix the errors below", code: "VALIDATION_ERROR", fieldErrors });
+    }
+
+    if (data.email) {
+      const [existing] = await db.select({ id: candidateProfilesTable.id }).from(candidateProfilesTable).where(eq(candidateProfilesTable.email, data.email.trim().toLowerCase()));
+      if (existing) {
+        return res.status(409).json({ error: "This email is already registered", code: "EMAIL_EXISTS", fieldErrors: { email: "This email is already registered. Try signing in instead." } });
+      }
+    }
+
+    if (data.phone) {
+      const normalizedPhone = data.phone.replace(/\s/g, "");
+      const phoneResults = await db.select({ id: candidateProfilesTable.id, phone: candidateProfilesTable.phone }).from(candidateProfilesTable);
+      const phoneExists = phoneResults.some(r => r.phone?.replace(/\s/g, "") === normalizedPhone);
+      if (phoneExists) {
+        return res.status(409).json({ error: "This phone number is already registered", code: "PHONE_EXISTS", fieldErrors: { phone: "This phone number is already registered" } });
+      }
+    }
+
+    const passwordHash = await bcrypt.hash(data.password, 10);
+
     const [candidate] = await db
       .insert(candidateProfilesTable)
       .values({
-        fullName: data.fullName,
-        email: data.email,
+        fullName: data.fullName.trim(),
+        email: data.email.trim().toLowerCase(),
         phone: data.phone,
         cnic: data.cnic ?? null,
         passwordHash,
@@ -194,9 +226,12 @@ router.post("/", async (req, res) => {
       })
       .returning();
     res.status(201).json(formatCandidate(candidate));
-  } catch (e) {
+  } catch (e: any) {
     console.error(e);
-    res.status(500).json({ error: "Internal server error", message: String(e) });
+    if (e?.code === "23505" && e?.constraint?.includes("email")) {
+      return res.status(409).json({ error: "This email is already registered", code: "EMAIL_EXISTS", fieldErrors: { email: "This email is already registered. Try signing in instead." } });
+    }
+    res.status(500).json({ error: "Something went wrong. Please try again.", code: "SERVER_ERROR" });
   }
 });
 
