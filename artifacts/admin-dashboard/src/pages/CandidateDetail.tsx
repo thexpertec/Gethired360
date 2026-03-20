@@ -59,6 +59,89 @@ function InfoRow({ label, value }: { label: string; value: any }) {
   );
 }
 
+function ExpandableExperienceRow({ exp: e }: { exp: any }) {
+  const [expanded, setExpanded] = useState(false);
+  const hasDetails = e.keyResponsibilities || e.achievements;
+  return (
+    <>
+      <tr className="border-t border-slate-100 hover:bg-slate-50/50">
+        <td className="px-4 py-3 font-medium text-slate-800">{e.jobTitle}</td>
+        <td className="px-4 py-3 text-slate-600">{e.companyName || "—"}</td>
+        <td className="px-4 py-3 text-slate-600">{e.industry || "—"}</td>
+        <td className="px-4 py-3 text-slate-600">{e.location || "—"}</td>
+        <td className="px-4 py-3"><Badge variant="outline" className="text-xs capitalize">{e.employmentType || "Full-time"}</Badge></td>
+        <td className="px-4 py-3 text-slate-600 whitespace-nowrap">{e.startDate || "—"}</td>
+        <td className="px-4 py-3 text-slate-600 whitespace-nowrap">{e.currentlyWorking ? "Present" : e.endDate || "—"}</td>
+        <td className="px-4 py-3">
+          {hasDetails ? (
+            <button onClick={() => setExpanded(!expanded)} className="text-primary hover:text-primary/80 text-xs font-medium flex items-center gap-1">
+              <Eye className="w-3 h-3" /> {expanded ? "Hide" : "View"}
+            </button>
+          ) : <span className="text-slate-400 text-xs">—</span>}
+        </td>
+      </tr>
+      {expanded && hasDetails && (
+        <tr className="bg-slate-50/80">
+          <td colSpan={8} className="px-4 py-3 border-t border-slate-100">
+            <div className="grid sm:grid-cols-2 gap-4 text-xs">
+              {e.keyResponsibilities && (
+                <div>
+                  <p className="font-semibold text-slate-600 mb-1">Key Responsibilities</p>
+                  <p className="text-slate-600 whitespace-pre-wrap leading-relaxed">{e.keyResponsibilities}</p>
+                </div>
+              )}
+              {e.achievements && (
+                <div>
+                  <p className="font-semibold text-slate-600 mb-1">Achievements</p>
+                  <p className="text-slate-600 whitespace-pre-wrap leading-relaxed">{e.achievements}</p>
+                </div>
+              )}
+            </div>
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
+
+function ExpandableProjectRow({ project: p }: { project: any }) {
+  const [expanded, setExpanded] = useState(false);
+  const hasDescription = p.description && p.description.length > 60;
+  return (
+    <>
+      <tr className="border-t border-slate-100 hover:bg-slate-50/50">
+        <td className="px-4 py-3 font-medium text-slate-800">{p.projectTitle}</td>
+        <td className="px-4 py-3"><Badge variant="outline" className="text-xs capitalize">{p.projectType || "—"}</Badge></td>
+        <td className="px-4 py-3 text-slate-600">{p.roleInProject || "—"}</td>
+        <td className="px-4 py-3 text-slate-600 max-w-[180px] truncate" title={p.toolsTechnologies}>{p.toolsTechnologies || "—"}</td>
+        <td className="px-4 py-3">
+          {p.projectLink ? (
+            <a href={p.projectLink} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline text-xs flex items-center gap-1">
+              <ExternalLink className="w-3 h-3" /> View
+            </a>
+          ) : <span className="text-slate-400 text-xs">—</span>}
+        </td>
+        <td className="px-4 py-3 text-slate-600">
+          {p.description ? (
+            hasDescription ? (
+              <button onClick={() => setExpanded(!expanded)} className="text-primary hover:text-primary/80 text-xs font-medium flex items-center gap-1">
+                <Eye className="w-3 h-3" /> {expanded ? "Hide" : "View"}
+              </button>
+            ) : <span className="text-xs">{p.description}</span>
+          ) : <span className="text-slate-400 text-xs">—</span>}
+        </td>
+      </tr>
+      {expanded && p.description && (
+        <tr className="bg-slate-50/80">
+          <td colSpan={6} className="px-4 py-3 border-t border-slate-100">
+            <p className="text-xs text-slate-600 whitespace-pre-wrap leading-relaxed">{p.description}</p>
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
+
 export default function CandidateDetail() {
   const [matched, params] = useRoute("/candidates/:id");
   const [, setLocation] = useLocation();
