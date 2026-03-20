@@ -13,6 +13,7 @@ import {
   X, Users, ArrowUpDown, CheckSquare, Square,
 } from "lucide-react";
 import { createPortal } from "react-dom";
+import { SearchableSelect } from "@/components/SearchableSelect";
 
 const STAGES = [
   "new", "reviewed", "screening", "shortlisted",
@@ -111,7 +112,10 @@ export default function Candidates() {
   const [order, setOrder] = useState<"asc" | "desc">("desc");
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [showFilters, setShowFilters] = useState(false);
-  const [filters, setFilters] = useState({ city: "", stage: "all", degree: "all", minCompletion: "", maxCompletion: "" });
+  const [filters, setFilters] = useState({
+    city: "", stage: "all", degree: "all", minCompletion: "", maxCompletion: "",
+    category: "", subcategory: "", skills: [] as string[], subjects: [] as string[], degreeName: "",
+  });
   const [actionMenuId, setActionMenuId] = useState<number | null>(null);
   const [stageDropdownId, setStageDropdownId] = useState<number | null>(null);
   const [showBulkStage, setShowBulkStage] = useState(false);
@@ -129,6 +133,17 @@ export default function Candidates() {
   if (filters.degree !== "all") params.degree = filters.degree;
   if (filters.minCompletion) params.minCompletion = filters.minCompletion;
   if (filters.maxCompletion) params.maxCompletion = filters.maxCompletion;
+  if (filters.category) params.category = filters.category;
+  if (filters.subcategory) params.subcategory = filters.subcategory;
+  if (filters.skills.length > 0) params.skills = filters.skills.join(",");
+  if (filters.subjects.length > 0) params.subjects = filters.subjects.join(",");
+  if (filters.degreeName) params.degreeName = filters.degreeName;
+
+  const { data: filterOptions } = useQuery({
+    queryKey: ["candidateFilterOptions"],
+    queryFn: () => api.getCandidateFilterOptions(),
+    staleTime: 5 * 60 * 1000,
+  });
 
   const { data, isLoading } = useQuery({
     queryKey: ["candidates", params],
@@ -192,7 +207,10 @@ export default function Candidates() {
     </th>
   );
 
-  const activeFilterCount = Object.entries(filters).filter(([k, v]) => v && v !== "all").length;
+  const activeFilterCount = Object.entries(filters).filter(([k, v]) => {
+    if (Array.isArray(v)) return v.length > 0;
+    return v && v !== "all";
+  }).length;
 
   return (
     <div className="p-6 space-y-4 max-w-full">
@@ -241,35 +259,111 @@ export default function Candidates() {
       </div>
 
       {showFilters && (
-        <div className="bg-slate-50 border rounded-lg p-4 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-3">
-          <div>
-            <label className="text-xs font-medium text-slate-500 mb-1 block">City</label>
-            <Input placeholder="Filter by city" value={filters.city} onChange={e => { setFilters(f => ({ ...f, city: e.target.value })); setPage(1); }} className="h-8 text-sm" />
+        <div className="bg-slate-50 border rounded-lg p-4 space-y-3">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+            <SearchableSelect
+              label="City"
+              options={filterOptions?.cities || []}
+              value={filters.city}
+              onChange={v => { setFilters(f => ({ ...f, city: v as string })); setPage(1); }}
+              placeholder="All Cities"
+            />
+            <SearchableSelect
+              label="Category"
+              options={(filterOptions?.categories || []).map((c: any) => c.value || c)}
+              value={filters.category}
+              onChange={v => { setFilters(f => ({ ...f, category: v as string, subcategory: "" })); setPage(1); }}
+              placeholder="All Categories"
+            />
+            <SearchableSelect
+              label="Subcategory"
+              options={
+                filters.category
+                  ? ((filterOptions?.categories || []).find((c: any) => (c.value || c) === filters.category)?.subcategories || filterOptions?.subcategories || [])
+                  : (filterOptions?.subcategories || [])
+              }
+              value={filters.subcategory}
+              onChange={v => { setFilters(f => ({ ...f, subcategory: v as string })); setPage(1); }}
+              placeholder="All Subcategories"
+              disabled={false}
+            />
+            <SearchableSelect
+              label="Skills"
+              options={filterOptions?.skills || []}
+              value={filters.skills}
+              onChange={v => { setFilters(f => ({ ...f, skills: v as string[] })); setPage(1); }}
+              placeholder="All Skills"
+              multiple
+            />
+            <SearchableSelect
+              label="Subjects"
+              options={filterOptions?.subjects || []}
+              value={filters.subjects}
+              onChange={v => { setFilters(f => ({ ...f, subjects: v as string[] })); setPage(1); }}
+              placeholder="All Subjects"
+              multiple
+            />
+            <SearchableSelect
+              label="Degree Name"
+              options={filterOptions?.degreeNames || []}
+              value={filters.degreeName}
+              onChange={v => { setFilters(f => ({ ...f, degreeName: v as string })); setPage(1); }}
+              placeholder="All Degree Names"
+            />
+            <div>
+              <label className="text-xs font-medium text-slate-500 mb-1 block">Stage</label>
+              <select className="w-full h-8 text-sm border rounded-md px-2 bg-white" value={filters.stage} onChange={e => { setFilters(f => ({ ...f, stage: e.target.value })); setPage(1); }}>
+                <option value="all">All Stages</option>
+                {STAGES.map(s => <option key={s} value={s}>{STAGE_LABELS[s]}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs font-medium text-slate-500 mb-1 block">Degree Level</label>
+              <select className="w-full h-8 text-sm border rounded-md px-2 bg-white" value={filters.degree} onChange={e => { setFilters(f => ({ ...f, degree: e.target.value })); setPage(1); }}>
+                <option value="all">All Levels</option>
+                {(filterOptions?.degreeLevels || ["PhD", "Masters", "Bachelor", "Diploma", "Intermediate", "Matric"]).map((d: string) => <option key={d} value={d}>{d}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs font-medium text-slate-500 mb-1 block">Min Profile %</label>
+              <Input type="number" min="0" max="100" placeholder="0" value={filters.minCompletion} onChange={e => { setFilters(f => ({ ...f, minCompletion: e.target.value })); setPage(1); }} className="h-8 text-sm" />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-slate-500 mb-1 block">Max Profile %</label>
+              <Input type="number" min="0" max="100" placeholder="100" value={filters.maxCompletion} onChange={e => { setFilters(f => ({ ...f, maxCompletion: e.target.value })); setPage(1); }} className="h-8 text-sm" />
+            </div>
           </div>
-          <div>
-            <label className="text-xs font-medium text-slate-500 mb-1 block">Stage</label>
-            <select className="w-full h-8 text-sm border rounded-md px-2 bg-white" value={filters.stage} onChange={e => { setFilters(f => ({ ...f, stage: e.target.value })); setPage(1); }}>
-              <option value="all">All Stages</option>
-              {STAGES.map(s => <option key={s} value={s}>{STAGE_LABELS[s]}</option>)}
-            </select>
-          </div>
-          <div>
-            <label className="text-xs font-medium text-slate-500 mb-1 block">Degree</label>
-            <select className="w-full h-8 text-sm border rounded-md px-2 bg-white" value={filters.degree} onChange={e => { setFilters(f => ({ ...f, degree: e.target.value })); setPage(1); }}>
-              <option value="all">All Degrees</option>
-              {["PhD", "Masters", "Bachelor", "Diploma", "Intermediate", "Matric"].map(d => <option key={d} value={d}>{d}</option>)}
-            </select>
-          </div>
-          <div>
-            <label className="text-xs font-medium text-slate-500 mb-1 block">Min Profile %</label>
-            <Input type="number" min="0" max="100" placeholder="0" value={filters.minCompletion} onChange={e => { setFilters(f => ({ ...f, minCompletion: e.target.value })); setPage(1); }} className="h-8 text-sm" />
-          </div>
-          <div>
-            <label className="text-xs font-medium text-slate-500 mb-1 block">Max Profile %</label>
-            <Input type="number" min="0" max="100" placeholder="100" value={filters.maxCompletion} onChange={e => { setFilters(f => ({ ...f, maxCompletion: e.target.value })); setPage(1); }} className="h-8 text-sm" />
-          </div>
-          <div className="col-span-full flex justify-end">
-            <Button variant="ghost" size="sm" onClick={() => { setFilters({ city: "", stage: "all", degree: "all", minCompletion: "", maxCompletion: "" }); setPage(1); }}>
+          {filters.skills.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 items-center">
+              <span className="text-[10px] text-slate-500 font-medium uppercase">Skills:</span>
+              {filters.skills.map(s => (
+                <span key={s} className="inline-flex items-center gap-1 px-2 py-0.5 bg-primary/10 text-primary rounded-full text-[11px] font-medium">
+                  {s}
+                  <button onClick={() => { setFilters(f => ({ ...f, skills: f.skills.filter(sk => sk !== s) })); setPage(1); }}>
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+          {filters.subjects.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 items-center">
+              <span className="text-[10px] text-slate-500 font-medium uppercase">Subjects:</span>
+              {filters.subjects.map(s => (
+                <span key={s} className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full text-[11px] font-medium">
+                  {s}
+                  <button onClick={() => { setFilters(f => ({ ...f, subjects: f.subjects.filter(sb => sb !== s) })); setPage(1); }}>
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+          <div className="flex justify-end">
+            <Button variant="ghost" size="sm" onClick={() => {
+              setFilters({ city: "", stage: "all", degree: "all", minCompletion: "", maxCompletion: "", category: "", subcategory: "", skills: [], subjects: [], degreeName: "" });
+              setPage(1);
+            }}>
               <X className="w-3 h-3 mr-1" /> Clear Filters
             </Button>
           </div>

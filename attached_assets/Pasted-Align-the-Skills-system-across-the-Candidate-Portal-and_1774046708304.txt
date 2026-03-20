@@ -1,0 +1,99 @@
+Align the Skills system across the Candidate Portal and Admin Job Posting Module so both use the same shared skills database, same structure, and same selection logic.
+Goal
+The skills used in:
+•	Candidate Profile → Skills & Expertise
+•	Admin Portal → Job Posting → Required Skills
+must come from the same master skills database and stay perfectly aligned for matching, filtering, and AI screening.
+________________________________________
+1) Single Shared Skills Database
+Create one central skills database for the whole platform.
+Use the same source for:
+•	candidate skills
+•	required job skills
+•	candidate filters
+•	job filters
+•	AI screening / matching
+Do not maintain separate skills lists for candidate portal and admin portal.
+________________________________________
+2) Common Skill Structure
+Use a consistent structure such as:
+•	Category
+•	Subcategory
+•	Skill Name
+Example:
+•	IT & Software → Backend Development → Node.js
+•	IT & Software → Frontend Development → React
+•	Accounting & Audit → Financial Accounting → QuickBooks
+This same structure must be used everywhere.
+________________________________________
+3) Candidate Portal Skills
+In Candidate Portal:
+•	candidate selects category
+•	then subcategory
+•	then skill(s)
+•	adds level
+•	adds years of experience
+These selected skills must be saved as linked records from the shared master skills database.
+________________________________________
+4) Admin Portal Job Skills
+In Admin Job Posting:
+•	recruiter selects category / subcategory
+•	required skills field should search from the same master skills database
+•	show searchable suggestions while typing
+•	selected skills should map to the same skill IDs used in candidate profiles
+Do not allow disconnected free-text skills as the main method.
+________________________________________
+5) Matching & Screening Alignment
+Because both systems use the same skills database:
+•	candidate-job matching should become accurate
+•	AI screening should compare shared skill IDs, not inconsistent text values
+•	filters across candidate and job modules should stay consistent
+________________________________________
+6) Searchable Skill Selector
+Use the same searchable dropdown / selector behavior in both systems:
+•	search by skill name
+•	optionally search by category / subcategory
+•	show matching results clearly
+•	allow multi-select where relevant
+Candidate Portal:
+•	multi-select skills within selected category/subcategory
+Job Posting:
+•	multi-select required skills for the role
+________________________________________
+7) Skill Creation / Missing Skill Logic
+If a skill is not found:
+•	do not silently create random free-text records from the form
+•	use a controlled process such as:
+o	suggest closest existing skills
+o	optional admin-only ability to add new master skills
+This prevents duplicate or messy skill data.
+________________________________________
+8) Data Relationships
+Align database so:
+•	one master skills table stores all skills
+•	candidate skills link to master skill IDs
+•	job required skills link to master skill IDs
+•	categories and subcategories are shared taxonomy tables if needed
+Suggested structure:
+•	skill_categories
+•	skill_subcategories
+•	skills
+•	candidate_skills
+•	job_skills
+________________________________________
+9) UI / UX Alignment
+Keep the skills experience consistent across both portals:
+•	same naming
+•	same category paths
+•	same searchable behavior
+•	same selected chip/tag style where possible
+•	same scalable logic for large database search
+________________________________________
+10) Final Goal
+Create one fully aligned skills ecosystem where Candidate Portal and Admin Job Posting both use the same structured skills database, enabling:
+•	accurate job matching
+•	clean filtering
+•	consistent data
+•	better AI screening
+•	easier long-term scaling
+

@@ -17,6 +17,7 @@ import {
   candidateDocumentsTable,
   candidatePrivacySettingsTable,
   candidateSecuritySettingsTable,
+  jobCategoriesTable,
 } from "@workspace/db";
 import { eq, and, ilike, or, sql, desc, asc, count, inArray } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -456,9 +457,56 @@ router.post("/jobs/bulk-action", async (req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
 
+router.get("/candidates/filter-options", async (req, res) => {
+  try {
+    const allSkills = await db.select({ skillName: candidateSkillsTable.skillName, skillCategory: candidateSkillsTable.skillCategory }).from(candidateSkillsTable);
+    const allEducation = await db.select({ degreeLevel: candidateEducationTable.degreeLevel, degreeTitle: candidateEducationTable.degreeTitle, majorSubjects: candidateEducationTable.majorSubjects }).from(candidateEducationTable);
+    const allProfiles = await db.select({ city: candidateProfilesTable.city }).from(candidateProfilesTable);
+    const allJobs = await db.select({ jobCategory: publishedJobsTable.jobCategory, jobSubcategory: publishedJobsTable.jobSubcategory }).from(publishedJobsTable);
+    const categories = await db.select().from(jobCategoriesTable);
+
+    const skillNames = [...new Set(allSkills.map(s => s.skillName).filter(Boolean))].sort();
+    const skillCategories = [...new Set(allSkills.map(s => s.skillCategory).filter(Boolean))].sort();
+    const subjects = [...new Set(allEducation.map(e => e.majorSubjects).filter(Boolean))].sort();
+    const degreeNames = [...new Set(allEducation.map(e => e.degreeTitle).filter(Boolean))].sort();
+    const degreeLevels = [...new Set(allEducation.map(e => e.degreeLevel).filter(Boolean))].sort();
+    const cities = [...new Set(allProfiles.map(p => p.city).filter(Boolean))].sort();
+
+    const jobCategories = [...new Set(allJobs.map(j => j.jobCategory).filter(Boolean))].sort();
+    const jobSubcategories = [...new Set(allJobs.map(j => j.jobSubcategory).filter(Boolean))].sort();
+
+    const parentCategories = categories.filter(c => !c.parentId);
+    const subcategoryMap: Record<number, { id: number; name: string }[]> = {};
+    categories.filter(c => c.parentId).forEach(c => {
+      if (!subcategoryMap[c.parentId!]) subcategoryMap[c.parentId!] = [];
+      subcategoryMap[c.parentId!].push({ id: c.id, name: c.name });
+    });
+
+    const categoryOptions = parentCategories.length > 0
+      ? parentCategories.map(c => ({ value: c.name, label: c.name, subcategories: (subcategoryMap[c.id] || []).map(s => s.name) }))
+      : jobCategories.map(c => ({ value: c, label: c, subcategories: [] as string[] }));
+
+    const allSubcategories = parentCategories.length > 0
+      ? categories.filter(c => c.parentId).map(c => c.name)
+      : jobSubcategories;
+
+    res.json({
+      categories: categoryOptions,
+      subcategories: [...new Set(allSubcategories)].sort(),
+      skillCategories,
+      skills: skillNames,
+      subjects,
+      degreeNames,
+      degreeLevels,
+      cities,
+    });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
 router.get("/candidates", async (req, res) => {
   try {
-    const { search, page = "1", limit = "20", sort, order, city, stage, status, degree, minCompletion, maxCompletion, fromDate, toDate } = req.query as Record<string, string>;
+    const { search, page = "1", limit = "20", sort, order, city, stage, status, degree, minCompletion, maxCompletion, fromDate, toDate,
+      category, subcategory, skills: skillsFilter, subjects: subjectsFilter, degreeName } = req.query as Record<string, string>;
 
     const allProfiles = await db.select().from(candidateProfilesTable).orderBy(desc(candidateProfilesTable.createdAt));
     const allInsights = await db.select().from(candidateProfileInsightsTable);
@@ -537,6 +585,46 @@ router.get("/candidates", async (req, res) => {
     if (maxCompletion) candidates = candidates.filter(c => c.completionPercentage <= parseInt(maxCompletion));
     if (fromDate) candidates = candidates.filter(c => c.createdAt && new Date(c.createdAt) >= new Date(fromDate));
     if (toDate) candidates = candidates.filter(c => c.createdAt && new Date(c.createdAt) <= new Date(toDate));
+
+    if (skillsFilter) {
+      const filterSkills = skillsFilter.split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+      if (filterSkills.length > 0) {
+        candidates = candidates.filter(c => {
+          const cSkills = (skillsMap.get(c.id) || []).map((sk: any) => sk.skillName?.toLowerCase());
+          return filterSkills.some(fs => cSkills.includes(fs));
+        });
+      }
+    }
+    if (subjectsFilter) {
+      const filterSubjects = subjectsFilter.split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+      if (filterSubjects.length > 0) {
+        candidates = candidates.filter(c => {
+          const cSubjects = (educationMap.get(c.id) || []).map((e: any) => e.majorSubjects?.toLowerCase()).filter(Boolean);
+          return filterSubjects.some(fs => cSubjects.some((cs: string) => cs.includes(fs)));
+        });
+      }
+    }
+    if (degreeName) {
+      const dn = degreeName.toLowerCase();
+      candidates = candidates.filter(c => {
+        const cDegrees = (educationMap.get(c.id) || []).map((e: any) => e.degreeTitle?.toLowerCase()).filter(Boolean);
+        return cDegrees.some((d: string) => d.includes(dn));
+      });
+    }
+    if (category) {
+      const cat = category.toLowerCase();
+      candidates = candidates.filter(c => {
+        const cSkillCats = (skillsMap.get(c.id) || []).map((sk: any) => sk.skillCategory?.toLowerCase()).filter(Boolean);
+        return cSkillCats.some((sc: string) => sc.includes(cat));
+      });
+    }
+    if (subcategory) {
+      const sub = subcategory.toLowerCase();
+      candidates = candidates.filter(c => {
+        const cSkillCats = (skillsMap.get(c.id) || []).map((sk: any) => sk.skillCategory?.toLowerCase()).filter(Boolean);
+        return cSkillCats.some((sc: string) => sc.includes(sub));
+      });
+    }
 
     if (sort) {
       const dir = order === "asc" ? 1 : -1;
