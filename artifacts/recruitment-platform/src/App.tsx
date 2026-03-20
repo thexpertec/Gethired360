@@ -11,6 +11,10 @@ import CandidateCV from "@/pages/CandidateCV";
 import JobDetail from "@/pages/JobDetail";
 import RecruiterCandidateView from "@/pages/RecruiterCandidateView";
 import PublicProfile from "@/pages/PublicProfile";
+import HelpCenter from "@/pages/HelpCenter";
+import ContactUs from "@/pages/ContactUs";
+import PrivacyPolicy from "@/pages/PrivacyPolicy";
+import TermsOfService from "@/pages/TermsOfService";
 import NotFound from "@/pages/not-found";
 import { ChatWidget } from "@/components/ChatWidget";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
@@ -35,6 +39,10 @@ function Router() {
       <Route path="/candidate/:id/cv" component={CandidateCV} />
       <Route path="/candidate/:id" component={CandidateDashboard} />
       <Route path="/recruiter/:id" component={RecruiterCandidateView} />
+      <Route path="/help" component={HelpCenter} />
+      <Route path="/contact" component={ContactUs} />
+      <Route path="/privacy" component={PrivacyPolicy} />
+      <Route path="/terms" component={TermsOfService} />
       <Route component={NotFound} />
     </Switch>
   );

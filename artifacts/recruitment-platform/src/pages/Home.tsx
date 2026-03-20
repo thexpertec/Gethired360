@@ -667,19 +667,17 @@ function Footer() {
             <h4 className="font-semibold text-white mb-4">For Employers</h4>
             <ul className="space-y-2.5 text-sm text-slate-400">
               <li><Link href="/register" className="hover:text-primary transition-colors">Post a Job</Link></li>
-              <li><a href="#how-it-works" className="hover:text-primary transition-colors">Talent Solutions</a></li>
               <li><a href="#how-it-works" className="hover:text-primary transition-colors">How It Works</a></li>
-              <li><a href="#" className="hover:text-primary transition-colors">Pricing</a></li>
             </ul>
           </div>
 
           <div>
             <h4 className="font-semibold text-white mb-4">Support</h4>
             <ul className="space-y-2.5 text-sm text-slate-400">
-              <li><a href="#" className="hover:text-primary transition-colors">Help Center</a></li>
-              <li><a href="#" className="hover:text-primary transition-colors">Contact Us</a></li>
-              <li><a href="#" className="hover:text-primary transition-colors">Privacy Policy</a></li>
-              <li><a href="#" className="hover:text-primary transition-colors">Terms of Service</a></li>
+              <li><Link href="/help" className="hover:text-primary transition-colors">Help Center</Link></li>
+              <li><Link href="/contact" className="hover:text-primary transition-colors">Contact Us</Link></li>
+              <li><Link href="/privacy" className="hover:text-primary transition-colors">Privacy Policy</Link></li>
+              <li><Link href="/terms" className="hover:text-primary transition-colors">Terms of Service</Link></li>
             </ul>
           </div>
 
@@ -712,7 +710,8 @@ function Footer() {
             <div className="flex items-center gap-4 text-xs text-slate-500">
               <Link href="/login" className="hover:text-primary transition-colors">Sign In</Link>
               <Link href="/register" className="hover:text-primary transition-colors">Register</Link>
-              <a href="#" className="hover:text-primary transition-colors">Sitemap</a>
+              <Link href="/privacy" className="hover:text-primary transition-colors">Privacy</Link>
+              <Link href="/terms" className="hover:text-primary transition-colors">Terms</Link>
             </div>
           </div>
         </div>

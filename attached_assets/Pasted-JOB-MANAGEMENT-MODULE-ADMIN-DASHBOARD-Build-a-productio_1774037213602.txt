@@ -1,0 +1,475 @@
+JOB MANAGEMENT MODULE – ADMIN DASHBOARD
+Build a production-grade Job Management Module for the Admin Dashboard in a modern ATS style. This module should act as the central hiring control system, combining job management, candidate screening, pipeline tracking, and analytics.
+________________________________________
+1) Jobs Management Dashboard
+Create a centralized Jobs Table Dashboard.
+Table Columns
+Each row should include:
+•	Job Title
+•	Job Category
+•	Job Type
+•	Work Mode
+•	Location
+•	Assigned Recruiter / HR
+•	Posted Date
+•	Application Deadline
+•	Time to Deadline (auto-calculated)
+•	Applicants Count
+•	Shortlisted Count
+•	Recommended Candidates Count (Score ≥ 70)
+•	Status (change it from the table)
+o	Draft
+o	Open
+o	Closed
+•	Last Updated
+•	Actions:
+o	View Applicants
+o	View Job
+o	Duplicate
+o	Edit
+o	Delete
+________________________________________
+2) Unified Top Summary & Analytics
+Add a single Top Summary Section (merged counters + analytics).
+Summary Cards
+•	Total Jobs
+•	Draft Jobs
+•	Open Jobs
+•	Closed Jobs
+•	Jobs Closing Soon
+•	Recently Posted Jobs
+•	Total Applications
+•	Total Shortlisted
+•	Total Recommended
+•	Total Hired
+Behavior
+•	Cards update dynamically with filters
+•	Clicking a card applies filter to table
+•	Show trends:
+o	↑ / ↓ indicators
+________________________________________
+3) Search & Filters System
+Quick Search
+•	Search by Job Title (instant search)
+Quick Filters (Always Visible)
+•	Status
+•	Job Type
+•	Work Mode
+•	Location
+•	Job Category
+•	Assigned Recruiter
+Advanced Filters (Collapsible)
+•	Skills (multi-select)
+•	Posted Date Range
+•	Deadline Range
+•	Applicants Range
+•	Shortlisted Range
+•	Recommended Range
+•	Jobs Closing Soon
+•	Recently Posted (last 30 days)
+Filter Actions
+•	Apply Filters
+•	Reset Filters
+________________________________________
+4) Professional Table UX
+Features
+•	Sortable columns:
+o	Posted Date
+o	Deadline
+o	Applicants
+o	Shortlisted
+o	Recommended
+•	Sticky header
+•	Pagination
+•	Row hover state
+•	Status badges (color-coded):
+o	Draft = neutral
+o	Open = success
+o	Closed = muted/danger
+•	Bulk selection (checkbox)
+Bulk Actions
+•	Open Jobs
+•	Close Jobs
+•	Delete Jobs
+•	Assign Recruiter
+________________________________________
+5) Smart Visual Indicators
+•	Closing Soon badge (deadline near)
+•	High Volume (many applicants)
+•	Low Applications
+•	Draft clearly separated
+•	Time-to-deadline indicator
+________________________________________
+6) Create Job Page (Smart Multi-Step Form)
+Step 1: Basic Info
+•	Job Title (auto-suggest roles)
+•	Number of Positions
+•	Job Type
+•	Work Mode
+•	Location (only if Onsite/Hybrid)
+•	Salary:
+o	Min / Max
+o	OR Negotiable toggle
+•	Assigned Recruiter
+________________________________________
+Step 2: Job Requirements
+A) Core Requirements
+•	Job Category (category > subcategory)
+•	Required Skills (multi-select)
+•	Experience (range)
+•	Education Level
+•	Relevant Degree
+B) Additional Preferences (Collapsible)
+•	Subjects
+•	Certifications Required
+•	Certifications Optional
+•	Application Deadline
+Smart Behavior
+•	Auto-suggest skills based on category
+•	Allow editable suggestions
+•	Allow templates for common roles
+________________________________________
+Step 3: Job Details
+•	Job Overview (required short summary)
+•	Full Job Description (rich editor)
+•	Support Word paste with formatting
+Sections:
+•	Responsibilities
+•	Requirements
+•	Benefits
+•	Notes
+AI Support
+•	“Generate Job Description” button
+________________________________________
+Step 4: Publish
+•	Save Draft
+•	Preview
+•	Publish
+Logic
+•	Draft → hidden
+•	Open → public + active
+•	Closed → stops applications
+________________________________________
+7) Job Detail View (Admin Control Center)
+Use tab-based layout:
+Tabs
+Overview
+•	Full job details
+•	Edit / Status control
+Applicants
+•	Full applicant table
+Screening
+•	AI screening results
+Pipeline
+•	Hiring stages
+Activity Log
+•	All actions history
+________________________________________
+Admin Controls
+•	Edit Job
+•	Change Status
+•	Duplicate
+•	Assign Recruiter
+•	Run / Re-run AI Screening
+________________________________________
+8) Applicants (Inside Job Detail)
+Table Columns
+•	Candidate ID
+•	Photo
+•	Name
+•	Email
+•	Phone
+•	City
+•	Profile Completion
+•	Match Score
+•	Highest Degree
+•	Experience
+•	Skills Count
+•	Application Date
+•	Pipeline Stage
+•	Status
+•	Actions:
+o	View Profile
+o	Shortlist
+o	Reject
+o	Move to Interview
+Filters
+•	Score Range
+•	Experience
+•	Degree
+•	Skills
+•	Location
+•	Stage
+•	Status
+________________________________________
+9) AI Screening System (Unified)
+Behavior
+•	Uses job requirements
+•	Evaluates:
+o	skills
+o	experience
+o	education
+o	degree
+o	certifications
+o	preferences
+Output
+•	Score (out of 100)
+•	Ranking (high → low)
+Rules
+•	Recommended = Score ≥ 70
+Controls
+•	Auto-run on application
+•	Manual re-run
+•	Show top candidates
+________________________________________
+10) Hiring Pipeline (Per Job)
+Stages
+•	Applied
+•	Screening
+•	Shortlisted
+•	Interview Scheduled
+•	Interview Completed
+•	Evaluation
+•	Recommended
+•	Hired
+•	Rejected
+•	On Hold
+Behavior
+•	Candidate moves per job
+•	Stage counts shown
+•	Editable from table/profile
+________________________________________
+11) Assignment & Ownership
+Fields
+•	Assigned Recruiter
+•	Created By
+•	Last Updated By
+Logic
+•	Recruiter-based filtering
+•	Ownership tracking
+________________________________________
+12) Additional Enterprise Features
+Add:
+•	Job Version History
+•	Auto-close job on deadline
+•	Notifications:
+o	new applicant
+o	job closing
+•	Duplicate detection (candidate level)
+•	Application Source tracking
+________________________________________
+13) UI / UX Requirements
+•	Dashboard-first design
+•	Multi-step form
+•	Collapsible sections
+•	Searchable inputs
+•	Minimal, fast, clean
+•	Strong hierarchy
+•	Mobile responsive
+•	Empty states (no jobs / no applicants)
+________________________________________
+14) Goal
+Create a production-grade ATS Job Management System where recruiters can:
+•	create jobs quickly
+•	manage jobs centrally
+•	screen candidates automatically
+•	rank candidates using AI
+•	track hiring pipeline
+•	assign responsibilities
+•	monitor performance
+ 
+SYSTEM INTEGRATION INSTRUCTIONS
+Align Admin ATS (Job Management Module), Candidate Portal, and Public Website into one fully dynamic recruitment ecosystem.
+The goal is to ensure all three systems share the same database, logic, and workflows so data flows automatically across the platform.
+________________________________________
+1) CORE ARCHITECTURE (SINGLE SOURCE OF TRUTH)
+Create a centralized database used by:
+•	Admin Dashboard (ATS)
+•	Candidate Portal
+•	Public Website (Jobs Listing)
+Core Entities (Shared)
+•	Users (Admin / Recruiter / Candidate)
+•	Candidates Profiles
+•	Jobs
+•	Applications
+•	Skills
+•	Categories
+•	Pipeline Stages
+•	Screening Scores
+•	Notes / Activity Logs
+👉 All modules must read/write from the same database, not separate systems.
+________________________________________
+2) JOB FLOW (ADMIN → WEBSITE → CANDIDATE)
+Step 1: Admin Creates Job
+•	Job saved in database
+•	Status:
+o	Draft → not visible anywhere
+o	Open → visible on website + candidate portal
+o	Closed → hidden from applications
+Step 2: Website Sync
+•	Public website automatically:
+o	fetches all Open jobs
+o	displays them in job listings
+Step 3: Candidate Portal Sync
+•	Candidates can:
+o	view jobs
+o	filter jobs
+o	apply directly using profile
+👉 No manual sync required — all real-time from DB
+________________________________________
+3) CANDIDATE PROFILE → APPLICATION FLOW
+Candidate Portal
+•	Candidate completes profile:
+o	skills
+o	education
+o	experience
+o	preferences
+Application Process
+•	When candidate clicks Apply:
+o	create Application record
+o	link:
+	Candidate ID
+	Job ID
+________________________________________
+4) APPLICATION → ADMIN ATS FLOW
+On Application Submission:
+Automatically trigger:
+1) AI Screening
+•	Compare candidate profile with job requirements
+•	Generate:
+o	Score (0–100)
+o	Matching insights
+2) Ranking
+•	Rank candidate among all applicants for that job
+3) Pipeline Entry
+•	Add candidate to:
+o	Stage = Applied
+4) Admin Dashboard Update
+•	Update:
+o	Applicants count
+o	Recommended candidates (Score ≥ 70)
+________________________________________
+5) PIPELINE SYNCHRONIZATION
+Pipeline must be job-specific and dynamic.
+When Admin updates stage:
+•	Applied → Screening → Shortlisted → Interview → Hired
+👉 Update should reflect in:
+•	Admin Dashboard
+•	Candidate Portal (status visibility)
+Candidate View
+Candidate should see:
+•	Application Status
+•	Stage (e.g., “Shortlisted”, “Interview Scheduled”)
+________________________________________
+6) SCREENING SYSTEM INTEGRATION
+Job-Based Screening
+•	Each job stores requirements
+•	Screening runs:
+o	automatically on apply
+o	manually by admin
+Global Candidate Screening
+•	Admin can screen all candidates without job context
+👉 Both systems use SAME scoring engine
+________________________________________
+7) JOB MANAGEMENT ↔ CANDIDATE SYSTEM LINK
+Job Requirements drive:
+•	Screening scores
+•	Candidate recommendations
+•	Filtering
+Candidate Data drives:
+•	Skill matching
+•	Ranking
+•	Shortlisting
+👉 Ensure:
+•	Same skills database
+•	Same category structure
+•	Same education taxonomy
+________________________________________
+8) WEBSITE INTEGRATION
+Public Website
+•	Shows:
+o	Open Jobs
+o	Job Details
+Apply Flow
+•	If user not logged in:
+o	redirect to login/register
+•	After login:
+o	apply with profile
+Dynamic Behavior
+•	Jobs auto-update
+•	No static content
+________________________________________
+9) ROLE-BASED SYSTEM
+Define system roles:
+Admin
+•	Full control
+•	Job + candidate + analytics
+Recruiter / HR
+•	Assigned jobs only
+•	Manage applicants
+Candidate
+•	Profile + job applications
+👉 Use role-based access control (RBAC)
+________________________________________
+10) AUTOMATION LAYER
+Implement system automation:
+On Job Creation
+•	Ready for screening
+On Application
+•	Auto scoring
+•	Auto ranking
+•	Add to pipeline
+On Deadline
+•	Auto-close job
+Notifications
+•	New applicant → Admin
+•	Shortlisted → Candidate
+•	Interview → Candidate
+________________________________________
+11) ACTIVITY & TRACKING
+Track everything:
+Logs
+•	Job created / edited
+•	Candidate applied
+•	Status changed
+•	Screening run
+Purpose
+•	transparency
+•	audit
+•	recruiter tracking
+________________________________________
+12) DATA CONSISTENCY RULES
+Ensure:
+•	One candidate profile per user
+•	One application per job per candidate
+•	No duplicate records
+•	Real-time updates across modules
+________________________________________
+13) UI SYNCHRONIZATION
+Admin Dashboard
+•	Full control + analytics
+Candidate Portal
+•	Simple, clean, action-focused
+Website
+•	Minimal, conversion-focused
+👉 Same data, different UI experience
+________________________________________
+14) PERFORMANCE & SCALABILITY
+•	Use pagination for tables
+•	Optimize queries for:
+o	jobs
+o	applications
+o	screening
+•	Make filtering fast
+•	Design scalable schema
+________________________________________
+15) FINAL GOAL
+Create a fully connected recruitment ecosystem where:
+•	Admin creates jobs
+•	Website shows jobs
+•	Candidates apply
+•	System screens automatically
+•	Admin manages pipeline
+•	Candidates track progress
+👉 Everything should be real-time, automated, and connected
+

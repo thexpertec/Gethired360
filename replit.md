@@ -28,6 +28,10 @@ A full-featured recruitment platform with a 12-section candidate profile dashboa
 - `/candidate/:id` — Full candidate dashboard (12 profile + 5 portal sections)
 - `/candidate/:id/cv` — Print-ready CV page for PDF download
 - `/recruiter/:id` — Shared candidate profile view (accessed via candidate-shared links, no public listing)
+- `/help` — Help Center (FAQ page with expandable categories)
+- `/contact` — Contact Us (contact form + info)
+- `/privacy` — Privacy Policy
+- `/terms` — Terms of Service
 
 ### Candidate Dashboard Sections
 
