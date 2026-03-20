@@ -56,4 +56,8 @@ export const api = {
   updateApplicationStatus: (id: number, status: string) => request(`/applications/${id}/status`, { method: "PUT", body: JSON.stringify({ status }) }),
   bulkAction: (jobIds: number[], action: string, recruiterId?: number) => request("/jobs/bulk-action", { method: "POST", body: JSON.stringify({ jobIds, action, recruiterId }) }),
   getCandidates: (params: Record<string, string>) => request(`/candidates?${new URLSearchParams(params)}`),
+  getCandidate: (id: number) => request(`/candidates/${id}`),
+  deleteCandidate: (id: number) => request(`/candidates/${id}`, { method: "DELETE" }),
+  updateCandidateStage: (id: number, stage: string, applicationId?: number) => request(`/candidates/${id}/stage`, { method: "PUT", body: JSON.stringify({ stage, applicationId }) }),
+  bulkCandidateAction: (candidateIds: number[], action: string, stage?: string) => request("/candidates/bulk-action", { method: "POST", body: JSON.stringify({ candidateIds, action, stage }) }),
 };

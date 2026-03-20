@@ -152,7 +152,8 @@ A full admin ATS (Applicant Tracking System) dashboard for managing jobs, applic
 - `/admin/jobs/new` — Single-page ATS job form (scrollable sections with sticky nav, per-section save, Tiptap rich text editors)
 - `/admin/jobs/:id` — Job detail with tabs (Overview, Applicants, Pipeline, Activity)
 - `/admin/jobs/:id/edit` — Same single-page ATS form in edit mode (pre-filled, section-wise PATCH saves)
-- `/admin/candidates` — Candidate browser with search
+- `/admin/candidates` — ATS candidate table with search, filters, sorting, bulk actions, stage management, pagination
+- `/admin/candidates/:id` — Full candidate profile view (tabs: Overview, Education, Experience, Skills, Certifications, Projects, Applications)
 
 ### Admin API Routes (`/api/admin/`)
 - `POST /api/admin/login` — Returns user + token (24h expiry)
@@ -161,6 +162,11 @@ A full admin ATS (Applicant Tracking System) dashboard for managing jobs, applic
 - `PATCH /api/admin/jobs/:id/section` — Section-wise save (basicInfo, requirements, description, settings)
 - Applicant pipeline stages: applied → screening → shortlisted → interview → offered → hired → rejected
 - Activity log per job for audit trail
+- `GET /api/admin/candidates` — Rich candidate list with insights, skills, education, experience, applications data; search/filter/sort/pagination
+- `GET /api/admin/candidates/:id` — Full candidate profile with all related data (education, experience, skills, certifications, projects, strengths, preferences, documents, applications)
+- `DELETE /api/admin/candidates/:id` — Delete candidate
+- `PUT /api/admin/candidates/:id/stage` — Update candidate pipeline stage
+- `POST /api/admin/candidates/bulk-action` — Bulk delete or stage update
 
 ### Admin Database Tables
 - `admin_users` — admin/recruiter accounts (bcrypt passwords)

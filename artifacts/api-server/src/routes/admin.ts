@@ -579,7 +579,7 @@ router.get("/candidates/:id", async (req, res) => {
     const documents = await db.select().from(candidateDocumentsTable).where(eq(candidateDocumentsTable.candidateId, id));
     const [privacy] = await db.select().from(candidatePrivacySettingsTable).where(eq(candidatePrivacySettingsTable.candidateId, id));
 
-    const applications = await db.select().from(jobApplicationsTable).where(eq(jobApplicationsTable.candidateId, id));
+    const applications = await db.select().from(jobApplicationsTable).where(eq(jobApplicationsTable.candidateId, id)).orderBy(desc(jobApplicationsTable.appliedAt));
     const jobIds = applications.map(a => a.jobId);
     let appliedJobs: any[] = [];
     if (jobIds.length > 0) {

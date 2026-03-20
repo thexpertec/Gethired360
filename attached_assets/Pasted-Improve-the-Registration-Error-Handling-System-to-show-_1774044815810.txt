@@ -1,0 +1,59 @@
+Improve the Registration Error Handling System to show clear, user-friendly, and field-specific error messages instead of a generic “Internal server error”.
+Goal
+Help users understand exactly what went wrong and how to fix it during registration.
+________________________________________
+1) Replace Generic Error
+Current:
+•	“Internal server error” ❌
+Replace with:
+•	Specific, meaningful error messages based on validation
+________________________________________
+2) Field-Level Error Messages
+Show errors directly below each field:
+Email
+•	“This email is already registered”
+•	“Invalid email format”
+Phone Number
+•	“This phone number is already registered”
+•	“Phone number must be 10 digits”
+Password
+•	“Password must be at least 6 characters”
+•	“Password is too weak”
+•	Optional: show requirements (uppercase, number, etc.)
+Name
+•	“Full name is required”
+________________________________________
+3) Real-Time Validation
+•	Validate fields while typing or on blur
+•	Show errors instantly (no need to submit form first)
+________________________________________
+4) Top Error Summary (Optional)
+If submission fails:
+•	Show a clean alert at top:
+“Please fix the highlighted errors below”
+Avoid technical messages like:
+•	server errors
+•	stack traces
+________________________________________
+5) Backend Error Mapping
+Map backend responses to UI messages:
+Example:
+•	EMAIL_EXISTS → “This email is already registered”
+•	PHONE_EXISTS → “This phone number is already registered”
+•	WEAK_PASSWORD → “Password is too weak”
+Do NOT expose raw backend error text
+________________________________________
+6) UX Improvements
+•	Highlight invalid fields with red border
+•	Auto-focus first error field
+•	Remove error once corrected
+•	Keep design clean and consistent
+________________________________________
+7) Success State
+On successful registration:
+•	Show success message OR redirect to dashboard
+•	No leftover error messages
+________________________________________
+Goal
+Create a clean, user-friendly registration experience where users clearly understand errors and can fix them instantly without confusion.
+

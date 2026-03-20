@@ -10,6 +10,7 @@ import Jobs from "@/pages/Jobs";
 import JobDetail from "@/pages/JobDetail";
 import JobForm from "@/pages/JobForm";
 import Candidates from "@/pages/Candidates";
+import CandidateDetail from "@/pages/CandidateDetail";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
@@ -30,6 +31,7 @@ function Router() {
       <Route path="/jobs/:id/edit"><ProtectedRoute component={JobForm} /></Route>
       <Route path="/jobs/:id"><ProtectedRoute component={JobDetail} /></Route>
       <Route path="/jobs"><ProtectedRoute component={Jobs} /></Route>
+      <Route path="/candidates/:id"><ProtectedRoute component={CandidateDetail} /></Route>
       <Route path="/candidates"><ProtectedRoute component={Candidates} /></Route>
       <Route component={NotFound} />
     </Switch>

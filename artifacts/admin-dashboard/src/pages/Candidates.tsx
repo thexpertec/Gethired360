@@ -1,18 +1,66 @@
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useState, useMemo } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Search, ChevronLeft, ChevronRight, Mail, Phone, MapPin } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
+import { useLocation } from "wouter";
+import {
+  Search, ChevronLeft, ChevronRight, ChevronDown, ChevronUp,
+  MoreHorizontal, Eye, ExternalLink, Pencil, Trash2, Filter,
+  X, Users, ArrowUpDown, CheckSquare, Square,
+} from "lucide-react";
+
+const STAGES = [
+  "new", "reviewed", "screening", "shortlisted",
+  "interview_scheduled", "interview_completed", "evaluation",
+  "recommended", "hired", "rejected", "on_hold",
+];
+
+const STAGE_LABELS: Record<string, string> = {
+  new: "New", reviewed: "Reviewed", screening: "Screening",
+  shortlisted: "Shortlisted", interview_scheduled: "Interview Scheduled",
+  interview_completed: "Interview Completed", evaluation: "Evaluation",
+  recommended: "Recommended", hired: "Hired", rejected: "Rejected",
+  on_hold: "On Hold", pending: "New",
+};
+
+const STAGE_COLORS: Record<string, string> = {
+  new: "bg-slate-100 text-slate-700", reviewed: "bg-blue-100 text-blue-700",
+  screening: "bg-cyan-100 text-cyan-700", shortlisted: "bg-indigo-100 text-indigo-700",
+  interview_scheduled: "bg-purple-100 text-purple-700", interview_completed: "bg-violet-100 text-violet-700",
+  evaluation: "bg-amber-100 text-amber-700", recommended: "bg-emerald-100 text-emerald-700",
+  hired: "bg-green-100 text-green-800", rejected: "bg-red-100 text-red-700",
+  on_hold: "bg-orange-100 text-orange-700", pending: "bg-slate-100 text-slate-700",
+};
 
 export default function Candidates() {
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [sort, setSort] = useState("");
+  const [order, setOrder] = useState<"asc" | "desc">("desc");
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [showFilters, setShowFilters] = useState(false);
+  const [filters, setFilters] = useState({ city: "", stage: "all", degree: "all", minCompletion: "", maxCompletion: "" });
+  const [actionMenuId, setActionMenuId] = useState<number | null>(null);
+  const [stageDropdownId, setStageDropdownId] = useState<number | null>(null);
+  const [showBulkStage, setShowBulkStage] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
 
   const params: Record<string, string> = { page: String(page), limit: "20" };
   if (search) params.search = search;
+  if (sort) { params.sort = sort; params.order = order; }
+  if (filters.city) params.city = filters.city;
+  if (filters.stage !== "all") params.stage = filters.stage;
+  if (filters.degree !== "all") params.degree = filters.degree;
+  if (filters.minCompletion) params.minCompletion = filters.minCompletion;
+  if (filters.maxCompletion) params.maxCompletion = filters.maxCompletion;
 
   const { data, isLoading } = useQuery({
     queryKey: ["candidates", params],
@@ -23,74 +71,311 @@ export default function Candidates() {
   const totalPages = data?.totalPages || 1;
   const total = data?.total || 0;
 
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => api.deleteCandidate(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["candidates"] });
+      toast({ title: "Candidate deleted" });
+      setDeleteConfirm(null);
+    },
+  });
+
+  const stageMutation = useMutation({
+    mutationFn: ({ id, stage }: { id: number; stage: string }) => api.updateCandidateStage(id, stage),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["candidates"] });
+      setStageDropdownId(null);
+    },
+  });
+
+  const bulkMutation = useMutation({
+    mutationFn: ({ action, stage }: { action: string; stage?: string }) =>
+      api.bulkCandidateAction(Array.from(selected), action, stage),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["candidates"] });
+      setSelected(new Set());
+      setShowBulkStage(false);
+      toast({ title: "Bulk action completed" });
+    },
+  });
+
+  const toggleSort = (col: string) => {
+    if (sort === col) { setOrder(o => o === "asc" ? "desc" : "asc"); }
+    else { setSort(col); setOrder("asc"); }
+    setPage(1);
+  };
+
+  const allSelected = candidates.length > 0 && candidates.every((c: any) => selected.has(c.id));
+  const toggleAll = () => {
+    if (allSelected) setSelected(new Set());
+    else setSelected(new Set(candidates.map((c: any) => c.id)));
+  };
+  const toggleOne = (id: number) => {
+    const s = new Set(selected);
+    s.has(id) ? s.delete(id) : s.add(id);
+    setSelected(s);
+  };
+
+  const SortHeader = ({ col, label, className = "" }: { col: string; label: string; className?: string }) => (
+    <th className={`px-3 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider cursor-pointer hover:text-slate-700 select-none whitespace-nowrap ${className}`} onClick={() => toggleSort(col)}>
+      <span className="inline-flex items-center gap-1">{label}
+        {sort === col ? (order === "asc" ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+      </span>
+    </th>
+  );
+
+  const activeFilterCount = Object.entries(filters).filter(([k, v]) => v && v !== "all").length;
+
   return (
-    <div className="p-6 space-y-4 max-w-[1400px]">
-      <div>
-        <h1 className="text-xl font-bold">Candidates</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">{total} registered candidates</p>
-      </div>
-
-      <Card>
-        <CardContent className="p-4">
-          <div className="relative max-w-md">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input placeholder="Search by name or email..." className="pl-9" value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-        {isLoading ? (
-          Array.from({ length: 8 }).map((_, i) => (
-            <Card key={i}><CardContent className="p-5"><div className="animate-pulse space-y-3"><div className="flex items-center gap-3"><div className="w-10 h-10 bg-muted rounded-full" /><div className="flex-1 space-y-1.5"><div className="h-4 bg-muted rounded w-3/4" /><div className="h-3 bg-muted rounded w-1/2" /></div></div></div></CardContent></Card>
-          ))
-        ) : candidates.length === 0 ? (
-          <div className="col-span-full py-12 text-center text-muted-foreground text-sm">No candidates found</div>
-        ) : (
-          candidates.map((c: any) => (
-            <Card key={c.id} className="hover:shadow-sm transition-shadow">
-              <CardContent className="p-5">
-                <div className="flex items-start gap-3">
-                  <Avatar className="w-10 h-10 flex-shrink-0">
-                    <AvatarFallback className="bg-primary/10 text-primary text-sm font-medium">{c.fullName?.split(" ").map((n: string) => n[0]).join("").slice(0, 2)}</AvatarFallback>
-                  </Avatar>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold truncate">{c.fullName}</p>
-                    <div className="space-y-1 mt-2">
-                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <Mail className="w-3 h-3 flex-shrink-0" />
-                        <span className="truncate">{c.email}</span>
-                      </div>
-                      {c.phone && (
-                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                          <Phone className="w-3 h-3 flex-shrink-0" />
-                          <span>{c.phone}</span>
-                        </div>
-                      )}
-                      {c.city && (
-                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                          <MapPin className="w-3 h-3 flex-shrink-0" />
-                          <span>{c.city}</span>
-                        </div>
-                      )}
-                    </div>
-                    <p className="text-[10px] text-muted-foreground mt-2">Joined {new Date(c.createdAt).toLocaleDateString()}</p>
-                  </div>
+    <div className="p-6 space-y-4 max-w-full">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-xl font-bold">Candidates</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">{total} registered candidates</p>
+        </div>
+        {selected.size > 0 && (
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium text-primary">{selected.size} selected</span>
+            <div className="relative">
+              <Button variant="outline" size="sm" onClick={() => setShowBulkStage(!showBulkStage)}>
+                Update Stage <ChevronDown className="w-3 h-3 ml-1" />
+              </Button>
+              {showBulkStage && (
+                <div className="absolute right-0 top-full mt-1 bg-white border rounded-lg shadow-lg z-50 w-52 py-1 max-h-72 overflow-y-auto">
+                  {STAGES.map(s => (
+                    <button key={s} className="w-full px-3 py-1.5 text-left text-sm hover:bg-slate-50" onClick={() => bulkMutation.mutate({ action: "updateStage", stage: s })}>
+                      {STAGE_LABELS[s]}
+                    </button>
+                  ))}
                 </div>
-              </CardContent>
-            </Card>
-          ))
+              )}
+            </div>
+            <Button variant="destructive" size="sm" onClick={() => { if (confirm(`Delete ${selected.size} candidates?`)) bulkMutation.mutate({ action: "delete" }); }}>
+              <Trash2 className="w-3.5 h-3.5 mr-1" /> Delete
+            </Button>
+          </div>
         )}
       </div>
 
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <p className="text-xs text-muted-foreground">Page {page} of {totalPages}</p>
-          <div className="flex gap-1">
-            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}><ChevronLeft className="w-4 h-4" /></Button>
-            <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage(page + 1)}><ChevronRight className="w-4 h-4" /></Button>
+      <div className="flex items-center gap-3">
+        <div className="relative flex-1 max-w-md">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Input placeholder="Search name, email, phone, city, skills..." className="pl-9" value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
+        </div>
+        <Button variant="outline" size="sm" onClick={() => setShowFilters(!showFilters)} className="relative">
+          <Filter className="w-4 h-4 mr-1.5" /> Filters
+          {activeFilterCount > 0 && <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-primary text-white text-[10px] rounded-full flex items-center justify-center">{activeFilterCount}</span>}
+        </Button>
+      </div>
+
+      {showFilters && (
+        <div className="bg-slate-50 border rounded-lg p-4 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-3">
+          <div>
+            <label className="text-xs font-medium text-slate-500 mb-1 block">City</label>
+            <Input placeholder="Filter by city" value={filters.city} onChange={e => { setFilters(f => ({ ...f, city: e.target.value })); setPage(1); }} className="h-8 text-sm" />
+          </div>
+          <div>
+            <label className="text-xs font-medium text-slate-500 mb-1 block">Stage</label>
+            <select className="w-full h-8 text-sm border rounded-md px-2 bg-white" value={filters.stage} onChange={e => { setFilters(f => ({ ...f, stage: e.target.value })); setPage(1); }}>
+              <option value="all">All Stages</option>
+              {STAGES.map(s => <option key={s} value={s}>{STAGE_LABELS[s]}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="text-xs font-medium text-slate-500 mb-1 block">Degree</label>
+            <select className="w-full h-8 text-sm border rounded-md px-2 bg-white" value={filters.degree} onChange={e => { setFilters(f => ({ ...f, degree: e.target.value })); setPage(1); }}>
+              <option value="all">All Degrees</option>
+              {["PhD", "Masters", "Bachelor", "Diploma", "Intermediate", "Matric"].map(d => <option key={d} value={d}>{d}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="text-xs font-medium text-slate-500 mb-1 block">Min Profile %</label>
+            <Input type="number" min="0" max="100" placeholder="0" value={filters.minCompletion} onChange={e => { setFilters(f => ({ ...f, minCompletion: e.target.value })); setPage(1); }} className="h-8 text-sm" />
+          </div>
+          <div>
+            <label className="text-xs font-medium text-slate-500 mb-1 block">Max Profile %</label>
+            <Input type="number" min="0" max="100" placeholder="100" value={filters.maxCompletion} onChange={e => { setFilters(f => ({ ...f, maxCompletion: e.target.value })); setPage(1); }} className="h-8 text-sm" />
+          </div>
+          <div className="col-span-full flex justify-end">
+            <Button variant="ghost" size="sm" onClick={() => { setFilters({ city: "", stage: "all", degree: "all", minCompletion: "", maxCompletion: "" }); setPage(1); }}>
+              <X className="w-3 h-3 mr-1" /> Clear Filters
+            </Button>
           </div>
         </div>
+      )}
+
+      <div className="bg-white border rounded-lg overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 border-b sticky top-0 z-10">
+              <tr>
+                <th className="w-10 px-3 py-3">
+                  <button onClick={toggleAll} className="text-slate-400 hover:text-slate-600">
+                    {allSelected ? <CheckSquare className="w-4 h-4 text-primary" /> : <Square className="w-4 h-4" />}
+                  </button>
+                </th>
+                <SortHeader col="id" label="ID" />
+                <th className="px-3 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Candidate</th>
+                <SortHeader col="email" label="Email" />
+                <th className="px-3 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Phone</th>
+                <SortHeader col="city" label="City" />
+                <SortHeader col="completionPercentage" label="Profile %" />
+                <SortHeader col="matchScore" label="Match" />
+                <SortHeader col="highestDegree" label="Degree" />
+                <SortHeader col="totalExperience" label="Exp" />
+                <SortHeader col="skillsCount" label="Skills" />
+                <SortHeader col="appliedJobsCount" label="Applied" />
+                <th className="px-3 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Stage</th>
+                <th className="px-3 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
+                <SortHeader col="createdAt" label="Joined" />
+                <th className="px-3 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider w-16">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {isLoading ? (
+                Array.from({ length: 8 }).map((_, i) => (
+                  <tr key={i}><td colSpan={16} className="px-3 py-3"><div className="h-8 bg-slate-100 rounded animate-pulse" /></td></tr>
+                ))
+              ) : candidates.length === 0 ? (
+                <tr><td colSpan={16} className="px-3 py-16 text-center text-muted-foreground">
+                  <Users className="w-10 h-10 mx-auto mb-2 opacity-30" />No candidates found
+                </td></tr>
+              ) : (
+                candidates.map((c: any) => (
+                  <tr key={c.id} className={`hover:bg-slate-50/50 transition-colors ${selected.has(c.id) ? "bg-primary/5" : ""}`}>
+                    <td className="px-3 py-2.5">
+                      <button onClick={() => toggleOne(c.id)} className="text-slate-400 hover:text-slate-600">
+                        {selected.has(c.id) ? <CheckSquare className="w-4 h-4 text-primary" /> : <Square className="w-4 h-4" />}
+                      </button>
+                    </td>
+                    <td className="px-3 py-2.5 text-xs text-slate-500 font-mono">#{c.id}</td>
+                    <td className="px-3 py-2.5">
+                      <div className="flex items-center gap-2.5 min-w-[180px]">
+                        <Avatar className="w-8 h-8 flex-shrink-0">
+                          {c.profilePhotoUrl && <AvatarImage src={c.profilePhotoUrl} />}
+                          <AvatarFallback className="bg-primary/10 text-primary text-xs font-medium">
+                            {c.fullName?.split(" ").map((n: string) => n[0]).join("").slice(0, 2)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <button onClick={() => setLocation(`/candidates/${c.id}`)} className="text-sm font-medium text-slate-900 hover:text-primary truncate text-left">
+                          {c.fullName}
+                        </button>
+                      </div>
+                    </td>
+                    <td className="px-3 py-2.5 text-xs text-slate-600 max-w-[180px] truncate">{c.email}</td>
+                    <td className="px-3 py-2.5 text-xs text-slate-600 whitespace-nowrap">{c.phone || "—"}</td>
+                    <td className="px-3 py-2.5 text-xs text-slate-600">{c.city || "—"}</td>
+                    <td className="px-3 py-2.5">
+                      <div className="flex items-center gap-2 min-w-[80px]">
+                        <div className="w-12 h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                          <div className={`h-full rounded-full ${c.completionPercentage >= 80 ? "bg-emerald-500" : c.completionPercentage >= 50 ? "bg-amber-500" : "bg-red-400"}`} style={{ width: `${c.completionPercentage}%` }} />
+                        </div>
+                        <span className="text-xs text-slate-600">{c.completionPercentage}%</span>
+                      </div>
+                    </td>
+                    <td className="px-3 py-2.5 text-xs text-slate-600">{c.matchScore != null ? `${c.matchScore}%` : "—"}</td>
+                    <td className="px-3 py-2.5 text-xs text-slate-600 capitalize">{c.highestDegree || "—"}</td>
+                    <td className="px-3 py-2.5 text-xs text-slate-600">{c.totalExperience > 0 ? `${c.totalExperience}y` : "—"}</td>
+                    <td className="px-3 py-2.5 text-xs text-slate-600">{c.skillsCount || 0}</td>
+                    <td className="px-3 py-2.5 text-xs text-slate-600">{c.appliedJobsCount || 0}</td>
+                    <td className="px-3 py-2.5">
+                      <div className="relative">
+                        <button
+                          onClick={() => setStageDropdownId(stageDropdownId === c.id ? null : c.id)}
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium ${STAGE_COLORS[c.currentStage] || STAGE_COLORS.new}`}
+                        >
+                          {STAGE_LABELS[c.currentStage] || "New"}
+                          <ChevronDown className="w-3 h-3" />
+                        </button>
+                        {stageDropdownId === c.id && (
+                          <div className="absolute left-0 top-full mt-1 bg-white border rounded-lg shadow-lg z-50 w-48 py-1 max-h-60 overflow-y-auto">
+                            {STAGES.map(s => (
+                              <button key={s} className={`w-full px-3 py-1.5 text-left text-xs hover:bg-slate-50 flex items-center gap-2 ${c.currentStage === s ? "font-semibold text-primary" : ""}`}
+                                onClick={() => stageMutation.mutate({ id: c.id, stage: s })}>
+                                <span className={`w-2 h-2 rounded-full ${STAGE_COLORS[s]?.split(" ")[0] || "bg-slate-200"}`} />
+                                {STAGE_LABELS[s]}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <Badge variant={c.status === "active" ? "default" : c.status === "draft" ? "secondary" : "outline"} className="text-[10px] capitalize">
+                        {c.status}
+                      </Badge>
+                    </td>
+                    <td className="px-3 py-2.5 text-xs text-slate-500 whitespace-nowrap">{c.createdAt ? new Date(c.createdAt).toLocaleDateString() : "—"}</td>
+                    <td className="px-3 py-2.5 text-center relative">
+                      <button onClick={() => setActionMenuId(actionMenuId === c.id ? null : c.id)} className="p-1 hover:bg-slate-100 rounded">
+                        <MoreHorizontal className="w-4 h-4 text-slate-500" />
+                      </button>
+                      {actionMenuId === c.id && (
+                        <div className="absolute right-4 top-full mt-1 bg-white border rounded-lg shadow-lg z-50 w-52 py-1">
+                          <button className="w-full px-3 py-2 text-left text-sm hover:bg-slate-50 flex items-center gap-2" onClick={() => { setActionMenuId(null); setLocation(`/candidates/${c.id}`); }}>
+                            <Eye className="w-3.5 h-3.5" /> View Full Profile
+                          </button>
+                          <button className="w-full px-3 py-2 text-left text-sm hover:bg-slate-50 flex items-center gap-2" onClick={() => { setActionMenuId(null); window.open(`/profile/${c.id}`, "_blank"); }}>
+                            <ExternalLink className="w-3.5 h-3.5" /> Open Public Profile
+                          </button>
+                          <button className="w-full px-3 py-2 text-left text-sm hover:bg-slate-50 flex items-center gap-2" onClick={() => { setActionMenuId(null); setLocation(`/candidates/${c.id}`); }}>
+                            <Pencil className="w-3.5 h-3.5" /> Edit
+                          </button>
+                          <hr className="my-1" />
+                          <button className="w-full px-3 py-2 text-left text-sm hover:bg-red-50 text-red-600 flex items-center gap-2" onClick={() => { setActionMenuId(null); setDeleteConfirm(c.id); }}>
+                            <Trash2 className="w-3.5 h-3.5" /> Delete
+                          </button>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between px-4 py-3 border-t bg-slate-50/50">
+            <p className="text-xs text-muted-foreground">Showing {((page - 1) * 20) + 1}–{Math.min(page * 20, total)} of {total}</p>
+            <div className="flex items-center gap-1">
+              <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+                <ChevronLeft className="w-4 h-4" />
+              </Button>
+              {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                const p = page <= 3 ? i + 1 : page >= totalPages - 2 ? totalPages - 4 + i : page - 2 + i;
+                if (p < 1 || p > totalPages) return null;
+                return (
+                  <Button key={p} variant={p === page ? "default" : "outline"} size="sm" className="w-8 h-8 p-0" onClick={() => setPage(p)}>
+                    {p}
+                  </Button>
+                );
+              })}
+              <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>
+                <ChevronRight className="w-4 h-4" />
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {deleteConfirm && (
+        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={() => setDeleteConfirm(null)}>
+          <div className="bg-white rounded-xl p-6 max-w-sm w-full shadow-xl" onClick={e => e.stopPropagation()}>
+            <h3 className="font-semibold text-lg mb-2">Delete Candidate?</h3>
+            <p className="text-sm text-muted-foreground mb-5">This will permanently remove the candidate and all their data. This action cannot be undone.</p>
+            <div className="flex gap-2 justify-end">
+              <Button variant="outline" size="sm" onClick={() => setDeleteConfirm(null)}>Cancel</Button>
+              <Button variant="destructive" size="sm" onClick={() => deleteMutation.mutate(deleteConfirm)} disabled={deleteMutation.isPending}>
+                {deleteMutation.isPending ? "Deleting..." : "Delete"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {(actionMenuId || stageDropdownId || showBulkStage) && (
+        <div className="fixed inset-0 z-40" onClick={() => { setActionMenuId(null); setStageDropdownId(null); setShowBulkStage(false); }} />
       )}
     </div>
   );
