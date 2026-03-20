@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import { useRoute, Link } from "wouter";
 import {
   ArrowLeft, MapPin, DollarSign, Clock, Building2, Briefcase,
-  GraduationCap, Calendar, ArrowRight, UserPlus, Users, Globe, Award
+  GraduationCap, Calendar, ArrowRight, UserPlus, Users, Globe, Award,
+  BookOpen, FileCheck, Tag, Hash
 } from "lucide-react";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 
@@ -11,15 +12,32 @@ interface Job {
   title: string;
   company: string;
   location: string;
+  salaryMin: number | null;
+  salaryMax: number | null;
+  salaryNegotiable: boolean;
   salaryRange: string;
   jobType: string;
   workMode: string;
   industry: string;
+  jobCategory: string | null;
+  jobSubcategory: string | null;
+  numberOfPositions: number;
   experienceLevel: string;
+  experienceMin: number | null;
+  experienceMax: number | null;
   requiredExperienceYears: number;
   requiredEducation: string;
+  requiredDegree: string | null;
   requiredSkills: string[];
+  requiredSubjects: string[];
+  requiredCertifications: string[];
+  optionalCertifications: string[];
   description: string;
+  jobOverview: string | null;
+  responsibilities: string | null;
+  requirements: string | null;
+  benefits: string | null;
+  applicationDeadline: string | null;
   postedBy: string;
   createdAt: string;
 }
@@ -41,6 +59,36 @@ const companyProfiles: Record<string, { about: string; founded: string; employee
   "Daraz Pakistan": { about: "Pakistan's largest e-commerce platform, backed by Alibaba Group. Daraz connects millions of buyers and sellers across Pakistan with a wide range of products and services.", founded: "2012", employees: "2,000+", headquarters: "Lahore, Pakistan", website: "daraz.pk" },
   "Dubizzle Labs": { about: "The technology arm of Dubizzle (OLX Group), building classified marketplace platforms used by millions across the Middle East and South Asia. Part of Prosus/Naspers group.", founded: "2015", employees: "500+", headquarters: "Lahore, Pakistan", website: "dubizzle.com" },
 };
+
+function RichContent({ html }: { html: string }) {
+  if (html.includes("<")) {
+    return <div className="text-slate-700 leading-relaxed prose prose-sm max-w-none prose-headings:text-slate-900 prose-p:text-slate-600 prose-li:text-slate-600 prose-a:text-primary" dangerouslySetInnerHTML={{ __html: html }} />;
+  }
+  return (
+    <div className="text-slate-700 leading-relaxed">
+      {html.split("\n").map((line: string, i: number) => {
+        const trimmed = line.trim();
+        if (!trimmed) return <div key={i} className="h-3" />;
+        const isHeading = /^(About the Role|Responsibilities|Requirements|Benefits|Qualifications|What We Offer|Who You Are|Key Duties|Perks):?$/i.test(trimmed.replace(/:$/, ""));
+        if (isHeading) return <h4 key={i} className="text-lg font-bold text-slate-900 mt-4 mb-1">{trimmed}</h4>;
+        return <p key={i} className="text-sm text-slate-600">{line}</p>;
+      })}
+    </div>
+  );
+}
+
+function formatDate(dateStr: string) {
+  return new Date(dateStr).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+}
+
+function formatExperience(min: number | null, max: number | null, legacy: number | null) {
+  if (min != null && max != null && (min > 0 || max > 0)) {
+    if (min === max) return `${min} year${min !== 1 ? "s" : ""}`;
+    return `${min} – ${max} years`;
+  }
+  if (legacy) return `${legacy}+ years`;
+  return null;
+}
 
 export default function JobDetail() {
   const [, params] = useRoute("/job/:id");
@@ -78,6 +126,16 @@ export default function JobDetail() {
     );
   }
 
+  const experienceText = formatExperience(job.experienceMin, job.experienceMax, job.requiredExperienceYears);
+  const cp = companyProfiles[job.company];
+
+  const summaryCards = [
+    experienceText ? { label: "Experience", value: experienceText, icon: Briefcase } : null,
+    job.requiredEducation ? { label: "Education", value: job.requiredEducation, icon: GraduationCap } : null,
+    job.requiredDegree ? { label: "Degree", value: job.requiredDegree, icon: BookOpen } : null,
+    (job.jobCategory || job.industry) ? { label: "Category", value: job.jobSubcategory ? `${job.jobCategory} › ${job.jobSubcategory}` : (job.jobCategory || job.industry), icon: Tag } : null,
+  ].filter(Boolean) as { label: string; value: string; icon: any }[];
+
   return (
     <div className="min-h-screen bg-slate-50">
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
@@ -96,16 +154,19 @@ export default function JobDetail() {
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
         <div className="bg-white border border-slate-200 shadow-sm overflow-hidden">
+
           <div className="bg-gradient-to-r from-primary/5 to-primary/10 px-6 sm:px-8 py-8">
             <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-2">{job.title}</h1>
             <div className="flex items-center gap-2 text-slate-600 mb-4">
               <Building2 className="w-4 h-4 shrink-0" />
               <span className="font-semibold text-lg">{job.company}</span>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-white text-slate-700 text-sm border border-slate-200">
-                <MapPin className="w-3.5 h-3.5 text-slate-400" />{job.location}
-              </span>
+            <div className="flex flex-wrap gap-2 mb-4">
+              {job.location && (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-white text-slate-700 text-sm border border-slate-200">
+                  <MapPin className="w-3.5 h-3.5 text-slate-400" />{job.location}
+                </span>
+              )}
               <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-white text-slate-700 text-sm border border-slate-200">
                 <DollarSign className="w-3.5 h-3.5 text-slate-400" />{job.salaryRange}
               </span>
@@ -115,45 +176,68 @@ export default function JobDetail() {
               <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-white text-slate-700 text-sm border border-slate-200">
                 <Briefcase className="w-3.5 h-3.5 text-slate-400" />{job.jobType}
               </span>
+              {job.numberOfPositions > 1 && (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-white text-slate-700 text-sm border border-slate-200">
+                  <Hash className="w-3.5 h-3.5 text-slate-400" />{job.numberOfPositions} Positions
+                </span>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-3 text-xs text-slate-500">
+              <span>Posted: {formatDate(job.createdAt)}</span>
+              {job.applicationDeadline && (
+                <span className="text-orange-600 font-medium">Deadline: {formatDate(job.applicationDeadline)}</span>
+              )}
             </div>
           </div>
 
-          <div className="px-6 sm:px-8 py-6 space-y-6">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <div className="bg-slate-50 p-3 border border-slate-100 text-center">
-                <div className="text-xs text-slate-400 uppercase tracking-wide mb-1">Experience</div>
-                <div className="font-bold text-slate-800">{job.requiredExperienceYears}+ years</div>
-              </div>
-              <div className="bg-slate-50 p-3 border border-slate-100 text-center">
-                <div className="text-xs text-slate-400 uppercase tracking-wide mb-1">Level</div>
-                <div className="font-bold text-slate-800">{job.experienceLevel}</div>
-              </div>
-              <div className="bg-slate-50 p-3 border border-slate-100 text-center">
-                <div className="text-xs text-slate-400 uppercase tracking-wide mb-1">Education</div>
-                <div className="font-bold text-slate-800">{job.requiredEducation}+</div>
-              </div>
-              <div className="bg-slate-50 p-3 border border-slate-100 text-center">
-                <div className="text-xs text-slate-400 uppercase tracking-wide mb-1">Category</div>
-                <div className="font-bold text-slate-800 text-sm">{job.industry}</div>
-              </div>
-            </div>
+          <div className="px-6 sm:px-8 py-6 space-y-8">
 
-            <div>
-              <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-3">Job Description</h3>
-              {job.description.includes("<") ? (
-                <div className="text-slate-700 leading-relaxed prose prose-sm max-w-none prose-headings:text-slate-900 prose-p:text-slate-600 prose-li:text-slate-600 prose-a:text-primary" dangerouslySetInnerHTML={{ __html: job.description }} />
-              ) : (
-                <div className="text-slate-700 leading-relaxed">
-                  {job.description.split("\n").map((line: string, i: number) => {
-                    const trimmed = line.trim();
-                    if (!trimmed) return <div key={i} className="h-3" />;
-                    const isHeading = /^(About the Role|Responsibilities|Requirements|Benefits|Qualifications|What We Offer|Who You Are|Key Duties|Perks):?$/i.test(trimmed.replace(/:$/, ""));
-                    if (isHeading) return <h4 key={i} className="text-lg font-bold text-slate-900 mt-4 mb-1">{trimmed}</h4>;
-                    return <p key={i} className="text-sm text-slate-600">{line}</p>;
-                  })}
-                </div>
-              )}
-            </div>
+            {summaryCards.length > 0 && (
+              <div className={`grid grid-cols-2 sm:grid-cols-${Math.min(summaryCards.length, 4)} gap-4`}>
+                {summaryCards.map((card) => (
+                  <div key={card.label} className="bg-slate-50 p-4 border border-slate-100 text-center">
+                    <card.icon className="w-5 h-5 text-primary mx-auto mb-2" />
+                    <div className="text-xs text-slate-400 uppercase tracking-wide mb-1">{card.label}</div>
+                    <div className="font-bold text-slate-800 text-sm">{card.value}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {job.jobOverview && (
+              <div>
+                <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-3">Job Overview</h3>
+                <RichContent html={job.jobOverview} />
+              </div>
+            )}
+
+            {job.description && (
+              <div>
+                <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-3">Job Description</h3>
+                <RichContent html={job.description} />
+              </div>
+            )}
+
+            {job.responsibilities && (
+              <div>
+                <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-3">Responsibilities</h3>
+                <RichContent html={job.responsibilities} />
+              </div>
+            )}
+
+            {job.requirements && (
+              <div>
+                <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-3">Requirements</h3>
+                <RichContent html={job.requirements} />
+              </div>
+            )}
+
+            {job.benefits && (
+              <div>
+                <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-3">Benefits</h3>
+                <RichContent html={job.benefits} />
+              </div>
+            )}
 
             {job.requiredSkills?.length > 0 && (
               <div>
@@ -168,43 +252,78 @@ export default function JobDetail() {
               </div>
             )}
 
-            {job.postedBy && (
-              <div className="text-sm text-slate-400 pt-2 border-t border-slate-100">
-                Posted by: {job.postedBy}
+            {(job.requiredSubjects?.length > 0 || job.requiredCertifications?.length > 0 || job.optionalCertifications?.length > 0) && (
+              <div className="space-y-4">
+                <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wide">Additional Information</h3>
+
+                {job.requiredSubjects?.length > 0 && (
+                  <div>
+                    <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2 flex items-center gap-1.5">
+                      <BookOpen className="w-3.5 h-3.5" /> Subjects
+                    </h4>
+                    <div className="flex flex-wrap gap-2">
+                      {job.requiredSubjects.map((s: string) => (
+                        <span key={s} className="px-3 py-1 bg-slate-50 text-slate-700 text-sm border border-slate-200">{s}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {job.requiredCertifications?.length > 0 && (
+                  <div>
+                    <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2 flex items-center gap-1.5">
+                      <FileCheck className="w-3.5 h-3.5" /> Required Certifications
+                    </h4>
+                    <div className="flex flex-wrap gap-2">
+                      {job.requiredCertifications.map((s: string) => (
+                        <span key={s} className="px-3 py-1 bg-orange-50 text-orange-700 text-sm border border-orange-200">{s}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {job.optionalCertifications?.length > 0 && (
+                  <div>
+                    <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2 flex items-center gap-1.5">
+                      <Award className="w-3.5 h-3.5" /> Preferred Certifications
+                    </h4>
+                    <div className="flex flex-wrap gap-2">
+                      {job.optionalCertifications.map((s: string) => (
+                        <span key={s} className="px-3 py-1 bg-blue-50 text-blue-700 text-sm border border-blue-200">{s}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>
 
-          {(() => {
-            const cp = companyProfiles[job.company];
-            if (!cp) return null;
-            return (
-              <div className="px-6 sm:px-8 py-6 border-t border-slate-200">
-                <h3 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-                  <Building2 className="w-5 h-5 text-primary" /> About {job.company}
-                </h3>
-                <p className="text-sm text-slate-600 leading-relaxed mb-4">{cp.about}</p>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div className="flex items-center gap-2 text-sm text-slate-600">
-                    <Calendar className="w-4 h-4 text-slate-400 shrink-0" />
-                    <div><span className="text-xs text-slate-400 block">Founded</span><span className="font-semibold">{cp.founded}</span></div>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-slate-600">
-                    <Users className="w-4 h-4 text-slate-400 shrink-0" />
-                    <div><span className="text-xs text-slate-400 block">Employees</span><span className="font-semibold">{cp.employees}</span></div>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-slate-600">
-                    <MapPin className="w-4 h-4 text-slate-400 shrink-0" />
-                    <div><span className="text-xs text-slate-400 block">Headquarters</span><span className="font-semibold">{cp.headquarters}</span></div>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-slate-600">
-                    <Globe className="w-4 h-4 text-slate-400 shrink-0" />
-                    <div><span className="text-xs text-slate-400 block">Website</span><a href={`https://${cp.website}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary hover:underline">{cp.website}</a></div>
-                  </div>
+          {cp && (
+            <div className="px-6 sm:px-8 py-6 border-t border-slate-200">
+              <h3 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                <Building2 className="w-5 h-5 text-primary" /> About {job.company}
+              </h3>
+              <p className="text-sm text-slate-600 leading-relaxed mb-4">{cp.about}</p>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="flex items-center gap-2 text-sm text-slate-600">
+                  <Calendar className="w-4 h-4 text-slate-400 shrink-0" />
+                  <div><span className="text-xs text-slate-400 block">Founded</span><span className="font-semibold">{cp.founded}</span></div>
+                </div>
+                <div className="flex items-center gap-2 text-sm text-slate-600">
+                  <Users className="w-4 h-4 text-slate-400 shrink-0" />
+                  <div><span className="text-xs text-slate-400 block">Employees</span><span className="font-semibold">{cp.employees}</span></div>
+                </div>
+                <div className="flex items-center gap-2 text-sm text-slate-600">
+                  <MapPin className="w-4 h-4 text-slate-400 shrink-0" />
+                  <div><span className="text-xs text-slate-400 block">Headquarters</span><span className="font-semibold">{cp.headquarters}</span></div>
+                </div>
+                <div className="flex items-center gap-2 text-sm text-slate-600">
+                  <Globe className="w-4 h-4 text-slate-400 shrink-0" />
+                  <div><span className="text-xs text-slate-400 block">Website</span><a href={`https://${cp.website}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary hover:underline">{cp.website}</a></div>
                 </div>
               </div>
-            );
-          })()}
+            </div>
+          )}
 
           <div className="px-6 sm:px-8 py-6 bg-slate-50 border-t border-slate-200">
             <div className="flex flex-col sm:flex-row gap-3">

@@ -1,0 +1,82 @@
+Align the Public Job View completely with the Admin Job Creation / Job Detail structure so the public-facing job page dynamically reflects all candidate-visible job data created by admin.
+Goal
+The public job page is currently incomplete and does not show the full job information created in admin. Fix this by making the public job view use the same structured data model as the admin job detail page, while hiding internal-only fields.
+Core Requirement
+The public job page must be dynamically generated from the same job record used in admin job management.
+Do not use a simplified or separate public template with missing sections.
+Instead, map public-facing sections directly from admin-created fields.
+Show These Public Sections in Proper Order
+1) Job Header
+Show:
+•	Job Title
+•	Company Name
+•	Location
+•	Salary / Negotiable
+•	Work Mode
+•	Job Type
+•	Posted Date
+•	Application Deadline (if enabled for public display)
+2) Job Summary Cards
+Show structured summary cards for:
+•	Experience Required
+•	Education Level
+•	Relevant Degree
+•	Job Category
+If a value is missing, hide that card or show a clean fallback like “Not specified”.
+3) Job Overview
+Show the short Job Overview exactly as written in admin.
+4) Full Job Description
+Render the full rich-text job description with formatting preserved.
+5) Responsibilities
+Show the Responsibilities section if content exists.
+6) Requirements
+Show the Requirements section if content exists.
+7) Benefits
+Show the Benefits section if content exists.
+8) Required Skills
+Show all required skills as tags/chips.
+9) Additional Public Information
+If created in admin and marked public, also show:
+•	Subjects
+•	Certifications Required
+•	Certifications Optional
+•	Number of Positions
+Internal Fields That Must NOT Be Shown Publicly
+Do not display:
+•	Assigned Recruiter / Responsible Recruiters
+•	Collaborators
+•	Internal Notes
+•	Activity Log
+•	AI Screening Results
+•	Candidate Recommendations
+•	Ownership / Audit data
+•	Internal status controls
+Dynamic Visibility Rules
+•	Only show sections that have public-facing content
+•	Do not leave empty blocks
+•	If a field is optional and not filled, hide that section cleanly
+•	Public page should feel complete, not broken or half-empty
+Data Mapping Requirement
+Map the public job page directly from these admin-created fields:
+•	Basic Info
+•	Job Requirements
+•	Job Overview
+•	Full Job Description
+•	Responsibilities
+•	Requirements
+•	Benefits
+•	Additional public settings
+Ensure the same fields entered in admin are the fields displayed publicly.
+UI / UX Alignment
+•	Keep the public job layout clean and professional
+•	Preserve formatting from the rich text editor
+•	Use consistent spacing and hierarchy
+•	Make section headings clear
+•	Keep call-to-action buttons like Apply Now and Register Now
+•	Ensure mobile responsiveness
+Important Fix
+The current public view is missing sections and is not aligned with the admin-created job structure.
+Update it so admin-created job details and public job details stay synchronized automatically.
+Final Outcome
+The public job page should become a proper dynamic mirror of the admin-created job, showing all relevant candidate-facing sections and hiding only internal admin-only data.
+
