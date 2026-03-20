@@ -18,6 +18,7 @@ import {
   candidatePrivacySettingsTable,
   candidateSecuritySettingsTable,
   jobCategoriesTable,
+  masterSkillCategoriesTable,
 } from "@workspace/db";
 import { eq, and, ilike, or, sql, desc, asc, count, inArray } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -464,9 +465,12 @@ router.get("/candidates/filter-options", async (req, res) => {
     const allProfiles = await db.select({ city: candidateProfilesTable.city }).from(candidateProfilesTable);
     const allJobs = await db.select({ jobCategory: publishedJobsTable.jobCategory, jobSubcategory: publishedJobsTable.jobSubcategory }).from(publishedJobsTable);
     const categories = await db.select().from(jobCategoriesTable);
+    const masterCategories = await db.select().from(masterSkillCategoriesTable).orderBy(masterSkillCategoriesTable.name);
 
     const skillNames = [...new Set(allSkills.map(s => s.skillName).filter(Boolean))].sort();
-    const skillCategories = [...new Set(allSkills.map(s => s.skillCategory).filter(Boolean))].sort();
+    const skillCategories = masterCategories.length > 0
+      ? masterCategories.map(c => c.name)
+      : [...new Set(allSkills.map(s => s.skillCategory).filter(Boolean))].sort();
     const subjects = [...new Set(allEducation.map(e => e.majorSubjects).filter(Boolean))].sort();
     const degreeNames = [...new Set(allEducation.map(e => e.degreeTitle).filter(Boolean))].sort();
     const degreeLevels = [...new Set(allEducation.map(e => e.degreeLevel).filter(Boolean))].sort();

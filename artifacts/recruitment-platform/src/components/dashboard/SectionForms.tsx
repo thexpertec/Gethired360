@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   useGetEducation, useAddEducation, useUpdateEducation, useDeleteEducation,
   useGetExperience, useAddExperience, useUpdateExperience, useDeleteExperience,
@@ -274,92 +274,14 @@ function ExpForm({ form, s }: { form: any; s: (k: string, v: any) => void }) {
 const PROFICIENCY = ["Beginner", "Intermediate", "Advanced", "Expert"];
 const PROF_COLORS: Record<string, string> = { Beginner: "bg-blue-100 text-blue-700", Intermediate: "bg-amber-100 text-amber-700", Advanced: "bg-emerald-100 text-emerald-700", Expert: "bg-purple-100 text-purple-700" };
 
-const SKILL_DATABASE: Record<string, Record<string, string[]>> = {
-  "IT & Software": {
-    "Frontend Development": ["HTML", "CSS", "JavaScript", "TypeScript", "React", "Angular", "Vue.js", "Next.js", "Svelte", "Tailwind CSS", "Bootstrap", "SASS/SCSS", "jQuery", "Redux", "Webpack", "Vite"],
-    "Backend Development": ["Node.js", "Express.js", "Python", "Django", "Flask", "Java", "Spring Boot", "PHP", "Laravel", "Ruby on Rails", "Go", "Rust", "C#", ".NET", "GraphQL", "REST API"],
-    "Mobile Development": ["React Native", "Flutter", "Swift", "Kotlin", "Dart", "Ionic", "Xamarin", "Objective-C", "Android SDK", "iOS Development"],
-    "Database & Storage": ["PostgreSQL", "MySQL", "MongoDB", "Redis", "Firebase", "SQLite", "Oracle", "SQL Server", "DynamoDB", "Elasticsearch", "Cassandra"],
-    "Cloud & DevOps": ["AWS", "Azure", "Google Cloud", "Docker", "Kubernetes", "CI/CD", "Jenkins", "Terraform", "Ansible", "Linux", "Nginx", "Apache", "GitHub Actions", "GitLab CI"],
-    "Quality Assurance": ["Selenium", "Cypress", "Jest", "Mocha", "Playwright", "Appium", "JUnit", "TestNG", "Postman", "Load Testing", "Manual Testing"],
-    "Cybersecurity": ["Network Security", "Penetration Testing", "SIEM", "Firewall Management", "Ethical Hacking", "SOC", "Vulnerability Assessment", "ISO 27001", "OWASP"],
-    "ERP & CRM": ["SAP", "Oracle ERP", "Salesforce", "HubSpot", "Zoho CRM", "Microsoft Dynamics", "Odoo", "NetSuite"],
-  },
-  "Data & Analytics": {
-    "Data Science": ["Machine Learning", "Deep Learning", "TensorFlow", "PyTorch", "Pandas", "NumPy", "Scikit-learn", "NLP", "Computer Vision", "Data Analysis", "R", "Jupyter"],
-    "Business Intelligence": ["Power BI", "Tableau", "Looker", "Google Data Studio", "QlikView", "SSRS", "Crystal Reports", "Data Warehousing"],
-    "Big Data": ["Hadoop", "Spark", "Kafka", "Hive", "Airflow", "Databricks", "Snowflake", "ETL Pipelines"],
-  },
-  "Design & Creative": {
-    "UI/UX Design": ["Figma", "Adobe XD", "Sketch", "InVision", "Wireframing", "Prototyping", "User Research", "Responsive Design", "Accessibility", "Design Systems"],
-    "Graphic Design": ["Photoshop", "Illustrator", "InDesign", "Canva", "CorelDRAW", "Brand Identity", "Typography", "Print Design"],
-    "Motion & Video": ["After Effects", "Premiere Pro", "DaVinci Resolve", "Final Cut Pro", "Blender", "Cinema 4D", "Motion Graphics", "Video Editing"],
-    "3D & Animation": ["3ds Max", "Maya", "Blender 3D", "ZBrush", "Unity 3D", "Unreal Engine", "AR/VR Design"],
-  },
-  "Accounting & Audit": {
-    "Financial Accounting": ["General Ledger", "Accounts Payable", "Accounts Receivable", "Financial Statements", "GAAP", "IFRS", "QuickBooks", "Xero", "Tally"],
-    "Auditing": ["Internal Audit", "External Audit", "Risk Assessment", "Compliance Audit", "SOX Compliance", "Forensic Accounting"],
-    "Taxation": ["Income Tax", "Sales Tax", "Corporate Tax", "Tax Planning", "FBR Filing", "GST", "Tax Advisory"],
-    "Cost & Management": ["Cost Accounting", "Budgeting", "Variance Analysis", "Management Reporting", "ABC Costing"],
-  },
-  "Marketing & Sales": {
-    "Digital Marketing": ["SEO", "SEM", "Google Ads", "Facebook Ads", "Social Media Marketing", "Email Marketing", "Content Marketing", "Analytics", "Marketing Automation"],
-    "Sales": ["B2B Sales", "B2C Sales", "Lead Generation", "CRM Management", "Account Management", "Sales Strategy", "Cold Calling", "Negotiation"],
-    "Brand & Content": ["Brand Strategy", "Copywriting", "Content Writing", "Blogging", "PR & Communications", "Influencer Marketing"],
-  },
-  "Human Resources": {
-    "Recruitment & Talent": ["Talent Acquisition", "Headhunting", "Employer Branding", "ATS Management", "Interview Skills", "Campus Recruitment"],
-    "HR Operations": ["Payroll Management", "Employee Relations", "HRIS", "Performance Management", "Compensation & Benefits", "HR Policies", "Labor Law"],
-    "Training & Development": ["Learning & Development", "Training Facilitation", "Onboarding", "Organizational Development", "Succession Planning"],
-  },
-  "Finance & Banking": {
-    "Corporate Finance": ["Financial Modeling", "Valuation", "M&A", "Investment Banking", "Capital Markets", "Equity Research"],
-    "Banking Operations": ["Credit Analysis", "Risk Management", "KYC/AML", "Trade Finance", "Treasury Management", "Loan Processing"],
-    "Insurance": ["Underwriting", "Claims Management", "Actuarial Science", "Reinsurance", "Policy Administration"],
-  },
-  "Engineering": {
-    "Civil Engineering": ["AutoCAD", "Revit", "Structural Analysis", "Surveying", "Project Estimation", "Construction Management"],
-    "Electrical Engineering": ["PLC Programming", "SCADA", "Circuit Design", "Power Systems", "PCB Design", "Embedded Systems"],
-    "Mechanical Engineering": ["SolidWorks", "CATIA", "ANSYS", "HVAC", "Thermodynamics", "CNC Programming"],
-    "Chemical Engineering": ["Process Design", "Quality Control", "GMP", "Petrochemicals", "Environmental Engineering"],
-  },
-  "Healthcare & Medical": {
-    "Clinical": ["Patient Care", "Diagnostics", "Surgery", "Emergency Medicine", "Pharmacy", "Lab Testing", "Radiology"],
-    "Healthcare IT": ["EMR/EHR Systems", "Medical Coding", "HIPAA Compliance", "Telemedicine", "Health Informatics"],
-    "Nursing & Support": ["Nursing Care", "ICU Management", "Geriatric Care", "Physiotherapy", "Nutrition & Dietetics"],
-  },
-  "Education & Training": {
-    "Teaching": ["Curriculum Design", "Lesson Planning", "Classroom Management", "E-Learning", "Assessment Design", "Special Education"],
-    "Research": ["Academic Research", "Grant Writing", "Peer Review", "Data Collection", "Scientific Writing"],
-  },
-  "Legal & Compliance": {
-    "Legal Practice": ["Corporate Law", "Contract Drafting", "Litigation", "Intellectual Property", "Labor Law", "Regulatory Compliance"],
-    "Compliance & Risk": ["Risk Assessment", "Anti-Money Laundering", "Data Privacy", "GDPR", "Internal Controls"],
-  },
-  "Supply Chain & Logistics": {
-    "Supply Chain": ["Procurement", "Vendor Management", "Inventory Management", "Demand Planning", "SAP MM"],
-    "Logistics": ["Warehouse Management", "Fleet Management", "Import/Export", "Last Mile Delivery", "Freight Forwarding"],
-  },
-  "Management & Leadership": {
-    "Project Management": ["Agile", "Scrum", "Kanban", "Jira", "Trello", "Asana", "Confluence", "Risk Management", "Stakeholder Management", "PMP", "PRINCE2"],
-    "General Management": ["Strategic Planning", "Operations Management", "Business Development", "P&L Management", "KPI Tracking"],
-    "Soft Skills": ["Communication", "Leadership", "Teamwork", "Problem Solving", "Critical Thinking", "Time Management", "Adaptability", "Creativity", "Negotiation", "Presentation Skills", "Conflict Resolution"],
-  },
-};
+type SkillTreeCategory = { id: number; name: string; subcategories: { id: number; name: string; skills: { id: number; name: string }[] }[] };
 
-type CategoryPath = { mainCategory: string; subCategory: string; displayPath: string };
-
-const ALL_CATEGORY_PATHS: CategoryPath[] = Object.entries(SKILL_DATABASE).flatMap(
-  ([main, subs]) => Object.keys(subs).map(sub => ({ mainCategory: main, subCategory: sub, displayPath: `${main} > ${sub}` }))
-);
-
-function getSkillsForPath(path: string): string[] {
-  for (const [main, subs] of Object.entries(SKILL_DATABASE)) {
-    for (const [sub, skills] of Object.entries(subs)) {
-      if (`${main} > ${sub}` === path) return skills;
-    }
-  }
-  return [];
+function useSkillTree() {
+  return useQuery({ queryKey: ["skillTree"], queryFn: async () => {
+    const res = await fetch("/api/skills/tree");
+    if (!res.ok) throw new Error("Failed to load skills");
+    return res.json() as Promise<SkillTreeCategory[]>;
+  }, staleTime: 10 * 60 * 1000 });
 }
 
 export function SkillsSection({ candidateId }: { candidateId: number }) {
@@ -369,13 +291,16 @@ export function SkillsSection({ candidateId }: { candidateId: number }) {
   const { mutate: add } = useAddSkill();
   const { mutate: update } = useUpdateSkill();
   const { mutate: remove } = useDeleteSkill();
+  const { data: skillTree = [], isLoading: treeLoading } = useSkillTree();
 
-  const [selectedCategory, setSelectedCategory] = useState("");
+  const [selectedCategoryPath, setSelectedCategoryPath] = useState("");
+  const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
+  const [selectedSubcategoryId, setSelectedSubcategoryId] = useState<number | null>(null);
   const [categoryQuery, setCategoryQuery] = useState("");
   const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
   const categoryRef = useRef<HTMLDivElement>(null);
-  const [selectedNewSkills, setSelectedNewSkills] = useState<string[]>([]);
-  const [pendingRows, setPendingRows] = useState<{ skillName: string; proficiencyLevel: string; yearsOfExperience: string }[]>([]);
+  const [selectedNewSkills, setSelectedNewSkills] = useState<{ id: number; name: string }[]>([]);
+  const [pendingRows, setPendingRows] = useState<{ skillId: number; skillName: string; proficiencyLevel: string; yearsOfExperience: string }[]>([]);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -388,24 +313,42 @@ export function SkillsSection({ candidateId }: { candidateId: number }) {
 
   const existingNames = new Set((list as any[]).map((s: any) => s.skillName));
 
-  const filteredCategoryPaths = categoryQuery.trim()
-    ? ALL_CATEGORY_PATHS.filter(cp => cp.displayPath.toLowerCase().includes(categoryQuery.toLowerCase()))
-    : ALL_CATEGORY_PATHS;
+  const allPaths = skillTree.flatMap(cat =>
+    cat.subcategories.map(sub => ({
+      catId: cat.id, catName: cat.name, subId: sub.id, subName: sub.name,
+      displayPath: `${cat.name} > ${sub.name}`,
+      skills: sub.skills,
+    }))
+  );
 
-  const categorySkills = selectedCategory ? getSkillsForPath(selectedCategory).filter(s => !existingNames.has(s)) : [];
+  const filteredPaths = categoryQuery.trim()
+    ? allPaths.filter(p => p.displayPath.toLowerCase().includes(categoryQuery.toLowerCase()))
+    : allPaths;
 
-  const toggleSkill = (skill: string) => {
-    if (selectedNewSkills.includes(skill)) {
-      setSelectedNewSkills(prev => prev.filter(s => s !== skill));
-      setPendingRows(prev => prev.filter(r => r.skillName !== skill));
+  const currentPathData = allPaths.find(p => p.displayPath === selectedCategoryPath);
+  const categorySkills = currentPathData ? currentPathData.skills.filter(s => !existingNames.has(s.name)) : [];
+
+  const toggleSkill = (skill: { id: number; name: string }) => {
+    if (selectedNewSkills.some(s => s.id === skill.id)) {
+      setSelectedNewSkills(prev => prev.filter(s => s.id !== skill.id));
+      setPendingRows(prev => prev.filter(r => r.skillId !== skill.id));
     } else {
       setSelectedNewSkills(prev => [...prev, skill]);
-      setPendingRows(prev => [...prev, { skillName: skill, proficiencyLevel: "Intermediate", yearsOfExperience: "1" }]);
+      setPendingRows(prev => [...prev, { skillId: skill.id, skillName: skill.name, proficiencyLevel: "Intermediate", yearsOfExperience: "1" }]);
     }
   };
 
-  const updatePendingRow = (skillName: string, field: string, value: string) => {
-    setPendingRows(prev => prev.map(r => r.skillName === skillName ? { ...r, [field]: value } : r));
+  const updatePendingRow = (skillId: number, field: string, value: string) => {
+    setPendingRows(prev => prev.map(r => r.skillId === skillId ? { ...r, [field]: value } : r));
+  };
+
+  const clearSelection = () => {
+    setSelectedCategoryPath("");
+    setSelectedCategoryId(null);
+    setSelectedSubcategoryId(null);
+    setCategoryQuery("");
+    setSelectedNewSkills([]);
+    setPendingRows([]);
   };
 
   const saveAll = async () => {
@@ -415,7 +358,14 @@ export function SkillsSection({ candidateId }: { candidateId: number }) {
     try {
       for (const row of pendingRows) {
         await new Promise<void>((resolve) => {
-          add({ id: candidateId, data: { skillName: row.skillName, skillCategory: selectedCategory, proficiencyLevel: row.proficiencyLevel, yearsOfExperience: row.yearsOfExperience ? parseInt(row.yearsOfExperience) : null, isPrimary: false } as any }, {
+          add({ id: candidateId, data: {
+            skillName: row.skillName,
+            skillCategory: selectedCategoryPath,
+            proficiencyLevel: row.proficiencyLevel,
+            yearsOfExperience: row.yearsOfExperience ? parseInt(row.yearsOfExperience) : null,
+            isPrimary: false,
+            masterSkillId: row.skillId,
+          } as any }, {
             onSuccess: () => { count++; resolve(); },
             onError: () => { resolve(); },
           });
@@ -423,9 +373,7 @@ export function SkillsSection({ candidateId }: { candidateId: number }) {
       }
     } finally {
       setSaving(false);
-      setSelectedCategory("");
-      setSelectedNewSkills([]);
-      setPendingRows([]);
+      clearSelection();
       invalidate("skills");
       if (count > 0) toast({ title: `${count} skill${count > 1 ? "s" : ""} added` });
       else toast({ title: "Failed to save skills", variant: "destructive" });
@@ -442,7 +390,7 @@ export function SkillsSection({ candidateId }: { candidateId: number }) {
     });
   };
 
-  if (isLoading) return <div className="flex justify-center py-8"><Loader2 className="animate-spin text-primary" /></div>;
+  if (isLoading || treeLoading) return <div className="flex justify-center py-8"><Loader2 className="animate-spin text-primary" /></div>;
 
   const grouped: Record<string, any[]> = {};
   (list as any[]).forEach((sk: any) => {
@@ -519,11 +467,11 @@ export function SkillsSection({ candidateId }: { candidateId: number }) {
         <div className="space-y-4">
           <div ref={categoryRef}>
             <Label required>Skill Category</Label>
-            {selectedCategory ? (
+            {selectedCategoryPath ? (
               <div className="flex items-center gap-2 mt-1">
                 <span className="inline-flex items-center gap-2 px-3 py-2 bg-primary/10 text-primary text-sm font-medium rounded-xl border border-primary/20">
-                  {selectedCategory}
-                  <button type="button" onClick={() => { setSelectedCategory(""); setCategoryQuery(""); setSelectedNewSkills([]); setPendingRows([]); }} className="hover:text-red-500 transition-colors">
+                  {selectedCategoryPath}
+                  <button type="button" onClick={clearSelection} className="hover:text-red-500 transition-colors">
                     <X className="w-3.5 h-3.5" />
                   </button>
                 </span>
@@ -538,23 +486,31 @@ export function SkillsSection({ candidateId }: { candidateId: number }) {
                   placeholder="Search category... e.g. Frontend, Accounting, Marketing"
                   className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
                 />
-                {categoryDropdownOpen && filteredCategoryPaths.length > 0 && (
+                {categoryDropdownOpen && filteredPaths.length > 0 && (
                   <div className="absolute z-50 mt-1 w-full max-h-56 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg">
-                    {filteredCategoryPaths.map(cp => (
+                    {filteredPaths.map(cp => (
                       <button
                         key={cp.displayPath}
                         type="button"
-                        onClick={() => { setSelectedCategory(cp.displayPath); setCategoryQuery(""); setCategoryDropdownOpen(false); setSelectedNewSkills([]); setPendingRows([]); }}
+                        onClick={() => {
+                          setSelectedCategoryPath(cp.displayPath);
+                          setSelectedCategoryId(cp.catId);
+                          setSelectedSubcategoryId(cp.subId);
+                          setCategoryQuery("");
+                          setCategoryDropdownOpen(false);
+                          setSelectedNewSkills([]);
+                          setPendingRows([]);
+                        }}
                         className="w-full text-left px-3 py-2.5 text-sm hover:bg-primary/5 hover:text-primary transition-colors border-b border-slate-50 last:border-b-0"
                       >
-                        <span className="text-slate-400 font-medium">{cp.mainCategory}</span>
+                        <span className="text-slate-400 font-medium">{cp.catName}</span>
                         <span className="text-slate-300 mx-1.5">›</span>
-                        <span className="text-slate-700 font-medium">{cp.subCategory}</span>
+                        <span className="text-slate-700 font-medium">{cp.subName}</span>
                       </button>
                     ))}
                   </div>
                 )}
-                {categoryDropdownOpen && categoryQuery && filteredCategoryPaths.length === 0 && (
+                {categoryDropdownOpen && categoryQuery && filteredPaths.length === 0 && (
                   <div className="absolute z-50 mt-1 w-full bg-white border border-slate-200 rounded-xl shadow-lg px-3 py-3 text-sm text-slate-400">
                     No matching categories found
                   </div>
@@ -563,15 +519,15 @@ export function SkillsSection({ candidateId }: { candidateId: number }) {
             )}
           </div>
 
-          {selectedCategory && categorySkills.length > 0 && (
+          {selectedCategoryPath && categorySkills.length > 0 && (
             <div>
               <Label>Select Skills <span className="text-slate-400 font-normal">(choose multiple)</span></Label>
               <div className="flex flex-wrap gap-2 mt-1 max-h-40 overflow-y-auto p-2 border border-slate-200 rounded-xl bg-white">
                 {categorySkills.map(skill => {
-                  const selected = selectedNewSkills.includes(skill);
+                  const selected = selectedNewSkills.some(s => s.id === skill.id);
                   return (
                     <button
-                      key={skill}
+                      key={skill.id}
                       type="button"
                       onClick={() => toggleSkill(skill)}
                       className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all border ${
@@ -580,7 +536,7 @@ export function SkillsSection({ candidateId }: { candidateId: number }) {
                           : "bg-white text-slate-600 border-slate-200 hover:border-primary/50 hover:text-primary"
                       }`}
                     >
-                      {selected && <span className="mr-1">✓</span>}{skill}
+                      {selected && <span className="mr-1">✓</span>}{skill.name}
                     </button>
                   );
                 })}
@@ -588,7 +544,7 @@ export function SkillsSection({ candidateId }: { candidateId: number }) {
             </div>
           )}
 
-          {selectedCategory && categorySkills.length === 0 && (
+          {selectedCategoryPath && categorySkills.length === 0 && (
             <p className="text-xs text-slate-400 italic">All skills from this category have already been added.</p>
           )}
 
@@ -607,14 +563,14 @@ export function SkillsSection({ candidateId }: { candidateId: number }) {
                   </thead>
                   <tbody>
                     {pendingRows.map(row => (
-                      <tr key={row.skillName} className="border-b border-slate-100">
+                      <tr key={row.skillId} className="border-b border-slate-100">
                         <td className="px-3 py-2.5">
                           <span className="font-medium text-slate-800">{row.skillName}</span>
                         </td>
                         <td className="px-3 py-2.5">
                           <select
                             value={row.proficiencyLevel}
-                            onChange={e => updatePendingRow(row.skillName, "proficiencyLevel", e.target.value)}
+                            onChange={e => updatePendingRow(row.skillId, "proficiencyLevel", e.target.value)}
                             className="px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs font-medium outline-none focus:ring-2 focus:ring-primary/30 cursor-pointer"
                           >
                             {PROFICIENCY.map(p => <option key={p}>{p}</option>)}
@@ -627,14 +583,14 @@ export function SkillsSection({ candidateId }: { candidateId: number }) {
                               min="0"
                               max="40"
                               value={row.yearsOfExperience}
-                              onChange={e => updatePendingRow(row.skillName, "yearsOfExperience", e.target.value)}
+                              onChange={e => updatePendingRow(row.skillId, "yearsOfExperience", e.target.value)}
                               className="w-16 px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:ring-2 focus:ring-primary/30"
                             />
                             <span className="text-xs text-slate-400">yr</span>
                           </div>
                         </td>
                         <td className="px-3 py-2.5 text-right">
-                          <button onClick={() => toggleSkill(row.skillName)} className="p-1 text-slate-400 hover:text-red-500 transition-colors rounded-lg hover:bg-red-50">
+                          <button onClick={() => toggleSkill({ id: row.skillId, name: row.skillName })} className="p-1 text-slate-400 hover:text-red-500 transition-colors rounded-lg hover:bg-red-50">
                             <X className="w-3.5 h-3.5" />
                           </button>
                         </td>
@@ -647,7 +603,7 @@ export function SkillsSection({ candidateId }: { candidateId: number }) {
                 <Btn onClick={saveAll} disabled={saving}>
                   {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} Save {pendingRows.length} Skill{pendingRows.length > 1 ? "s" : ""}
                 </Btn>
-                <Btn variant="ghost" onClick={() => { setSelectedCategory(""); setSelectedNewSkills([]); setPendingRows([]); }}>
+                <Btn variant="ghost" onClick={clearSelection}>
                   <X className="w-4 h-4" /> Cancel
                 </Btn>
               </div>

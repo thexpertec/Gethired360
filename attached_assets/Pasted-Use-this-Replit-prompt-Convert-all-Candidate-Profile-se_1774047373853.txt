@@ -1,0 +1,117 @@
+Use this Replit prompt:
+
+Convert all Candidate Profile sections (Education, Experience, Skills, Certifications, Projects) from card layout into a **clean, structured tabular format** for better readability, comparison, and ATS-style consistency.
+
+## Goal
+
+Replace the current uneven card UI with a **standard table-based layout** so data looks aligned, professional, and easy to scan.
+
+---
+
+## 1) Education → Table
+
+Columns:
+
+* Degree Level
+* Degree Title
+* Institute
+* Subjects
+* Start Year
+* End Year
+* Grade / %
+* Status (Completed / Ongoing)
+
+---
+
+## 2) Work Experience → Table
+
+Columns:
+
+* Job Title
+* Company
+* Industry
+* Location
+* Employment Type
+* Start Date
+* End Date / Present
+* Experience (Years)
+* Key Responsibilities (truncate with view option)
+
+---
+
+## 3) Skills → Table
+
+Columns:
+
+* Category
+* Subcategory
+* Skill Name
+* Level (Beginner / Intermediate / Advanced)
+* Experience (Years)
+* Type (Primary / Secondary)
+
+---
+
+## 4) Certifications → Table
+
+Columns:
+
+* Certification Title
+* Issuing Organization
+* Issue Date
+* Expiry Date
+* Status (Valid / Expired)
+
+---
+
+## 5) Projects / Portfolio → Table
+
+Columns:
+
+* Project Title
+* Project Type
+* Role
+* Tools / Technologies
+* Project Link
+* Description (short with expand option)
+
+---
+
+## 6) Table UX Requirements
+
+Apply consistent behavior across all tables:
+
+* Clean header row with labels
+* Proper column alignment
+* Equal spacing and padding
+* Truncate long text with tooltip or “View” option
+* Sorting (optional but recommended)
+* Responsive layout (scroll on smaller screens)
+* Empty state if no data
+
+---
+
+## 7) Replace Cards Completely
+
+* Remove card-style blocks for these sections
+* Do not mix card + table layouts
+* Keep UI consistent across all tabs
+
+---
+
+## 8) Optional Enhancements
+
+* Add row actions (Edit / Delete) if needed
+* Add expandable row for detailed view
+* Highlight important values (e.g., Primary Skill, Current Job)
+
+---
+
+## Goal
+
+Make the Candidate Profile look like a **professional ATS profile view** where:
+
+* all data is aligned
+* easy to scan quickly
+* comparable across candidates
+* structured and clean instead of scattered cards

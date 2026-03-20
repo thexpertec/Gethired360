@@ -64,12 +64,18 @@ const TITLE_SUGGESTIONS = [
   "Project Manager", "Content Writer", "Graphic Designer", "Software Architect",
 ];
 
-const SKILL_SUGGESTIONS: Record<string, string[]> = {
-  "IT & Software": ["JavaScript", "TypeScript", "React", "Node.js", "Python", "Java", "SQL", "Docker", "AWS", "Git", "REST APIs", "MongoDB", "PostgreSQL", "CI/CD"],
-  "Design & Creative": ["Figma", "Adobe XD", "Photoshop", "Illustrator", "Sketch", "InVision", "After Effects", "UI Design", "UX Research"],
-  "Marketing": ["Google Analytics", "SEO", "SEM", "Content Strategy", "Social Media", "Email Marketing", "HubSpot", "Copywriting"],
-  "Data & Analytics": ["Python", "R", "SQL", "Tableau", "Power BI", "Machine Learning", "Statistics", "TensorFlow", "Pandas"],
-};
+function useSkillSearch(query: string) {
+  return useQuery({
+    queryKey: ["skillSearch", query],
+    queryFn: async () => {
+      const res = await fetch(`/api/skills/search?q=${encodeURIComponent(query)}&limit=12`);
+      if (!res.ok) throw new Error("Failed to search skills");
+      return res.json() as Promise<{ id: number; name: string; categoryName: string; subcategoryName: string }[]>;
+    },
+    enabled: query.trim().length >= 1,
+    staleTime: 30 * 1000,
+  });
+}
 
 interface JobFormData {
   title: string;
@@ -387,8 +393,8 @@ export default function JobForm() {
     form.title && t.toLowerCase().includes(form.title.toLowerCase()) && t !== form.title
   );
 
-  const suggestedSkills = SKILL_SUGGESTIONS[form.jobCategory] || [];
-  const filteredSkillSuggestions = suggestedSkills.filter(s => !form.requiredSkills.includes(s));
+  const { data: skillSearchResults = [] } = useSkillSearch(skillInput);
+  const filteredSkillSuggestions = skillSearchResults.filter(s => !form.requiredSkills.includes(s.name));
 
   if (isEdit && isLoading) {
     return (
@@ -628,8 +634,8 @@ export default function JobForm() {
                   <div className="flex flex-wrap gap-1.5 mt-2">
                     <span className="text-xs text-muted-foreground">Suggestions:</span>
                     {filteredSkillSuggestions.slice(0, 8).map(s => (
-                      <button key={s} onMouseDown={() => set("requiredSkills", [...form.requiredSkills, s])} className="text-xs px-2 py-0.5 rounded-full border border-dashed border-primary/40 text-primary hover:bg-primary/10 transition-colors">
-                        + {s}
+                      <button key={s.id} onMouseDown={() => set("requiredSkills", [...form.requiredSkills, s.name])} className="text-xs px-2 py-0.5 rounded-full border border-dashed border-primary/40 text-primary hover:bg-primary/10 transition-colors" title={`${s.categoryName} > ${s.subcategoryName}`}>
+                        + {s.name}
                       </button>
                     ))}
                   </div>

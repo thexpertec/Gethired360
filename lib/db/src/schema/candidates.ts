@@ -62,6 +62,27 @@ export const candidateExperienceTable = pgTable("candidate_experience", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+export const masterSkillCategoriesTable = pgTable("master_skill_categories", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const masterSkillSubcategoriesTable = pgTable("master_skill_subcategories", {
+  id: serial("id").primaryKey(),
+  categoryId: integer("category_id").notNull().references(() => masterSkillCategoriesTable.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const masterSkillsTable = pgTable("master_skills", {
+  id: serial("id").primaryKey(),
+  categoryId: integer("category_id").notNull().references(() => masterSkillCategoriesTable.id, { onDelete: "cascade" }),
+  subcategoryId: integer("subcategory_id").notNull().references(() => masterSkillSubcategoriesTable.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export const candidateSkillsTable = pgTable("candidate_skills", {
   id: serial("id").primaryKey(),
   candidateId: integer("candidate_id").notNull().references(() => candidateProfilesTable.id, { onDelete: "cascade" }),
@@ -70,6 +91,7 @@ export const candidateSkillsTable = pgTable("candidate_skills", {
   proficiencyLevel: text("proficiency_level").notNull(),
   yearsOfExperience: integer("years_of_experience"),
   isPrimary: boolean("is_primary").notNull().default(false),
+  masterSkillId: integer("master_skill_id").references(() => masterSkillsTable.id),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

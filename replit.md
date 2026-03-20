@@ -98,7 +98,7 @@ artifacts-monorepo/
 - `candidate_profiles` — core profile data (includes `currentStage` for ATS pipeline tracking)
 - `candidate_education` — education records (repeatable)
 - `candidate_experience` — work history (repeatable)
-- `candidate_skills` — skills with proficiency (repeatable)
+- `candidate_skills` — skills with proficiency (repeatable, optional `masterSkillId` FK to master_skills)
 - `candidate_certifications` — certs and courses (repeatable)
 - `candidate_projects` — portfolio projects (repeatable)
 - `candidate_strengths` — strengths/improvements (repeatable, type field)
@@ -107,6 +107,11 @@ artifacts-monorepo/
 - `candidate_security_settings` — notification settings (one per candidate)
 - `candidate_profile_insights` — auto-calculated completion + AI scores
 - `candidate_documents` — uploaded CVs/resumes
+
+**Master Skills Tables:**
+- `master_skill_categories` — 13 skill categories (IT & Software, Data & Analytics, etc.)
+- `master_skill_subcategories` — subcategories per category (Frontend Development, Backend Development, etc.)
+- `master_skills` — 340 individual skills linked to categories/subcategories
 
 **Portal Tables:**
 - `published_jobs` — 15 seeded Pakistan IT market jobs with full details
@@ -121,6 +126,12 @@ artifacts-monorepo/
 - `POST /api/candidates/login` — email login → returns {id, fullName, email}
 - `GET/PUT /api/candidates/:id` — get/update profile
 - All profile section CRUD routes (education, experience, skills, etc.)
+
+**Skills (`/api/skills`):**
+- `GET /api/skills/categories` — list all master skill categories
+- `GET /api/skills/subcategories?categoryId=X` — subcategories (optionally filtered by category)
+- `GET /api/skills/search?q=X&categoryId=X&subcategoryId=X&limit=N` — search skills with category/subcategory names
+- `GET /api/skills/tree` — full hierarchical tree (categories > subcategories > skills)
 
 **Jobs (`/api/jobs`):**
 - `GET /api/jobs` — list active jobs with optional match scoring (candidateId param)
