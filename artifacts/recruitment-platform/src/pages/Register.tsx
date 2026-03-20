@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Navbar } from "@/components/layout/Navbar";
-import { ArrowRight, User, Mail, Phone, CreditCard, Loader2, CheckCircle2, Lock, Eye, EyeOff, ChevronDown } from "lucide-react";
+import { ArrowRight, User, Mail, Phone, Loader2, CheckCircle2, Lock, Eye, EyeOff, ChevronDown } from "lucide-react";
 
 const COUNTRY_CODES = [
   { code: "+92", label: "PK +92", flag: "🇵🇰" },
@@ -60,10 +60,6 @@ export default function Register() {
     countryCode: "+92",
     phone: "",
     password: "",
-    cnic: "",
-    gender: "",
-    city: "",
-    dateOfBirth: "",
   });
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -84,7 +80,6 @@ export default function Register() {
     else if (!/^\d{7,12}$/.test(formData.phone.replace(/\s/g, ""))) e.phone = "Enter a valid phone number (digits only, 7-12 digits)";
     if (!formData.password) e.password = "Password is required";
     else if (formData.password.length < 6) e.password = "Password must be at least 6 characters";
-    if (!formData.cnic.trim()) e.cnic = "CNIC / ID number is required";
     return e;
   };
 
@@ -104,10 +99,6 @@ export default function Register() {
           email: formData.email,
           phone: `${formData.countryCode} ${formData.phone.replace(/\s/g, "")}`,
           password: formData.password,
-          cnic: formData.cnic,
-          gender: formData.gender || null,
-          city: formData.city || null,
-          dateOfBirth: formData.dateOfBirth || null,
           emailVerified: false,
           phoneVerified: false,
           profileStatus: "draft",
@@ -253,59 +244,6 @@ export default function Register() {
                 </div>
                 {errors.password && <p className="text-xs text-red-500">{errors.password}</p>}
                 <PasswordStrength password={formData.password} />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="block text-sm font-medium text-slate-700">
-                  CNIC / ID Number <span className="text-red-500">*</span>
-                </label>
-                <div className="relative">
-                  <CreditCard className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                  <input
-                    type="text"
-                    value={formData.cnic}
-                    onChange={(e) => set("cnic", e.target.value)}
-                    placeholder="XXXXX-XXXXXXX-X"
-                    className={inputClass("cnic")}
-                  />
-                </div>
-                {errors.cnic && <p className="text-xs text-red-500">{errors.cnic}</p>}
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="block text-sm font-medium text-slate-700">Gender</label>
-                  <select
-                    value={formData.gender}
-                    onChange={(e) => set("gender", e.target.value)}
-                    className="w-full px-3 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
-                  >
-                    <option value="">Select</option>
-                    <option value="Male">Male</option>
-                    <option value="Female">Female</option>
-                    <option value="Prefer not to say">Prefer not to say</option>
-                  </select>
-                </div>
-                <div className="space-y-1.5">
-                  <label className="block text-sm font-medium text-slate-700">City</label>
-                  <input
-                    type="text"
-                    value={formData.city}
-                    onChange={(e) => set("city", e.target.value)}
-                    placeholder="Karachi"
-                    className="w-full px-3 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="block text-sm font-medium text-slate-700">Date of Birth</label>
-                <input
-                  type="date"
-                  value={formData.dateOfBirth}
-                  onChange={(e) => set("dateOfBirth", e.target.value)}
-                  className="w-full px-3 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
-                />
               </div>
 
               <button

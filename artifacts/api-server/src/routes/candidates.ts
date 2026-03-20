@@ -31,9 +31,7 @@ function calcInsights(
   const basicInfoComplete = !!(
     profile.fullName &&
     profile.email &&
-    profile.phone &&
-    profile.cnic &&
-    profile.city
+    profile.phone
   );
   const educationComplete = education.length > 0;
   const experienceComplete = experience.length > 0;
@@ -176,7 +174,7 @@ router.post("/", async (req, res) => {
         fullName: data.fullName,
         email: data.email,
         phone: data.phone,
-        cnic: data.cnic,
+        cnic: data.cnic ?? null,
         passwordHash,
         dateOfBirth: data.dateOfBirth ?? null,
         gender: data.gender ?? null,

@@ -7,7 +7,7 @@ export const candidateProfilesTable = pgTable("candidate_profiles", {
   fullName: text("full_name").notNull(),
   email: text("email").notNull().unique(),
   phone: text("phone").notNull(),
-  cnic: text("cnic").notNull(),
+  cnic: text("cnic"),
   dateOfBirth: text("date_of_birth"),
   gender: text("gender"),
   country: text("country"),
