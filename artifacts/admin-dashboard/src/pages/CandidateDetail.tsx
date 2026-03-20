@@ -7,7 +7,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   ArrowLeft, User, Mail, Phone, MapPin, Globe, Linkedin, Briefcase,
   GraduationCap, Award, FolderOpen, Target, Heart, Calendar, FileText,
-  ChevronDown, ExternalLink, Building, Clock, Star, TrendingUp, BookOpen
+  ChevronDown, ExternalLink, Building, Clock, Star, TrendingUp, BookOpen,
+  Eye
 } from "lucide-react";
 import { useState } from "react";
 
@@ -328,153 +329,257 @@ export default function CandidateDetail() {
       )}
 
       {activeTab === "education" && (
-        <Section title="Education" icon={GraduationCap} defaultOpen>
+        <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
+          <div className="flex items-center gap-2.5 px-5 py-3.5 border-b">
+            <GraduationCap className="w-4 h-4 text-primary" />
+            <h3 className="font-semibold text-sm">Education</h3>
+            <span className="text-xs text-slate-400 ml-auto">{education?.length || 0} record{education?.length !== 1 ? "s" : ""}</span>
+          </div>
           {education?.length > 0 ? (
-            <div className="space-y-3">
-              {education.map((e: any) => (
-                <div key={e.id} className="p-3.5 bg-slate-50 rounded-lg border border-slate-100">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <p className="font-medium text-sm">{e.degreeTitle || e.degreeLevel}</p>
-                      <p className="text-xs text-slate-500 mt-0.5">{e.institute}</p>
-                    </div>
-                    <Badge variant="outline" className="text-xs capitalize">{e.degreeLevel}</Badge>
-                  </div>
-                  <div className="flex flex-wrap gap-3 mt-2 text-xs text-slate-500">
-                    {e.majorSubjects && <span><BookOpen className="w-3 h-3 inline mr-1" />{e.majorSubjects}</span>}
-                    <span><Calendar className="w-3 h-3 inline mr-1" />{e.startYear} – {e.currentlyStudying ? "Present" : e.completionYear}</span>
-                    {e.percentage && <span>Grade: {e.percentage}%</span>}
-                  </div>
-                </div>
-              ))}
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-slate-50 text-left">
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Degree Level</th>
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Degree Title</th>
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Institute</th>
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Subjects</th>
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Start Year</th>
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">End Year</th>
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Grade / %</th>
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {education.map((e: any) => (
+                    <tr key={e.id} className="border-t border-slate-100 hover:bg-slate-50/50">
+                      <td className="px-4 py-3"><Badge variant="outline" className="text-xs capitalize">{e.degreeLevel || "—"}</Badge></td>
+                      <td className="px-4 py-3 font-medium text-slate-800">{e.degreeTitle || "—"}</td>
+                      <td className="px-4 py-3 text-slate-600 max-w-[200px] truncate" title={e.institute}>{e.institute || "—"}</td>
+                      <td className="px-4 py-3 text-slate-600 max-w-[180px] truncate" title={e.majorSubjects}>{e.majorSubjects || "—"}</td>
+                      <td className="px-4 py-3 text-slate-600">{e.startYear || "—"}</td>
+                      <td className="px-4 py-3 text-slate-600">{e.currentlyStudying ? "Present" : e.completionYear || "—"}</td>
+                      <td className="px-4 py-3 text-slate-600">{e.percentage ? `${e.percentage}%` : e.grade || "—"}</td>
+                      <td className="px-4 py-3">
+                        <Badge variant={e.currentlyStudying ? "default" : "secondary"} className="text-xs">
+                          {e.currentlyStudying ? "Ongoing" : "Completed"}
+                        </Badge>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          ) : <p className="text-sm text-slate-400 italic">No education records added</p>}
-        </Section>
+          ) : (
+            <div className="px-5 py-8 text-center text-sm text-slate-400 italic">No education records added</div>
+          )}
+        </div>
       )}
 
       {activeTab === "experience" && (
-        <Section title="Work Experience" icon={Briefcase} defaultOpen>
+        <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
+          <div className="flex items-center gap-2.5 px-5 py-3.5 border-b">
+            <Briefcase className="w-4 h-4 text-primary" />
+            <h3 className="font-semibold text-sm">Work Experience</h3>
+            <span className="text-xs text-slate-400 ml-auto">{experience?.length || 0} record{experience?.length !== 1 ? "s" : ""}</span>
+          </div>
           {experience?.length > 0 ? (
-            <div className="space-y-3">
-              {experience.map((e: any) => (
-                <div key={e.id} className="p-3.5 bg-slate-50 rounded-lg border border-slate-100">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <p className="font-medium text-sm">{e.jobTitle}</p>
-                      <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1"><Building className="w-3 h-3" />{e.companyName}</p>
-                    </div>
-                    <Badge variant="outline" className="text-xs capitalize">{e.employmentType || "full-time"}</Badge>
-                  </div>
-                  <div className="flex flex-wrap gap-3 mt-2 text-xs text-slate-500">
-                    {e.industry && <span>{e.industry}</span>}
-                    {e.location && <span><MapPin className="w-3 h-3 inline mr-1" />{e.location}</span>}
-                    <span><Calendar className="w-3 h-3 inline mr-1" />{e.startDate} – {e.currentlyWorking ? "Present" : e.endDate}</span>
-                  </div>
-                  {e.keyResponsibilities && (
-                    <div className="mt-2">
-                      <p className="text-xs font-medium text-slate-500 mb-0.5">Responsibilities</p>
-                      <p className="text-xs text-slate-600 whitespace-pre-wrap">{e.keyResponsibilities}</p>
-                    </div>
-                  )}
-                  {e.achievements && (
-                    <div className="mt-2">
-                      <p className="text-xs font-medium text-slate-500 mb-0.5">Achievements</p>
-                      <p className="text-xs text-slate-600 whitespace-pre-wrap">{e.achievements}</p>
-                    </div>
-                  )}
-                </div>
-              ))}
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-slate-50 text-left">
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Job Title</th>
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Company</th>
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Industry</th>
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Location</th>
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Type</th>
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Start Date</th>
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">End Date</th>
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Details</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {experience.map((e: any) => (
+                    <ExpandableExperienceRow key={e.id} exp={e} />
+                  ))}
+                </tbody>
+              </table>
             </div>
-          ) : <p className="text-sm text-slate-400 italic">No experience records added</p>}
-        </Section>
+          ) : (
+            <div className="px-5 py-8 text-center text-sm text-slate-400 italic">No experience records added</div>
+          )}
+        </div>
       )}
 
       {activeTab === "skills" && (
-        <Section title="Skills" icon={Star} defaultOpen>
+        <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
+          <div className="flex items-center gap-2.5 px-5 py-3.5 border-b">
+            <Star className="w-4 h-4 text-primary" />
+            <h3 className="font-semibold text-sm">Skills</h3>
+            <span className="text-xs text-slate-400 ml-auto">{skills?.length || 0} skill{skills?.length !== 1 ? "s" : ""}</span>
+          </div>
           {skills?.length > 0 ? (
-            <div className="space-y-2">
-              {skills.map((s: any) => (
-                <div key={s.id} className="flex items-center gap-3 p-2.5 bg-slate-50 rounded-lg border border-slate-100">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      <p className="text-sm font-medium">{s.skillName}</p>
-                      {s.isPrimary && <Badge className="text-[10px] bg-primary/10 text-primary border-0">Primary</Badge>}
-                    </div>
-                    <div className="flex items-center gap-3 mt-0.5 text-xs text-slate-500">
-                      {s.skillCategory && <span>{s.skillCategory}</span>}
-                      {s.proficiencyLevel && <span className="capitalize">{s.proficiencyLevel}</span>}
-                      {s.yearsOfExperience && <span>{s.yearsOfExperience}y exp</span>}
-                    </div>
-                  </div>
-                </div>
-              ))}
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-slate-50 text-left">
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Skill Name</th>
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Category</th>
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Level</th>
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Experience</th>
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Type</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {skills.map((s: any) => (
+                    <tr key={s.id} className="border-t border-slate-100 hover:bg-slate-50/50">
+                      <td className="px-4 py-3 font-medium text-slate-800">{s.skillName}</td>
+                      <td className="px-4 py-3 text-slate-600 max-w-[200px] truncate" title={s.skillCategory}>{s.skillCategory || "—"}</td>
+                      <td className="px-4 py-3">
+                        {s.proficiencyLevel ? (
+                          <Badge variant="outline" className={`text-xs capitalize ${
+                            s.proficiencyLevel === "Expert" ? "border-purple-300 text-purple-700 bg-purple-50" :
+                            s.proficiencyLevel === "Advanced" ? "border-emerald-300 text-emerald-700 bg-emerald-50" :
+                            s.proficiencyLevel === "Intermediate" ? "border-amber-300 text-amber-700 bg-amber-50" :
+                            "border-blue-300 text-blue-700 bg-blue-50"
+                          }`}>{s.proficiencyLevel}</Badge>
+                        ) : <span className="text-slate-400">—</span>}
+                      </td>
+                      <td className="px-4 py-3 text-slate-600">{s.yearsOfExperience ? `${s.yearsOfExperience} Year${s.yearsOfExperience !== 1 ? "s" : ""}` : "—"}</td>
+                      <td className="px-4 py-3">
+                        {s.isPrimary ? (
+                          <Badge className="text-xs bg-primary/10 text-primary border-0">Primary</Badge>
+                        ) : (
+                          <span className="text-xs text-slate-400">Secondary</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          ) : <p className="text-sm text-slate-400 italic">No skills added</p>}
-        </Section>
+          ) : (
+            <div className="px-5 py-8 text-center text-sm text-slate-400 italic">No skills added</div>
+          )}
+        </div>
       )}
 
       {activeTab === "certifications" && (
-        <Section title="Certifications" icon={Award} defaultOpen>
+        <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
+          <div className="flex items-center gap-2.5 px-5 py-3.5 border-b">
+            <Award className="w-4 h-4 text-primary" />
+            <h3 className="font-semibold text-sm">Certifications</h3>
+            <span className="text-xs text-slate-400 ml-auto">{certifications?.length || 0} record{certifications?.length !== 1 ? "s" : ""}</span>
+          </div>
           {certifications?.length > 0 ? (
-            <div className="space-y-2">
-              {certifications.map((c: any) => (
-                <div key={c.id} className="p-3 bg-slate-50 rounded-lg border border-slate-100">
-                  <p className="text-sm font-medium">{c.certificationTitle}</p>
-                  <p className="text-xs text-slate-500 mt-0.5">{c.issuingOrganization}</p>
-                  <div className="flex gap-3 mt-1.5 text-xs text-slate-500">
-                    {c.issueDate && <span>Issued: {c.issueDate}</span>}
-                    {c.expiryDate && <span>Expires: {c.expiryDate}</span>}
-                  </div>
-                </div>
-              ))}
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-slate-50 text-left">
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Certification Title</th>
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Issuing Organization</th>
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Issue Date</th>
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Expiry Date</th>
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {certifications.map((c: any) => {
+                    const isExpired = c.expiryDate && new Date(c.expiryDate) < new Date();
+                    return (
+                      <tr key={c.id} className="border-t border-slate-100 hover:bg-slate-50/50">
+                        <td className="px-4 py-3 font-medium text-slate-800">{c.certificationTitle}</td>
+                        <td className="px-4 py-3 text-slate-600">{c.issuingOrganization || "—"}</td>
+                        <td className="px-4 py-3 text-slate-600">{c.issueDate || "—"}</td>
+                        <td className="px-4 py-3 text-slate-600">{c.expiryDate || "—"}</td>
+                        <td className="px-4 py-3">
+                          <Badge variant={isExpired ? "destructive" : "default"} className={`text-xs ${!isExpired ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-100" : ""}`}>
+                            {isExpired ? "Expired" : c.expiryDate ? "Valid" : "No Expiry"}
+                          </Badge>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
-          ) : <p className="text-sm text-slate-400 italic">No certifications added</p>}
-        </Section>
+          ) : (
+            <div className="px-5 py-8 text-center text-sm text-slate-400 italic">No certifications added</div>
+          )}
+        </div>
       )}
 
       {activeTab === "projects" && (
-        <Section title="Portfolio / Projects" icon={FolderOpen} defaultOpen>
+        <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
+          <div className="flex items-center gap-2.5 px-5 py-3.5 border-b">
+            <FolderOpen className="w-4 h-4 text-primary" />
+            <h3 className="font-semibold text-sm">Portfolio / Projects</h3>
+            <span className="text-xs text-slate-400 ml-auto">{projects?.length || 0} project{projects?.length !== 1 ? "s" : ""}</span>
+          </div>
           {projects?.length > 0 ? (
-            <div className="space-y-3">
-              {projects.map((p: any) => (
-                <div key={p.id} className="p-3.5 bg-slate-50 rounded-lg border border-slate-100">
-                  <div className="flex items-start justify-between">
-                    <p className="text-sm font-medium">{p.projectTitle}</p>
-                    <Badge variant="outline" className="text-xs capitalize">{p.projectType}</Badge>
-                  </div>
-                  <p className="text-xs text-slate-600 mt-1.5">{p.description}</p>
-                  <div className="flex flex-wrap gap-3 mt-2 text-xs text-slate-500">
-                    {p.roleInProject && <span>Role: {p.roleInProject}</span>}
-                    {p.toolsTechnologies && <span>Tools: {p.toolsTechnologies}</span>}
-                    {p.projectLink && <a href={p.projectLink} target="_blank" className="text-primary hover:underline flex items-center gap-1"><ExternalLink className="w-3 h-3" />View</a>}
-                  </div>
-                </div>
-              ))}
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-slate-50 text-left">
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Project Title</th>
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Type</th>
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Role</th>
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Tools / Technologies</th>
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Link</th>
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {projects.map((p: any) => (
+                    <ExpandableProjectRow key={p.id} project={p} />
+                  ))}
+                </tbody>
+              </table>
             </div>
-          ) : <p className="text-sm text-slate-400 italic">No projects added</p>}
-        </Section>
+          ) : (
+            <div className="px-5 py-8 text-center text-sm text-slate-400 italic">No projects added</div>
+          )}
+        </div>
       )}
 
       {activeTab === "applications" && (
-        <Section title="Applied Jobs" icon={Briefcase} defaultOpen>
+        <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
+          <div className="flex items-center gap-2.5 px-5 py-3.5 border-b">
+            <Briefcase className="w-4 h-4 text-primary" />
+            <h3 className="font-semibold text-sm">Applied Jobs</h3>
+            <span className="text-xs text-slate-400 ml-auto">{appliedJobs?.length || 0} application{appliedJobs?.length !== 1 ? "s" : ""}</span>
+          </div>
           {appliedJobs?.length > 0 ? (
-            <div className="space-y-2">
-              {appliedJobs.map((app: any) => (
-                <div key={app.applicationId} className="p-3.5 bg-slate-50 rounded-lg border border-slate-100 flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium">{app.jobTitle}</p>
-                    <div className="flex items-center gap-3 mt-0.5 text-xs text-slate-500">
-                      {app.company && <span className="flex items-center gap-1"><Building className="w-3 h-3" />{app.company}</span>}
-                      <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />{new Date(app.appliedAt).toLocaleDateString()}</span>
-                    </div>
-                    {app.recruiterNotes && <p className="text-xs text-slate-500 mt-1 italic">Note: {app.recruiterNotes}</p>}
-                  </div>
-                  <Badge className={`${STAGE_COLORS[app.status] || STAGE_COLORS.new} border-0 text-xs`}>{STAGE_LABELS[app.status] || app.status}</Badge>
-                </div>
-              ))}
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-slate-50 text-left">
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Job Title</th>
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Company</th>
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Applied Date</th>
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Status</th>
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Notes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {appliedJobs.map((app: any) => (
+                    <tr key={app.applicationId} className="border-t border-slate-100 hover:bg-slate-50/50">
+                      <td className="px-4 py-3 font-medium text-slate-800">{app.jobTitle}</td>
+                      <td className="px-4 py-3 text-slate-600">{app.company || "—"}</td>
+                      <td className="px-4 py-3 text-slate-600">{app.appliedAt ? new Date(app.appliedAt).toLocaleDateString() : "—"}</td>
+                      <td className="px-4 py-3">
+                        <Badge className={`${STAGE_COLORS[app.status] || STAGE_COLORS.new} border-0 text-xs`}>{STAGE_LABELS[app.status] || app.status}</Badge>
+                      </td>
+                      <td className="px-4 py-3 text-slate-500 text-xs max-w-[200px] truncate" title={app.recruiterNotes}>{app.recruiterNotes || "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          ) : <p className="text-sm text-slate-400 italic">No applications yet</p>}
-        </Section>
+          ) : (
+            <div className="px-5 py-8 text-center text-sm text-slate-400 italic">No applications yet</div>
+          )}
+        </div>
       )}
     </div>
   );
