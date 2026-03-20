@@ -11,6 +11,12 @@ import {
   candidateJobPreferencesTable,
   activityLogsTable,
   candidateProfileInsightsTable,
+  candidateCertificationsTable,
+  candidateProjectsTable,
+  candidateStrengthsTable,
+  candidateDocumentsTable,
+  candidatePrivacySettingsTable,
+  candidateSecuritySettingsTable,
 } from "@workspace/db";
 import { eq, and, ilike, or, sql, desc, asc, count, inArray } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -452,9 +458,95 @@ router.post("/jobs/bulk-action", async (req, res) => {
 
 router.get("/candidates", async (req, res) => {
   try {
-    const { search, page = "1", limit = "20" } = req.query as Record<string, string>;
-    let candidates = await db.select().from(candidateProfilesTable).orderBy(desc(candidateProfilesTable.createdAt));
-    if (search) candidates = candidates.filter(c => c.fullName.toLowerCase().includes(search.toLowerCase()) || c.email.toLowerCase().includes(search.toLowerCase()));
+    const { search, page = "1", limit = "20", sort, order, city, stage, status, degree, minCompletion, maxCompletion, fromDate, toDate } = req.query as Record<string, string>;
+
+    const allProfiles = await db.select().from(candidateProfilesTable).orderBy(desc(candidateProfilesTable.createdAt));
+    const allInsights = await db.select().from(candidateProfileInsightsTable);
+    const allSkills = await db.select().from(candidateSkillsTable);
+    const allEducation = await db.select().from(candidateEducationTable);
+    const allExperience = await db.select().from(candidateExperienceTable);
+    const allApplications = await db.select().from(jobApplicationsTable);
+
+    const insightsMap = new Map(allInsights.map(i => [i.candidateId, i]));
+    const skillsMap = new Map<number, any[]>();
+    allSkills.forEach(s => { const arr = skillsMap.get(s.candidateId) || []; arr.push(s); skillsMap.set(s.candidateId, arr); });
+    const educationMap = new Map<number, any[]>();
+    allEducation.forEach(e => { const arr = educationMap.get(e.candidateId) || []; arr.push(e); educationMap.set(e.candidateId, arr); });
+    const experienceMap = new Map<number, any[]>();
+    allExperience.forEach(e => { const arr = experienceMap.get(e.candidateId) || []; arr.push(e); experienceMap.set(e.candidateId, arr); });
+    const appsMap = new Map<number, any[]>();
+    allApplications.forEach(a => { const arr = appsMap.get(a.candidateId) || []; arr.push(a); appsMap.set(a.candidateId, arr); });
+
+    let candidates = allProfiles.map(c => {
+      const insights = insightsMap.get(c.id);
+      const skills = skillsMap.get(c.id) || [];
+      const education = educationMap.get(c.id) || [];
+      const experience = experienceMap.get(c.id) || [];
+      const applications = appsMap.get(c.id) || [];
+      const highestDegree = education.length > 0
+        ? education.reduce((best: any, e: any) => {
+            const order: Record<string, number> = { phd: 5, masters: 4, bachelor: 3, diploma: 2, intermediate: 1, matric: 0 };
+            const lvl = (e.degreeLevel || "").toLowerCase();
+            const bestLvl = (best?.degreeLevel || "").toLowerCase();
+            return (order[lvl] ?? -1) > (order[bestLvl] ?? -1) ? e : best;
+          }, education[0])
+        : null;
+      const totalExpYears = experience.reduce((sum: number, e: any) => {
+        if (!e.startDate) return sum;
+        const start = new Date(e.startDate);
+        const end = e.currentlyWorking ? new Date() : e.endDate ? new Date(e.endDate) : new Date();
+        return sum + Math.max(0, (end.getTime() - start.getTime()) / (365.25 * 24 * 60 * 60 * 1000));
+      }, 0);
+      const latestApp = applications.length > 0 ? applications.sort((a: any, b: any) => new Date(b.appliedAt).getTime() - new Date(a.appliedAt).getTime())[0] : null;
+
+      return {
+        id: c.id,
+        fullName: c.fullName,
+        email: c.email,
+        phone: c.phone,
+        city: c.city,
+        profilePhotoUrl: c.profilePhotoUrl,
+        profileStatus: c.profileStatus || "draft",
+        createdAt: c.createdAt,
+        completionPercentage: insights?.completionPercentage ?? 0,
+        matchScore: insights?.aiJobMatchScore ?? null,
+        highestDegree: highestDegree?.degreeLevel || null,
+        totalExperience: Math.round(totalExpYears * 10) / 10,
+        skillsCount: skills.length,
+        appliedJobsCount: applications.length,
+        currentStage: latestApp?.status || "new",
+        status: c.profileStatus || "draft",
+      };
+    });
+
+    if (search) {
+      const s = search.toLowerCase();
+      candidates = candidates.filter(c =>
+        c.fullName.toLowerCase().includes(s) ||
+        c.email.toLowerCase().includes(s) ||
+        (c.phone && c.phone.includes(s)) ||
+        (c.city && c.city.toLowerCase().includes(s)) ||
+        (skillsMap.get(c.id) || []).some((sk: any) => sk.skillName?.toLowerCase().includes(s))
+      );
+    }
+    if (city) candidates = candidates.filter(c => c.city?.toLowerCase().includes(city.toLowerCase()));
+    if (stage && stage !== "all") candidates = candidates.filter(c => c.currentStage === stage);
+    if (status && status !== "all") candidates = candidates.filter(c => c.status === status);
+    if (degree && degree !== "all") candidates = candidates.filter(c => c.highestDegree?.toLowerCase() === degree.toLowerCase());
+    if (minCompletion) candidates = candidates.filter(c => c.completionPercentage >= parseInt(minCompletion));
+    if (maxCompletion) candidates = candidates.filter(c => c.completionPercentage <= parseInt(maxCompletion));
+    if (fromDate) candidates = candidates.filter(c => c.createdAt && new Date(c.createdAt) >= new Date(fromDate));
+    if (toDate) candidates = candidates.filter(c => c.createdAt && new Date(c.createdAt) <= new Date(toDate));
+
+    if (sort) {
+      const dir = order === "asc" ? 1 : -1;
+      candidates.sort((a: any, b: any) => {
+        const av = a[sort] ?? "";
+        const bv = b[sort] ?? "";
+        if (typeof av === "number" && typeof bv === "number") return (av - bv) * dir;
+        return String(av).localeCompare(String(bv)) * dir;
+      });
+    }
 
     const pageNum = Math.max(1, parseInt(page));
     const lim = Math.min(100, Math.max(1, parseInt(limit)));
@@ -462,11 +554,134 @@ router.get("/candidates", async (req, res) => {
     const paginated = candidates.slice(start, start + lim);
 
     res.json({
-      candidates: paginated.map(c => ({ id: c.id, fullName: c.fullName, email: c.email, phone: c.phone, city: c.city, profilePhotoUrl: c.profilePhotoUrl, createdAt: c.createdAt })),
+      candidates: paginated,
       total: candidates.length,
       page: pageNum,
       totalPages: Math.ceil(candidates.length / lim),
     });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/candidates/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const [profile] = await db.select().from(candidateProfilesTable).where(eq(candidateProfilesTable.id, id));
+    if (!profile) return res.status(404).json({ error: "Candidate not found" });
+
+    const education = await db.select().from(candidateEducationTable).where(eq(candidateEducationTable.candidateId, id));
+    const experience = await db.select().from(candidateExperienceTable).where(eq(candidateExperienceTable.candidateId, id));
+    const skills = await db.select().from(candidateSkillsTable).where(eq(candidateSkillsTable.candidateId, id));
+    const certifications = await db.select().from(candidateCertificationsTable).where(eq(candidateCertificationsTable.candidateId, id));
+    const projects = await db.select().from(candidateProjectsTable).where(eq(candidateProjectsTable.candidateId, id));
+    const strengths = await db.select().from(candidateStrengthsTable).where(eq(candidateStrengthsTable.candidateId, id));
+    const [preferences] = await db.select().from(candidateJobPreferencesTable).where(eq(candidateJobPreferencesTable.candidateId, id));
+    const [insights] = await db.select().from(candidateProfileInsightsTable).where(eq(candidateProfileInsightsTable.candidateId, id));
+    const documents = await db.select().from(candidateDocumentsTable).where(eq(candidateDocumentsTable.candidateId, id));
+    const [privacy] = await db.select().from(candidatePrivacySettingsTable).where(eq(candidatePrivacySettingsTable.candidateId, id));
+
+    const applications = await db.select().from(jobApplicationsTable).where(eq(jobApplicationsTable.candidateId, id));
+    const jobIds = applications.map(a => a.jobId);
+    let appliedJobs: any[] = [];
+    if (jobIds.length > 0) {
+      const jobs = await db.select().from(publishedJobsTable).where(inArray(publishedJobsTable.id, jobIds));
+      appliedJobs = applications.map(app => {
+        const job = jobs.find(j => j.id === app.jobId);
+        return {
+          applicationId: app.id,
+          jobId: app.jobId,
+          jobTitle: job?.title || "Unknown",
+          company: job?.company || "",
+          status: app.status,
+          appliedAt: app.appliedAt,
+          interviewDate: app.interviewDate,
+          recruiterNotes: app.recruiterNotes,
+          coverLetter: app.coverLetter,
+        };
+      });
+    }
+
+    res.json({
+      profile: {
+        id: profile.id,
+        fullName: profile.fullName,
+        email: profile.email,
+        phone: profile.phone,
+        cnic: profile.cnic,
+        dateOfBirth: profile.dateOfBirth,
+        gender: profile.gender,
+        country: profile.country,
+        state: profile.state,
+        city: profile.city,
+        area: profile.area,
+        currentAddress: profile.currentAddress,
+        socialProfile: profile.socialProfile,
+        portfolioWebsite: profile.portfolioWebsite,
+        professionalSummary: profile.professionalSummary,
+        professionalOverview: profile.professionalOverview,
+        profilePhotoUrl: profile.profilePhotoUrl,
+        profileStatus: profile.profileStatus,
+        createdAt: profile.createdAt,
+        updatedAt: profile.updatedAt,
+      },
+      education,
+      experience,
+      skills,
+      certifications,
+      projects,
+      strengths,
+      preferences,
+      insights,
+      documents,
+      privacy,
+      appliedJobs,
+    });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.delete("/candidates/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const [profile] = await db.select().from(candidateProfilesTable).where(eq(candidateProfilesTable.id, id));
+    if (!profile) return res.status(404).json({ error: "Candidate not found" });
+    await db.delete(candidateProfilesTable).where(eq(candidateProfilesTable.id, id));
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/candidates/:id/stage", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const { stage, applicationId } = req.body;
+    if (applicationId) {
+      await db.update(jobApplicationsTable).set({ status: stage, updatedAt: new Date() }).where(eq(jobApplicationsTable.id, applicationId));
+    } else {
+      const apps = await db.select().from(jobApplicationsTable).where(eq(jobApplicationsTable.candidateId, id)).orderBy(desc(jobApplicationsTable.appliedAt));
+      if (apps.length > 0) {
+        await db.update(jobApplicationsTable).set({ status: stage, updatedAt: new Date() }).where(eq(jobApplicationsTable.id, apps[0].id));
+      }
+    }
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/candidates/bulk-action", async (req, res) => {
+  try {
+    const { candidateIds, action, stage } = req.body;
+    if (!candidateIds?.length) return res.status(400).json({ error: "No candidates selected" });
+
+    if (action === "delete") {
+      await db.delete(candidateProfilesTable).where(inArray(candidateProfilesTable.id, candidateIds));
+    } else if (action === "updateStage" && stage) {
+      for (const cid of candidateIds) {
+        const apps = await db.select().from(jobApplicationsTable).where(eq(jobApplicationsTable.candidateId, cid)).orderBy(desc(jobApplicationsTable.appliedAt));
+        if (apps.length > 0) {
+          await db.update(jobApplicationsTable).set({ status: stage, updatedAt: new Date() }).where(eq(jobApplicationsTable.id, apps[0].id));
+        }
+      }
+    } else {
+      return res.status(400).json({ error: "Invalid action" });
+    }
+    res.json({ success: true, affected: candidateIds.length });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
 
