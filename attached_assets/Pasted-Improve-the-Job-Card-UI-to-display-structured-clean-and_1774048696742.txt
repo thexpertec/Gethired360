@@ -1,0 +1,74 @@
+Improve the Job Card UI to display structured, clean, and meaningful information instead of raw/unformatted data (e.g., <p>Details</p>). Make it ATS-style, readable, and conversion-focused.
+Problems to Fix
+•	HTML tags (like <p>) are showing → render properly as formatted text
+•	Information is too minimal and unclear
+•	Important job details are missing or not structured
+•	Card does not help candidates quickly understand the job
+________________________________________
+1) Clean Content Rendering
+•	Properly render HTML content (strip tags or render formatted text)
+•	Show a clean 2–3 line summary from Job Overview (not raw HTML)
+•	Truncate long text with “Read More” option
+________________________________________
+2) Improved Job Card Structure
+Top Section
+•	Job Title (bold, prominent)
+•	Company Name
+•	Match Score badge (e.g., 85%) with color indicator
+Info Tags Row
+Display as clean chips:
+•	📍 Location (City / Remote)
+•	💼 Job Type (Full-time / Part-time)
+•	🏢 Work Mode (On-site / Hybrid / Remote)
+•	💰 Salary (Range or Negotiable)
+________________________________________
+3) Key Highlights Section (NEW)
+Add a quick summary row:
+•	Experience: 2–4 Years
+•	Education: Bachelor / Associate+
+•	Category: IT & Software
+Display in 3–4 aligned blocks for quick scanning
+________________________________________
+4) Job Summary (Fix Current Issue)
+Replace:
+<p>Details</p>
+With:
+•	Clean plain text
+•	Max 2 lines
+•	Example:
+“We are looking for a Senior Developer to build scalable applications and lead development projects.”
+________________________________________
+5) Skills Section
+•	Show top 3–5 skills as tags
+•	Example:
+React Node.js Laravel SQL
+•	Add “+3 more” if more skills exist
+________________________________________
+6) Bottom CTA Section
+•	Primary Button: Apply Now
+•	Secondary (optional): View Details
+•	Make CTA visually strong and full-width
+________________________________________
+7) Visual Improvements
+•	Add subtle card shadow and hover effect
+•	Keep spacing consistent
+•	Align all elements properly
+•	Use color hierarchy:
+o	Title → strong
+o	Meta info → medium
+o	tags → soft
+•	Keep clean ATS-style minimal design
+________________________________________
+8) Optional Enhancements
+•	Add “Posted X days ago”
+•	Add “Applications count”
+•	Add “Urgent / Featured” badge if needed
+________________________________________
+Final Goal
+Create a high-conversion job card where users can instantly understand:
+•	what the job is
+•	if they qualify
+•	key requirements
+•	and take action quickly
+The card should feel like a modern job platform (LinkedIn / Indeed style) — clean, structured, and informative.
+

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useToast } from "@/hooks/use-toast";
+import DOMPurify from "dompurify";
 import {
   Loader2, MapPin, Briefcase, DollarSign, Clock, Bookmark, BookmarkCheck,
   Send, ChevronRight, Star, Filter, Search, X, CheckCircle2, Clock3,
@@ -45,6 +46,37 @@ const MatchBadge = ({ score }: { score: number }) => {
   );
 };
 
+function stripHtml(html: string): string {
+  if (!html) return "";
+  return html.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/\s+/g, " ").trim();
+}
+
+function sanitizeHtml(html: string): string {
+  if (!html) return "";
+  return DOMPurify.sanitize(html, {
+    ALLOWED_TAGS: ["p", "br", "strong", "b", "em", "i", "ul", "ol", "li", "h1", "h2", "h3", "h4", "h5", "h6", "a", "span", "div"],
+    ALLOWED_ATTR: ["href", "target", "rel", "class"],
+  });
+}
+
+function timeAgo(dateStr: string): string {
+  if (!dateStr) return "";
+  const diff = Date.now() - new Date(dateStr).getTime();
+  const days = Math.floor(diff / 86400000);
+  if (days === 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days < 7) return `${days} days ago`;
+  if (days < 30) return `${Math.floor(days / 7)} week${Math.floor(days / 7) > 1 ? "s" : ""} ago`;
+  return `${Math.floor(days / 30)} month${Math.floor(days / 30) > 1 ? "s" : ""} ago`;
+}
+
+function formatExperienceRange(min: number | null, max: number | null): string {
+  if (min != null && max != null && max > 0) return `${min}–${max} Years`;
+  if (min != null && min > 0) return `${min}+ Years`;
+  if (max != null && max > 0) return `0–${max} Years`;
+  return "";
+}
+
 /* ─── Job Card ────────────────────────────────────────────────────────────── */
 function JobCard({
   job, candidateId, onApplied, onSaved, onUnsaved, showSavedDate
@@ -61,9 +93,17 @@ function JobCard({
   const [showDetail, setShowDetail] = useState(false);
   const [showApplyModal, setShowApplyModal] = useState(false);
   const [coverLetter, setCoverLetter] = useState("");
+  const [showFullSummary, setShowFullSummary] = useState(false);
 
   const isApplied = !!job.applicationStatus;
   const isSaved = job.isSaved;
+
+  const summary = stripHtml(job.jobOverview || job.description || "");
+  const expRange = formatExperienceRange(job.experienceMin, job.experienceMax)
+    || (job.requiredExperienceYears ? `${job.requiredExperienceYears}+ Years` : "");
+  const postedAgo = job.createdAt ? timeAgo(job.createdAt) : "";
+  const skills: string[] = job.requiredSkills ?? [];
+  const categoryLabel = job.jobCategory || job.industry || "";
 
   const handleApply = async () => {
     setApplying(true);
@@ -111,112 +151,212 @@ function JobCard({
 
   return (
     <>
-      <Card className="hover:shadow-md transition-shadow">
-        <div className="flex items-start justify-between gap-3 mb-3">
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap mb-1">
-              <h3 className="font-bold text-slate-800 text-base leading-tight">{job.title}</h3>
-              {job.matchScore && <MatchBadge score={job.matchScore} />}
-              {isApplied && <StatusBadge status={job.applicationStatus} />}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-lg hover:border-slate-300 transition-all duration-200 overflow-hidden">
+        <div className="p-5">
+          <div className="flex items-start justify-between gap-3 mb-3">
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap mb-1">
+                <h3 className="font-bold text-slate-900 text-lg leading-tight">{job.title}</h3>
+                {job.matchScore != null && job.matchScore > 0 && <MatchBadge score={job.matchScore} />}
+                {isApplied && <StatusBadge status={job.applicationStatus} />}
+              </div>
+              <div className="flex items-center gap-1.5 text-slate-600 text-sm">
+                <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <span className="font-medium">{job.company}</span>
+              </div>
             </div>
-            <div className="flex items-center gap-1 text-slate-600 text-sm">
-              <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <span className="font-medium">{job.company}</span>
-              <span className="text-slate-400">·</span>
-              <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <span>{job.location}</span>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                onClick={handleSave}
+                disabled={saving}
+                className={`p-2 rounded-xl transition-colors ${isSaved ? "bg-primary/10 text-primary" : "hover:bg-slate-100 text-slate-400"}`}
+                title={isSaved ? "Remove from saved" : "Save job"}
+              >
+                {isSaved ? <BookmarkCheck className="w-5 h-5" /> : <Bookmark className="w-5 h-5" />}
+              </button>
             </div>
           </div>
+
+          <div className="flex flex-wrap gap-2 mb-3">
+            {job.location && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700">
+                <MapPin className="w-3 h-3 text-slate-500" />{job.location}
+              </span>
+            )}
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-blue-50 text-blue-700">
+              <Briefcase className="w-3 h-3" />{job.jobType}
+            </span>
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-violet-50 text-violet-700">
+              <Building2 className="w-3 h-3" />{job.workMode}
+            </span>
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-700">
+              <DollarSign className="w-3 h-3" />{job.salaryRange}
+            </span>
+          </div>
+
+          {(expRange || job.requiredEducation || categoryLabel) && (
+            <div className="flex flex-wrap gap-4 mb-3 py-2.5 px-3 bg-slate-50 rounded-xl">
+              {expRange && (
+                <div className="flex items-center gap-1.5 text-xs">
+                  <TrendingUp className="w-3.5 h-3.5 text-amber-500" />
+                  <span className="text-slate-500">Experience:</span>
+                  <span className="font-semibold text-slate-700">{expRange}</span>
+                </div>
+              )}
+              {job.requiredEducation && (
+                <div className="flex items-center gap-1.5 text-xs">
+                  <FileText className="w-3.5 h-3.5 text-blue-500" />
+                  <span className="text-slate-500">Education:</span>
+                  <span className="font-semibold text-slate-700">{job.requiredEducation}{job.requiredDegree ? ` (${job.requiredDegree})` : ""}</span>
+                </div>
+              )}
+              {categoryLabel && (
+                <div className="flex items-center gap-1.5 text-xs">
+                  <Briefcase className="w-3.5 h-3.5 text-purple-500" />
+                  <span className="text-slate-500">Category:</span>
+                  <span className="font-semibold text-slate-700">{categoryLabel}</span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {summary && (
+            <div className="mb-3">
+              <p className={`text-slate-600 text-sm leading-relaxed ${showFullSummary ? "" : "line-clamp-2"}`}>{summary}</p>
+              {summary.length > 150 && (
+                <button
+                  onClick={() => setShowFullSummary(!showFullSummary)}
+                  className="text-primary text-xs font-medium mt-0.5 hover:underline"
+                >
+                  {showFullSummary ? "Show Less" : "Read More"}
+                </button>
+              )}
+            </div>
+          )}
+
+          {skills.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 mb-3">
+              {skills.slice(0, 5).map((skill: string) => (
+                <span key={skill} className="px-2.5 py-1 bg-primary/5 text-primary border border-primary/15 rounded-lg text-xs font-medium">{skill}</span>
+              ))}
+              {skills.length > 5 && (
+                <span className="px-2.5 py-1 bg-slate-100 text-slate-500 rounded-lg text-xs font-medium">+{skills.length - 5} more</span>
+              )}
+            </div>
+          )}
+
           {showSavedDate && job.savedAt && (
-            <div className="text-xs text-slate-400 shrink-0">
-              Saved {new Date(job.savedAt).toLocaleDateString()}
+            <div className="text-xs text-slate-400 mb-3">
+              <Bookmark className="w-3 h-3 inline mr-1" />Saved {new Date(job.savedAt).toLocaleDateString()}
             </div>
           )}
         </div>
 
-        <div className="flex flex-wrap gap-2 mb-3">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs bg-blue-50 text-blue-700">
-            <Briefcase className="w-3 h-3" />{job.jobType}
-          </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs bg-violet-50 text-violet-700">
-            <Clock className="w-3 h-3" />{job.workMode}
-          </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs bg-emerald-50 text-emerald-700">
-            <DollarSign className="w-3 h-3" />{job.salaryRange}
-          </span>
-          {job.experienceLevel && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs bg-amber-50 text-amber-700">
-              <TrendingUp className="w-3 h-3" />{job.experienceLevel}
-            </span>
-          )}
-        </div>
-
-        {job.description && (
-          <p className="text-slate-500 text-sm line-clamp-2 mb-3">{job.description}</p>
-        )}
-
-        {(job.requiredSkills as string[])?.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 mb-4">
-            {(job.requiredSkills as string[]).slice(0, 5).map((skill: string) => (
-              <span key={skill} className="px-2 py-0.5 bg-slate-100 text-slate-600 rounded-md text-xs">{skill}</span>
-            ))}
-            {(job.requiredSkills as string[]).length > 5 && (
-              <span className="px-2 py-0.5 bg-slate-100 text-slate-400 rounded-md text-xs">+{(job.requiredSkills as string[]).length - 5} more</span>
+        <div className="flex items-center justify-between px-5 py-3 bg-slate-50/80 border-t border-slate-100">
+          <div className="flex items-center gap-2">
+            {isApplied ? (
+              <Btn variant="outline" size="sm" className="opacity-70 cursor-not-allowed">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> Applied
+              </Btn>
+            ) : (
+              <Btn variant="primary" size="md" onClick={() => setShowApplyModal(true)}>
+                <Send className="w-4 h-4" /> Apply Now
+              </Btn>
+            )}
+            <Btn variant="ghost" size="sm" onClick={() => setShowDetail(!showDetail)}>
+              <Eye className="w-3.5 h-3.5" /> {showDetail ? "Hide Details" : "View Details"}
+            </Btn>
+          </div>
+          <div className="flex items-center gap-3 text-xs text-slate-400">
+            {postedAgo && (
+              <span className="flex items-center gap-1">
+                <CalendarDays className="w-3 h-3" />{postedAgo}
+              </span>
+            )}
+            {job.numberOfPositions > 1 && (
+              <span className="flex items-center gap-1">
+                <Briefcase className="w-3 h-3" />{job.numberOfPositions} positions
+              </span>
             )}
           </div>
-        )}
-
-        <div className="flex items-center gap-2 flex-wrap pt-3 border-t border-slate-100">
-          {isApplied ? (
-            <Btn variant="outline" size="sm" className="opacity-60 cursor-not-allowed">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> Applied
-            </Btn>
-          ) : (
-            <Btn variant="primary" size="sm" onClick={() => setShowApplyModal(true)}>
-              <Send className="w-3.5 h-3.5" /> Apply Now
-            </Btn>
-          )}
-          <Btn variant="outline" size="sm" onClick={handleSave} disabled={saving}>
-            {isSaved ? <BookmarkCheck className="w-3.5 h-3.5 text-primary" /> : <Bookmark className="w-3.5 h-3.5" />}
-            {isSaved ? "Saved" : "Save"}
-          </Btn>
-          <Btn variant="ghost" size="sm" onClick={() => setShowDetail(!showDetail)}>
-            <Eye className="w-3.5 h-3.5" /> {showDetail ? "Hide" : "Details"}
-          </Btn>
         </div>
 
         {showDetail && (
-          <div className="mt-4 pt-4 border-t border-slate-100 space-y-3">
-            <div>
-              <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Full Description</div>
-              <div className="leading-relaxed">
-                {job.description.split("\n").map((line: string, i: number) => {
-                  const trimmed = line.trim();
-                  if (!trimmed) return <div key={i} className="h-2" />;
-                  const isHeading = /^(About the Role|Responsibilities|Requirements|Benefits|Qualifications|What We Offer|Who You Are|Key Duties|Perks):?$/i.test(trimmed.replace(/:$/, ""));
-                  if (isHeading) return <h4 key={i} className="text-base font-bold text-slate-900 mt-3 mb-1">{trimmed}</h4>;
-                  return <p key={i} className="text-sm text-slate-600">{line}</p>;
-                })}
-              </div>
-            </div>
-            {job.requiredExperienceYears != null && (
-              <div className="text-sm text-slate-600">
-                <span className="font-medium">Experience Required:</span> {job.requiredExperienceYears}+ years
+          <div className="px-5 py-4 border-t border-slate-100 space-y-4 bg-white">
+            {job.jobOverview && (
+              <div>
+                <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Job Overview</div>
+                <div className="text-sm text-slate-700 leading-relaxed prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: sanitizeHtml(job.jobOverview) }} />
               </div>
             )}
-            {job.requiredEducation && (
-              <div className="text-sm text-slate-600">
-                <span className="font-medium">Education:</span> {job.requiredEducation}+
+            {job.responsibilities && (
+              <div>
+                <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Responsibilities</div>
+                <div className="text-sm text-slate-700 leading-relaxed prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: sanitizeHtml(job.responsibilities) }} />
               </div>
             )}
+            {job.requirements && (
+              <div>
+                <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Requirements</div>
+                <div className="text-sm text-slate-700 leading-relaxed prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: sanitizeHtml(job.requirements) }} />
+              </div>
+            )}
+            {job.benefits && (
+              <div>
+                <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Benefits</div>
+                <div className="text-sm text-slate-700 leading-relaxed prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: sanitizeHtml(job.benefits) }} />
+              </div>
+            )}
+
+            {(job.requiredExperienceYears != null || job.requiredEducation || job.applicationDeadline) && (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3 bg-slate-50 rounded-xl text-xs">
+                {job.requiredExperienceYears != null && (
+                  <div>
+                    <span className="text-slate-500">Min Experience</span>
+                    <p className="font-semibold text-slate-700">{job.requiredExperienceYears}+ years</p>
+                  </div>
+                )}
+                {job.requiredEducation && (
+                  <div>
+                    <span className="text-slate-500">Education</span>
+                    <p className="font-semibold text-slate-700">{job.requiredEducation}</p>
+                  </div>
+                )}
+                {job.applicationDeadline && (
+                  <div>
+                    <span className="text-slate-500">Deadline</span>
+                    <p className="font-semibold text-slate-700">{new Date(job.applicationDeadline).toLocaleDateString()}</p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {(job.requiredCertifications as string[])?.length > 0 && (
+              <div>
+                <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Required Certifications</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {(job.requiredCertifications as string[]).map((c: string) => (
+                    <span key={c} className="px-2 py-0.5 bg-amber-50 text-amber-700 rounded-md text-xs font-medium border border-amber-200">{c}</span>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {job.postedBy && (
-              <div className="text-xs text-slate-400">Posted by: {job.postedBy}</div>
+              <div className="text-xs text-slate-400 pt-2 border-t border-slate-100">Posted by: {job.postedBy}</div>
+            )}
+
+            {!isApplied && (
+              <div className="pt-2">
+                <Btn variant="primary" className="!flex w-full justify-center" onClick={() => setShowApplyModal(true)}>
+                  <Send className="w-4 h-4" /> Apply Now
+                </Btn>
+              </div>
             )}
           </div>
         )}
-      </Card>
+      </div>
 
-      {/* Apply Modal */}
       {showApplyModal && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowApplyModal(false)}>
           <div className="bg-white rounded-2xl w-full max-w-lg shadow-2xl" onClick={e => e.stopPropagation()}>
@@ -244,7 +384,7 @@ function JobCard({
             <div className="flex gap-2 p-5 pt-0">
               <Btn variant="primary" className="flex-1" onClick={handleApply} disabled={applying}>
                 {applying ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                {applying ? "Submitting…" : "Submit Application"}
+                {applying ? "Submitting..." : "Submit Application"}
               </Btn>
               <Btn variant="outline" onClick={() => setShowApplyModal(false)}>Cancel</Btn>
             </div>

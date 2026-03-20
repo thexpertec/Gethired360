@@ -50,7 +50,7 @@ A full-featured recruitment platform with a 12-section candidate profile dashboa
 12. Download CV (PDF download via print-ready /cv page)
 
 **Candidate Portal Group:**
-13. Jobs for You (AI-matched job listing with scores, Apply Now, Save)
+13. Jobs for You — ATS-style job cards with: bold title + match score badge, company name, info chips (Location/Job Type/Work Mode/Salary), Key Highlights box (Experience/Education/Category), HTML-stripped summary with Read More toggle, skills as green tags (+N more), footer with Apply Now/View Details/posted time, bookmark icon, expandable details (DOMPurify-sanitized HTML for Overview/Responsibilities/Requirements/Benefits)
 14. My Applications (status tracking: pending → reviewed → shortlisted → interview)
 15. Saved Jobs (bookmarked jobs with quick apply)
 16. Cover Letter Generator (3 templates: Professional, Creative, Concise; copy & download)
