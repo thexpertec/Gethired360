@@ -95,7 +95,7 @@ artifacts-monorepo/
 ## Database Schema
 
 **Profile Tables:**
-- `candidate_profiles` — core profile data
+- `candidate_profiles` — core profile data (includes `currentStage` for ATS pipeline tracking)
 - `candidate_education` — education records (repeatable)
 - `candidate_experience` — work history (repeatable)
 - `candidate_skills` — skills with proficiency (repeatable)

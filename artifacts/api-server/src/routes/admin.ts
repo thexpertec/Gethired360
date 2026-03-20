@@ -514,7 +514,7 @@ router.get("/candidates", async (req, res) => {
         totalExperience: Math.round(totalExpYears * 10) / 10,
         skillsCount: skills.length,
         appliedJobsCount: applications.length,
-        currentStage: latestApp?.status || "new",
+        currentStage: c.currentStage || latestApp?.status || "new",
         status: c.profileStatus || "draft",
       };
     });
@@ -652,6 +652,7 @@ router.put("/candidates/:id/stage", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     const { stage, applicationId } = req.body;
+    await db.update(candidateProfilesTable).set({ currentStage: stage, updatedAt: new Date() }).where(eq(candidateProfilesTable.id, id));
     if (applicationId) {
       await db.update(jobApplicationsTable).set({ status: stage, updatedAt: new Date() }).where(eq(jobApplicationsTable.id, applicationId));
     } else {
@@ -672,6 +673,7 @@ router.post("/candidates/bulk-action", async (req, res) => {
     if (action === "delete") {
       await db.delete(candidateProfilesTable).where(inArray(candidateProfilesTable.id, candidateIds));
     } else if (action === "updateStage" && stage) {
+      await db.update(candidateProfilesTable).set({ currentStage: stage, updatedAt: new Date() }).where(inArray(candidateProfilesTable.id, candidateIds));
       for (const cid of candidateIds) {
         const apps = await db.select().from(jobApplicationsTable).where(eq(jobApplicationsTable.candidateId, cid)).orderBy(desc(jobApplicationsTable.appliedAt));
         if (apps.length > 0) {

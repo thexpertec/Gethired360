@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import {
   MoreHorizontal, Eye, ExternalLink, Pencil, Trash2, Filter,
   X, Users, ArrowUpDown, CheckSquare, Square,
 } from "lucide-react";
+import { createPortal } from "react-dom";
 
 const STAGES = [
   "new", "reviewed", "screening", "shortlisted",
@@ -36,6 +37,69 @@ const STAGE_COLORS: Record<string, string> = {
   on_hold: "bg-orange-100 text-orange-700", pending: "bg-slate-100 text-slate-700",
 };
 
+function formatExperience(years: number): string {
+  if (!years || years < 0.5) return "—";
+  const rounded = Math.round(years);
+  if (rounded === 0) return "< 1 Year";
+  return `${rounded} ${rounded === 1 ? "Year" : "Years"}`;
+}
+
+function PortalDropdown({ anchorRef, onClose, children, align = "right", width = 208 }: {
+  anchorRef: React.RefObject<HTMLElement | null>;
+  onClose: () => void;
+  children: React.ReactNode;
+  align?: "left" | "right";
+  width?: number;
+}) {
+  const [pos, setPos] = useState<{ top: number; left: number; openUp: boolean } | null>(null);
+
+  useEffect(() => {
+    const handleEsc = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", handleEsc);
+    return () => document.removeEventListener("keydown", handleEsc);
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!anchorRef.current) return;
+    const rect = anchorRef.current.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+    const menuHeight = 220;
+    const openUp = spaceBelow < menuHeight && spaceAbove > spaceBelow;
+
+    let left = align === "right" ? rect.right - width : rect.left;
+    if (left + width > window.innerWidth - 8) left = window.innerWidth - width - 8;
+    if (left < 8) left = 8;
+
+    setPos({
+      top: openUp ? rect.top - 4 : rect.bottom + 4,
+      left,
+      openUp,
+    });
+  }, [anchorRef, align, width]);
+
+  if (!pos) return null;
+
+  return createPortal(
+    <>
+      <div className="fixed inset-0 z-[9998]" onClick={onClose} />
+      <div
+        className="fixed z-[9999] bg-white border rounded-lg shadow-xl py-1 overflow-y-auto"
+        style={{
+          top: pos.openUp ? undefined : pos.top,
+          bottom: pos.openUp ? window.innerHeight - pos.top : undefined,
+          left: pos.left,
+          width,
+          maxHeight: 280,
+        }}
+      >
+        {children}
+      </div>
+    </>,
+    document.body
+  );
+}
+
 export default function Candidates() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
@@ -52,6 +116,10 @@ export default function Candidates() {
   const [stageDropdownId, setStageDropdownId] = useState<number | null>(null);
   const [showBulkStage, setShowBulkStage] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
+
+  const actionBtnRefs = useRef<Map<number, HTMLButtonElement>>(new Map());
+  const stageBtnRefs = useRef<Map<number, HTMLButtonElement>>(new Map());
+  const bulkStageBtnRef = useRef<HTMLButtonElement>(null);
 
   const params: Record<string, string> = { page: String(page), limit: "20" };
   if (search) params.search = search;
@@ -137,17 +205,21 @@ export default function Candidates() {
           <div className="flex items-center gap-2">
             <span className="text-sm font-medium text-primary">{selected.size} selected</span>
             <div className="relative">
-              <Button variant="outline" size="sm" onClick={() => setShowBulkStage(!showBulkStage)}>
+              <Button
+                ref={bulkStageBtnRef}
+                variant="outline" size="sm"
+                onClick={() => setShowBulkStage(!showBulkStage)}
+              >
                 Update Stage <ChevronDown className="w-3 h-3 ml-1" />
               </Button>
               {showBulkStage && (
-                <div className="absolute right-0 top-full mt-1 bg-white border rounded-lg shadow-lg z-50 w-52 py-1 max-h-72 overflow-y-auto">
+                <PortalDropdown anchorRef={bulkStageBtnRef} onClose={() => setShowBulkStage(false)} width={200}>
                   {STAGES.map(s => (
                     <button key={s} className="w-full px-3 py-1.5 text-left text-sm hover:bg-slate-50" onClick={() => bulkMutation.mutate({ action: "updateStage", stage: s })}>
                       {STAGE_LABELS[s]}
                     </button>
                   ))}
-                </div>
+                </PortalDropdown>
               )}
             </div>
             <Button variant="destructive" size="sm" onClick={() => { if (confirm(`Delete ${selected.size} candidates?`)) bulkMutation.mutate({ action: "delete" }); }}>
@@ -275,30 +347,34 @@ export default function Candidates() {
                     </td>
                     <td className="px-3 py-2.5 text-xs text-slate-600">{c.matchScore != null ? `${c.matchScore}%` : "—"}</td>
                     <td className="px-3 py-2.5 text-xs text-slate-600 capitalize">{c.highestDegree || "—"}</td>
-                    <td className="px-3 py-2.5 text-xs text-slate-600">{c.totalExperience > 0 ? `${c.totalExperience}y` : "—"}</td>
+                    <td className="px-3 py-2.5 text-xs text-slate-600 whitespace-nowrap">{formatExperience(c.totalExperience)}</td>
                     <td className="px-3 py-2.5 text-xs text-slate-600">{c.skillsCount || 0}</td>
                     <td className="px-3 py-2.5 text-xs text-slate-600">{c.appliedJobsCount || 0}</td>
                     <td className="px-3 py-2.5">
-                      <div className="relative">
-                        <button
-                          onClick={() => setStageDropdownId(stageDropdownId === c.id ? null : c.id)}
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium ${STAGE_COLORS[c.currentStage] || STAGE_COLORS.new}`}
+                      <button
+                        ref={el => { if (el) stageBtnRefs.current.set(c.id, el); }}
+                        onClick={() => setStageDropdownId(stageDropdownId === c.id ? null : c.id)}
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium ${STAGE_COLORS[c.currentStage] || STAGE_COLORS.new}`}
+                      >
+                        {STAGE_LABELS[c.currentStage] || "New"}
+                        <ChevronDown className="w-3 h-3" />
+                      </button>
+                      {stageDropdownId === c.id && (
+                        <PortalDropdown
+                          anchorRef={{ current: stageBtnRefs.current.get(c.id) || null }}
+                          onClose={() => setStageDropdownId(null)}
+                          align="left"
+                          width={192}
                         >
-                          {STAGE_LABELS[c.currentStage] || "New"}
-                          <ChevronDown className="w-3 h-3" />
-                        </button>
-                        {stageDropdownId === c.id && (
-                          <div className="absolute left-0 top-full mt-1 bg-white border rounded-lg shadow-lg z-50 w-48 py-1 max-h-60 overflow-y-auto">
-                            {STAGES.map(s => (
-                              <button key={s} className={`w-full px-3 py-1.5 text-left text-xs hover:bg-slate-50 flex items-center gap-2 ${c.currentStage === s ? "font-semibold text-primary" : ""}`}
-                                onClick={() => stageMutation.mutate({ id: c.id, stage: s })}>
-                                <span className={`w-2 h-2 rounded-full ${STAGE_COLORS[s]?.split(" ")[0] || "bg-slate-200"}`} />
-                                {STAGE_LABELS[s]}
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </div>
+                          {STAGES.map(s => (
+                            <button key={s} className={`w-full px-3 py-1.5 text-left text-xs hover:bg-slate-50 flex items-center gap-2 ${c.currentStage === s ? "font-semibold text-primary" : ""}`}
+                              onClick={() => stageMutation.mutate({ id: c.id, stage: s })}>
+                              <span className={`w-2 h-2 rounded-full ${STAGE_COLORS[s]?.split(" ")[0] || "bg-slate-200"}`} />
+                              {STAGE_LABELS[s]}
+                            </button>
+                          ))}
+                        </PortalDropdown>
+                      )}
                     </td>
                     <td className="px-3 py-2.5">
                       <Badge variant={c.status === "active" ? "default" : c.status === "draft" ? "secondary" : "outline"} className="text-[10px] capitalize">
@@ -306,12 +382,21 @@ export default function Candidates() {
                       </Badge>
                     </td>
                     <td className="px-3 py-2.5 text-xs text-slate-500 whitespace-nowrap">{c.createdAt ? new Date(c.createdAt).toLocaleDateString() : "—"}</td>
-                    <td className="px-3 py-2.5 text-center relative">
-                      <button onClick={() => setActionMenuId(actionMenuId === c.id ? null : c.id)} className="p-1 hover:bg-slate-100 rounded">
+                    <td className="px-3 py-2.5 text-center">
+                      <button
+                        ref={el => { if (el) actionBtnRefs.current.set(c.id, el); }}
+                        onClick={() => setActionMenuId(actionMenuId === c.id ? null : c.id)}
+                        className="p-1 hover:bg-slate-100 rounded"
+                      >
                         <MoreHorizontal className="w-4 h-4 text-slate-500" />
                       </button>
                       {actionMenuId === c.id && (
-                        <div className="absolute right-4 top-full mt-1 bg-white border rounded-lg shadow-lg z-50 w-52 py-1">
+                        <PortalDropdown
+                          anchorRef={{ current: actionBtnRefs.current.get(c.id) || null }}
+                          onClose={() => setActionMenuId(null)}
+                          align="right"
+                          width={208}
+                        >
                           <button className="w-full px-3 py-2 text-left text-sm hover:bg-slate-50 flex items-center gap-2" onClick={() => { setActionMenuId(null); setLocation(`/candidates/${c.id}`); }}>
                             <Eye className="w-3.5 h-3.5" /> View Full Profile
                           </button>
@@ -325,7 +410,7 @@ export default function Candidates() {
                           <button className="w-full px-3 py-2 text-left text-sm hover:bg-red-50 text-red-600 flex items-center gap-2" onClick={() => { setActionMenuId(null); setDeleteConfirm(c.id); }}>
                             <Trash2 className="w-3.5 h-3.5" /> Delete
                           </button>
-                        </div>
+                        </PortalDropdown>
                       )}
                     </td>
                   </tr>
@@ -372,10 +457,6 @@ export default function Candidates() {
             </div>
           </div>
         </div>
-      )}
-
-      {(actionMenuId || stageDropdownId || showBulkStage) && (
-        <div className="fixed inset-0 z-40" onClick={() => { setActionMenuId(null); setStageDropdownId(null); setShowBulkStage(false); }} />
       )}
     </div>
   );

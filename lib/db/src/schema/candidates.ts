@@ -24,6 +24,7 @@ export const candidateProfilesTable = pgTable("candidate_profiles", {
   emailVerified: boolean("email_verified").notNull().default(false),
   phoneVerified: boolean("phone_verified").notNull().default(false),
   profileStatus: text("profile_status").notNull().default("draft"),
+  currentStage: text("current_stage").notNull().default("new"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

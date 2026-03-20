@@ -1,0 +1,60 @@
+Fix the Candidates Table UI/UX issues related to the Actions dropdown and Experience display formatting.
+Problems to Fix
+1) Actions dropdown gets hidden / clipped
+When clicking the three-dot action menu inside the candidates table, part of the dropdown gets cut off because it opens inside a scrollable table/container. Some actions become inaccessible.
+2) Experience values are shown in decimal format like 0.1y or 0.2y
+This is not user-friendly for admin review. Experience should display as clean actual values.
+________________________________________
+Required Fixes
+A) Fix Actions Dropdown Visibility
+•	Do not let the dropdown be clipped by the table container
+•	Render the actions menu above the table overflow area
+•	Use portal / overlay / fixed layer rendering if needed
+•	Ensure high z-index over table, sticky header, and scroll areas
+B) Smart Dropdown Positioning
+•	If there is not enough space below, open upward
+•	If there is not enough space on the right, align left
+•	Keep the menu fully visible inside the viewport
+C) Dropdown Interaction
+•	User must be able to access all actions without scrolling issues
+•	Opening the dropdown should not break table scrolling
+•	Clicking outside should close the menu properly
+•	Keep icons, labels, and spacing clean and aligned
+D) Mobile / Smaller Screen Behavior
+•	On smaller screens, show actions in:
+o	slide-over menu
+o	or bottom sheet / modal
+•	Ensure all actions remain accessible
+________________________________________
+Experience Display Fix
+Current Problem
+Experience values are showing like:
+•	0.1y
+•	0.2y
+Required Behavior
+Show clean readable values only, such as:
+•	1
+•	2
+•	4
+•	6
+Do not show decimal shorthand like 0.1y or 0.2y.
+Display Rule
+•	Convert experience into simple readable year values
+•	Show whole-number format in the table
+•	Keep display consistent across all candidate rows
+If needed, display as:
+•	1 Year
+•	2 Years
+•	4 Years
+or simply:
+•	1
+•	2
+•	4
+based on the table style being used
+________________________________________
+Goal
+Make the Candidates Table more professional and readable by:
+•	fixing the hidden three-dot actions dropdown
+•	ensuring all actions are always accessible
+•	cleaning up experience values into proper human-readable numbers instead of decimal shorthand.
+
