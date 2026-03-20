@@ -228,8 +228,15 @@ router.post("/", async (req, res) => {
     res.status(201).json(formatCandidate(candidate));
   } catch (e: any) {
     console.error(e);
-    if (e?.code === "23505" && e?.constraint?.includes("email")) {
-      return res.status(409).json({ error: "This email is already registered", code: "EMAIL_EXISTS", fieldErrors: { email: "This email is already registered. Try signing in instead." } });
+    if (e?.code === "23505") {
+      const detail = String(e?.detail || e?.constraint || "");
+      if (detail.includes("email")) {
+        return res.status(409).json({ error: "This email is already registered", code: "EMAIL_EXISTS", fieldErrors: { email: "This email is already registered. Try signing in instead." } });
+      }
+      if (detail.includes("phone")) {
+        return res.status(409).json({ error: "This phone number is already registered", code: "PHONE_EXISTS", fieldErrors: { phone: "This phone number is already registered" } });
+      }
+      return res.status(409).json({ error: "An account with these details already exists", code: "DUPLICATE", fieldErrors: {} });
     }
     res.status(500).json({ error: "Something went wrong. Please try again.", code: "SERVER_ERROR" });
   }
