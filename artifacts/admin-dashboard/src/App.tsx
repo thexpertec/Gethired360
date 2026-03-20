@@ -8,8 +8,7 @@ import Login from "@/pages/Login";
 import Dashboard from "@/pages/Dashboard";
 import Jobs from "@/pages/Jobs";
 import JobDetail from "@/pages/JobDetail";
-import CreateJob from "@/pages/CreateJob";
-import EditJob from "@/pages/EditJob";
+import JobForm from "@/pages/JobForm";
 import Candidates from "@/pages/Candidates";
 import NotFound from "@/pages/not-found";
 
@@ -27,8 +26,8 @@ function Router() {
     <Switch>
       <Route path="/login">{isAuthenticated ? <Redirect to="/" /> : <Login />}</Route>
       <Route path="/"><ProtectedRoute component={Dashboard} /></Route>
-      <Route path="/jobs/new"><ProtectedRoute component={CreateJob} /></Route>
-      <Route path="/jobs/:id/edit"><ProtectedRoute component={EditJob} /></Route>
+      <Route path="/jobs/new"><ProtectedRoute component={JobForm} /></Route>
+      <Route path="/jobs/:id/edit"><ProtectedRoute component={JobForm} /></Route>
       <Route path="/jobs/:id"><ProtectedRoute component={JobDetail} /></Route>
       <Route path="/jobs"><ProtectedRoute component={Jobs} /></Route>
       <Route path="/candidates"><ProtectedRoute component={Candidates} /></Route>

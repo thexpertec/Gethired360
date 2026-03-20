@@ -201,6 +201,8 @@ export const publishedJobsTable = pgTable("published_jobs", {
   benefits: text("benefits"),
   notes: text("notes"),
   status: text("status").notNull().default("draft"),
+  visibility: text("visibility").notNull().default("public"),
+  autoCloseOnDeadline: boolean("auto_close_on_deadline").notNull().default(false),
   applicationDeadline: timestamp("application_deadline"),
   postedBy: text("posted_by"),
   assignedRecruiterId: integer("assigned_recruiter_id"),

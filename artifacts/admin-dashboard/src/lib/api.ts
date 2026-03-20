@@ -46,6 +46,7 @@ export const api = {
   getJob: (id: number) => request(`/jobs/${id}`),
   createJob: (data: any) => request("/jobs", { method: "POST", body: JSON.stringify(data) }),
   updateJob: (id: number, data: any) => request(`/jobs/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  patchJobSection: (id: number, section: string, data: any) => request(`/jobs/${id}/section`, { method: "PATCH", body: JSON.stringify({ section, data }) }),
   deleteJob: (id: number) => request(`/jobs/${id}`, { method: "DELETE" }),
   duplicateJob: (id: number) => request(`/jobs/${id}/duplicate`, { method: "POST" }),
   updateJobStatus: (id: number, status: string) => request(`/jobs/${id}/status`, { method: "PUT", body: JSON.stringify({ status }) }),

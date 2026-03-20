@@ -149,15 +149,16 @@ A full admin ATS (Applicant Tracking System) dashboard for managing jobs, applic
 - `/admin/login` — Admin login with email/password (bcrypt, server-side token auth)
 - `/admin/` — Dashboard with summary cards (total jobs, applications, hired, closing soon)
 - `/admin/jobs` — Jobs listing with search, filters, pagination, bulk actions
-- `/admin/jobs/new` — 4-step create job form (Basic Info, Requirements, Description, Settings)
+- `/admin/jobs/new` — Single-page ATS job form (scrollable sections with sticky nav, per-section save)
 - `/admin/jobs/:id` — Job detail with tabs (Overview, Applicants, Pipeline, Activity)
-- `/admin/jobs/:id/edit` — Edit job form
+- `/admin/jobs/:id/edit` — Same single-page ATS form in edit mode (pre-filled, section-wise PATCH saves)
 - `/admin/candidates` — Candidate browser with search
 
 ### Admin API Routes (`/api/admin/`)
 - `POST /api/admin/login` — Returns user + token (24h expiry)
 - All other admin routes require `Authorization: Bearer <token>` header
 - Jobs CRUD, status changes, duplicate, assign recruiter, bulk actions
+- `PATCH /api/admin/jobs/:id/section` — Section-wise save (basicInfo, requirements, description, settings)
 - Applicant pipeline stages: applied → screening → shortlisted → interview → offered → hired → rejected
 - Activity log per job for audit trail
 

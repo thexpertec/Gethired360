@@ -121,7 +121,10 @@ router.get("/", async (req, res) => {
     const industry = req.query.industry as string;
 
     let jobs = await db.select().from(publishedJobsTable)
-      .where(or(eq(publishedJobsTable.status, "active"), eq(publishedJobsTable.status, "open")))
+      .where(and(
+        or(eq(publishedJobsTable.status, "active"), eq(publishedJobsTable.status, "open")),
+        eq(publishedJobsTable.visibility, "public")
+      ))
       .orderBy(publishedJobsTable.createdAt);
 
     if (search) jobs = jobs.filter(j => j.title.toLowerCase().includes(search.toLowerCase()) || j.company.toLowerCase().includes(search.toLowerCase()));

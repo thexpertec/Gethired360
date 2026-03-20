@@ -1,0 +1,156 @@
+JOB POSTING UI – SINGLE PAGE ATS FORM 
+Redesign the Job Posting Page into a single-page, section-based ATS form with smart UX, section-wise saving, and full alignment with the Job Management, Screening, and Candidate systems.
+________________________________________
+1) PAGE STRUCTURE (IMPORTANT)
+Convert the current multi-step flow into a single-page layout while keeping the top navigation tabs:
+•	Basic Info
+•	Requirements
+•	Description
+•	Settings
+Behavior
+•	All sections visible on one page (scroll-based)
+•	Top tabs remain for quick navigation (anchor scroll)
+•	Highlight active section while scrolling (sticky navigation)
+________________________________________
+2) SECTION-WISE SAVE SYSTEM
+Each section must have its own save button:
+•	Save Basic Info
+•	Save Requirements
+•	Save Description
+•	Save Settings
+Behavior
+•	Save data without page reload
+•	Show success message:
+o	“Saved successfully”
+•	Persist data instantly (auto-save optional enhancement)
+•	Prevent data loss on refresh
+________________________________________
+3) SECTION 1: BASIC INFO
+Fields
+•	Job Title (auto-suggest roles)
+•	Company (auto-filled or editable)
+•	Job Category (searchable → category > subcategory)
+•	Number of Positions
+•	Job Type (Full-time / Part-time / Contract / Internship)
+•	Work Mode (Onsite / Remote / Hybrid)
+•	Location
+o	searchable city field
+o	visible only for Onsite / Hybrid
+•	Salary
+o	Min / Max
+o	OR toggle: Negotiable
+•	Assigned Recruiter / HR
+Smart Behavior
+•	Suggest categories based on title
+•	Suggest job titles
+•	Show/hide fields dynamically
+________________________________________
+4) SECTION 2: REQUIREMENTS
+A) Core Requirements
+•	Required Skills (multi-select, searchable)
+•	Experience (Min – Max OR range slider)
+•	Education Level
+•	Relevant Degree (searchable)
+B) Additional Preferences (Collapsible)
+•	Subjects
+•	Certifications Required
+•	Certifications Optional
+•	Application Deadline
+Smart Behavior
+•	Auto-suggest skills based on category
+•	Allow editing suggested skills
+•	Use shared skills database (same as candidate system)
+________________________________________
+5) SECTION 3: DESCRIPTION
+Fields
+•	Job Overview (short summary, required)
+•	Full Job Description (rich text editor)
+Editor Sections
+•	Responsibilities
+•	Requirements
+•	Benefits
+•	Additional Notes
+Features
+•	Copy-paste from Word with formatting preserved
+•	Rich toolbar (bold, bullets, headings)
+AI Support
+•	Button: Generate Job Description
+•	Use:
+o	title
+o	category
+o	skills
+o	experience
+o	education
+o	work mode
+________________________________________
+6) SECTION 4: SETTINGS
+Fields
+•	Application Deadline
+•	Job Status
+o	Draft
+o	Open
+o	Closed
+•	Visibility
+o	Public
+o	Internal
+•	Auto-close on deadline (toggle)
+•	Internal Notes (not visible to candidates)
+________________________________________
+7) GLOBAL ACTIONS (FOOTER)
+At bottom of page:
+•	Save as Draft
+•	Preview Job
+•	Publish Job
+Logic
+•	Draft → hidden
+•	Open → visible + accepting applications
+•	Closed → stops applications
+________________________________________
+8) UX IMPROVEMENTS
+A) Sticky Navigation
+•	Top section tabs remain visible
+•	Click scrolls to section
+B) Section Status Indicators
+Show:
+•	✔ Completed
+•	⚠ Incomplete
+________________________________________
+C) Inline Validation
+•	Validate required fields instantly
+•	Highlight missing fields
+________________________________________
+D) Smart Defaults
+•	Job Type = Full-time
+•	Work Mode = Onsite
+•	Positions = 1
+________________________________________
+E) Clean Layout
+•	Card-based sections
+•	Proper spacing
+•	No clutter
+•	Mobile responsive
+________________________________________
+9) SYSTEM ALIGNMENT (IMPORTANT)
+Ensure this page connects with:
+Job Management Module
+•	Jobs saved to central DB
+•	Status reflects in jobs dashboard
+Candidate Portal
+•	Jobs visible when status = Open
+•	Fields used for filtering and matching
+AI Screening System
+•	Use:
+o	skills
+o	experience
+o	education
+o	category
+•	Drive candidate scoring
+________________________________________
+10) FINAL GOAL
+Create a modern ATS job posting experience where:
+•	everything is on one page
+•	recruiter can save section-wise
+•	system gives smart suggestions
+•	no data is lost
+•	job data feeds directly into screening and hiring pipeline
+
