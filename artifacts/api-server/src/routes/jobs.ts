@@ -10,7 +10,7 @@ import {
   candidateEducationTable,
   candidateJobPreferencesTable,
 } from "@workspace/db";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and, or, sql } from "drizzle-orm";
 
 const router: IRouter = Router();
 
@@ -121,7 +121,7 @@ router.get("/", async (req, res) => {
     const industry = req.query.industry as string;
 
     let jobs = await db.select().from(publishedJobsTable)
-      .where(eq(publishedJobsTable.status, "active"))
+      .where(or(eq(publishedJobsTable.status, "active"), eq(publishedJobsTable.status, "open")))
       .orderBy(publishedJobsTable.createdAt);
 
     if (search) jobs = jobs.filter(j => j.title.toLowerCase().includes(search.toLowerCase()) || j.company.toLowerCase().includes(search.toLowerCase()));

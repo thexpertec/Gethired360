@@ -1,0 +1,58 @@
+const API_BASE = "/api/admin";
+
+function getToken(): string | null {
+  const stored = localStorage.getItem("adminUser");
+  if (!stored) return null;
+  try { return JSON.parse(stored).token; } catch { return null; }
+}
+
+async function request(path: string, options: RequestInit = {}) {
+  const token = getToken();
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers: { ...headers, ...options.headers },
+  });
+  if (res.status === 401) {
+    localStorage.removeItem("adminUser");
+    window.location.href = import.meta.env.BASE_URL.replace(/\/$/, "") + "/login";
+    throw new Error("Session expired");
+  }
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: res.statusText }));
+    throw new Error(err.error || "Request failed");
+  }
+  return res.json();
+}
+
+export const api = {
+  login: async (email: string, password: string) => {
+    const res = await fetch(`${API_BASE}/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: res.statusText }));
+      throw new Error(err.error || "Login failed");
+    }
+    return res.json();
+  },
+  getRecruiters: () => request("/recruiters"),
+  getDashboardSummary: () => request("/dashboard/summary"),
+  getJobs: (params: Record<string, string>) => request(`/jobs?${new URLSearchParams(params)}`),
+  getJob: (id: number) => request(`/jobs/${id}`),
+  createJob: (data: any) => request("/jobs", { method: "POST", body: JSON.stringify(data) }),
+  updateJob: (id: number, data: any) => request(`/jobs/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  deleteJob: (id: number) => request(`/jobs/${id}`, { method: "DELETE" }),
+  duplicateJob: (id: number) => request(`/jobs/${id}/duplicate`, { method: "POST" }),
+  updateJobStatus: (id: number, status: string) => request(`/jobs/${id}/status`, { method: "PUT", body: JSON.stringify({ status }) }),
+  assignJob: (id: number, recruiterId: number) => request(`/jobs/${id}/assign`, { method: "PUT", body: JSON.stringify({ recruiterId }) }),
+  getJobApplicants: (id: number) => request(`/jobs/${id}/applicants`),
+  getJobActivity: (id: number) => request(`/jobs/${id}/activity`),
+  updateApplicationStatus: (id: number, status: string) => request(`/applications/${id}/status`, { method: "PUT", body: JSON.stringify({ status }) }),
+  bulkAction: (jobIds: number[], action: string, recruiterId?: number) => request("/jobs/bulk-action", { method: "POST", body: JSON.stringify({ jobIds, action, recruiterId }) }),
+  getCandidates: (params: Record<string, string>) => request(`/candidates?${new URLSearchParams(params)}`),
+};

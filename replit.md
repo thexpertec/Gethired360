@@ -70,7 +70,10 @@ artifacts-monorepo/
 │   ├── api-server/         # Express API server
 │   │   └── src/routes/
 │   │       ├── candidates.ts  # Profile CRUD routes
-│   │       └── jobs.ts        # Jobs/applications/notifications routes
+│   │       ├── jobs.ts        # Jobs/applications/notifications routes
+│   │       └── admin.ts       # Admin ATS API routes (auth, jobs CRUD, pipeline)
+│   ├── admin-dashboard/    # Admin ATS Dashboard (React + Vite)
+│   │   └── src/pages/      # Login, Dashboard, Jobs, JobDetail, CreateJob, EditJob, Candidates
 │   └── recruitment-platform/ # React + Vite frontend
 │       └── src/
 │           ├── pages/
@@ -138,15 +141,49 @@ artifacts-monorepo/
 - Education match: 10% weight
 - Job preferences match: 20% weight
 
+## Admin ATS Dashboard (`/admin/`)
+
+A full admin ATS (Applicant Tracking System) dashboard for managing jobs, applicants, pipeline, and analytics.
+
+### Admin Pages
+- `/admin/login` — Admin login with email/password (bcrypt, server-side token auth)
+- `/admin/` — Dashboard with summary cards (total jobs, applications, hired, closing soon)
+- `/admin/jobs` — Jobs listing with search, filters, pagination, bulk actions
+- `/admin/jobs/new` — 4-step create job form (Basic Info, Requirements, Description, Settings)
+- `/admin/jobs/:id` — Job detail with tabs (Overview, Applicants, Pipeline, Activity)
+- `/admin/jobs/:id/edit` — Edit job form
+- `/admin/candidates` — Candidate browser with search
+
+### Admin API Routes (`/api/admin/`)
+- `POST /api/admin/login` — Returns user + token (24h expiry)
+- All other admin routes require `Authorization: Bearer <token>` header
+- Jobs CRUD, status changes, duplicate, assign recruiter, bulk actions
+- Applicant pipeline stages: applied → screening → shortlisted → interview → offered → hired → rejected
+- Activity log per job for audit trail
+
+### Admin Database Tables
+- `admin_users` — admin/recruiter accounts (bcrypt passwords)
+- `activity_logs` — audit trail for admin actions
+- `published_jobs` — extended with ATS fields (deadline, positions, category, recruiter assignment, salary range)
+- `job_applications` — extended with pipeline status
+
+### Admin Demo Accounts
+- admin@gethired360.com / admin123 (admin role)
+- zain@gethired360.com / admin123 (recruiter role)
+- hira@gethired360.com / admin123 (recruiter role)
+
 ## Demo Data
 
 - Candidate ID 1: Ahmed Hassan (Full-stack engineer, Karachi)
 - Candidate ID 2: Sara Khan (UI/UX Designer, Lahore)
-- 15 published jobs from Pakistan IT market (Systems Limited, 10Pearls, Arbisoft, etc.)
+- 15+ published jobs from Pakistan IT market
+- 20 sample job applications across jobs
+- 3 admin users (1 admin, 2 recruiters)
 
 ## Auth
 
-Email-based login via localStorage. Session stored as `candidateId` and `candidateName`. No password auth on backend (demo system).
+**Candidate auth:** Email-based login via localStorage. Session stored as `candidateId` and `candidateName`.
+**Admin auth:** Server-side token-based auth. Login returns JWT-like token stored in localStorage. All admin API calls require `Authorization: Bearer <token>` header. Sessions expire after 24 hours.
 
 ## TypeScript & Composite Projects
 

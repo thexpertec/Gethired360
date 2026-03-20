@@ -1,0 +1,73 @@
+import { pgTable, text, serial, boolean, integer, timestamp, jsonb } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod/v4";
+import { candidateProfilesTable, publishedJobsTable } from "./candidates";
+
+export const adminUsersTable = pgTable("admin_users", {
+  id: serial("id").primaryKey(),
+  fullName: text("full_name").notNull(),
+  email: text("email").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  role: text("role").notNull().default("recruiter"),
+  phone: text("phone"),
+  avatar: text("avatar"),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const jobCategoriesTable = pgTable("job_categories", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  parentId: integer("parent_id"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const jobPipelineTable = pgTable("job_pipeline", {
+  id: serial("id").primaryKey(),
+  applicationId: integer("application_id").notNull().references(() => jobApplicationsExtTable.id, { onDelete: "cascade" }),
+  jobId: integer("job_id").notNull().references(() => publishedJobsTable.id, { onDelete: "cascade" }),
+  candidateId: integer("candidate_id").notNull().references(() => candidateProfilesTable.id, { onDelete: "cascade" }),
+  stage: text("stage").notNull().default("applied"),
+  updatedBy: integer("updated_by"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const jobApplicationsExtTable = pgTable("job_applications_ext", {
+  id: serial("id").primaryKey(),
+  candidateId: integer("candidate_id").notNull().references(() => candidateProfilesTable.id, { onDelete: "cascade" }),
+  jobId: integer("job_id").notNull().references(() => publishedJobsTable.id, { onDelete: "cascade" }),
+  status: text("status").notNull().default("pending"),
+  pipelineStage: text("pipeline_stage").notNull().default("applied"),
+  matchScore: integer("match_score"),
+  screeningScore: integer("screening_score"),
+  screeningInsights: jsonb("screening_insights"),
+  coverLetter: text("cover_letter"),
+  source: text("source").default("direct"),
+  appliedAt: timestamp("applied_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const activityLogsTable = pgTable("activity_logs", {
+  id: serial("id").primaryKey(),
+  entityType: text("entity_type").notNull(),
+  entityId: integer("entity_id").notNull(),
+  action: text("action").notNull(),
+  description: text("description").notNull(),
+  performedBy: integer("performed_by"),
+  performedByName: text("performed_by_name"),
+  metadata: jsonb("metadata"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertAdminUserSchema = createInsertSchema(adminUsersTable).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertJobCategorySchema = createInsertSchema(jobCategoriesTable).omit({ id: true, createdAt: true });
+export const insertActivityLogSchema = createInsertSchema(activityLogsTable).omit({ id: true, createdAt: true });
+
+export type AdminUser = typeof adminUsersTable.$inferSelect;
+export type JobCategory = typeof jobCategoriesTable.$inferSelect;
+export type ActivityLog = typeof activityLogsTable.$inferSelect;
+export type JobApplicationExt = typeof jobApplicationsExtTable.$inferSelect;
+export type JobPipeline = typeof jobPipelineTable.$inferSelect;

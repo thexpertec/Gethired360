@@ -3,6 +3,7 @@ import healthRouter from "./health";
 import candidatesRouter from "./candidates";
 import jobsRouter from "./jobs";
 import chatRouter from "./chat";
+import adminRouter from "./admin";
 
 const router: IRouter = Router();
 
@@ -10,5 +11,6 @@ router.use(healthRouter);
 router.use("/candidates", candidatesRouter);
 router.use("/jobs", jobsRouter);
 router.use("/chat", chatRouter);
+router.use("/admin", adminRouter);
 
 export default router;
