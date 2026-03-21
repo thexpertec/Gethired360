@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
-import { useRoute, Link } from "wouter";
+import { useRoute, Link, useLocation } from "wouter";
 import {
   ArrowLeft, MapPin, DollarSign, Clock, Building2, Briefcase,
   GraduationCap, Calendar, ArrowRight, UserPlus, Users, Globe, Award,
-  BookOpen, FileCheck, Tag, Hash
+  BookOpen, FileCheck, Tag, Hash, Send, CheckCircle2, X, Loader2
 } from "lucide-react";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
+import { useToast } from "@/hooks/use-toast";
 
 interface Job {
   id: number;
@@ -94,6 +95,17 @@ export default function JobDetail() {
   const [, params] = useRoute("/job/:id");
   const [job, setJob] = useState<Job | null>(null);
   const [loading, setLoading] = useState(true);
+  const [, navigate] = useLocation();
+  const { toast } = useToast();
+
+  const candidateId = localStorage.getItem("candidateId");
+  const candidateName = localStorage.getItem("candidateName");
+  const isLoggedIn = !!candidateId;
+
+  const [showApplyModal, setShowApplyModal] = useState(false);
+  const [coverLetter, setCoverLetter] = useState("");
+  const [applying, setApplying] = useState(false);
+  const [applied, setApplied] = useState(false);
 
   useEffect(() => {
     if (!params?.id) return;
@@ -102,6 +114,33 @@ export default function JobDetail() {
       .then(d => { setJob(d); setLoading(false); })
       .catch(() => setLoading(false));
   }, [params?.id]);
+
+  const handleApply = async () => {
+    if (!candidateId || !job) return;
+    setApplying(true);
+    try {
+      const res = await fetch(`/api/jobs/${job.id}/apply`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ candidateId: Number(candidateId), coverLetter }),
+      });
+      if (res.status === 409) {
+        toast({ title: "Already applied to this job" });
+        setApplied(true);
+        setShowApplyModal(false);
+        return;
+      }
+      if (!res.ok) throw new Error();
+      toast({ title: "Application submitted!", description: `Applied to ${job.title} at ${job.company}` });
+      setApplied(true);
+      setShowApplyModal(false);
+      setCoverLetter("");
+    } catch {
+      toast({ title: "Failed to apply", variant: "destructive" });
+    } finally {
+      setApplying(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -146,9 +185,15 @@ export default function JobDetail() {
           <Link href="/" className="font-display font-bold text-xl text-slate-900 tracking-tight">
             GETHIRED3<span className="text-primary">6</span>0
           </Link>
-          <Link href="/login" className="text-sm font-medium text-primary hover:underline">
-            Sign In
-          </Link>
+          {isLoggedIn ? (
+            <Link href="/dashboard" className="text-sm font-medium text-primary hover:underline">
+              My Dashboard
+            </Link>
+          ) : (
+            <Link href="/login" className="text-sm font-medium text-primary hover:underline">
+              Sign In
+            </Link>
+          )}
         </div>
       </header>
 
@@ -326,18 +371,89 @@ export default function JobDetail() {
           )}
 
           <div className="px-6 sm:px-8 py-6 bg-slate-50 border-t border-slate-200">
-            <div className="flex flex-col sm:flex-row gap-3">
-              <Link href="/login" className="flex-1 flex items-center justify-center gap-2 px-6 py-3.5 bg-primary text-white font-bold text-base hover:bg-primary/90 transition-colors">
-                Apply Now <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link href="/register" className="flex-1 flex items-center justify-center gap-2 px-6 py-3.5 border-2 border-primary text-primary font-bold text-base hover:bg-primary hover:text-white transition-colors">
-                <UserPlus className="w-4 h-4" /> Register Now
-              </Link>
-            </div>
-            <p className="text-center text-xs text-slate-400 mt-3">Sign in or create an account to apply for this position</p>
+            {isLoggedIn ? (
+              <>
+                {applied ? (
+                  <div className="flex items-center justify-center gap-2 px-6 py-3.5 bg-primary/10 text-primary font-bold text-base rounded-lg">
+                    <CheckCircle2 className="w-5 h-5" /> Application Submitted
+                  </div>
+                ) : (
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <button
+                      onClick={() => setShowApplyModal(true)}
+                      className="flex-1 flex items-center justify-center gap-2 px-6 py-3.5 bg-primary text-white font-bold text-base hover:bg-primary/90 transition-colors cursor-pointer"
+                    >
+                      <Send className="w-4 h-4" /> Apply Now
+                    </button>
+                    <Link href="/dashboard" className="flex-1 flex items-center justify-center gap-2 px-6 py-3.5 border-2 border-primary text-primary font-bold text-base hover:bg-primary hover:text-white transition-colors">
+                      <ArrowRight className="w-4 h-4" /> Go to Dashboard
+                    </Link>
+                  </div>
+                )}
+                <p className="text-center text-xs text-slate-400 mt-3">
+                  Logged in as <span className="font-medium text-slate-600">{candidateName || "Candidate"}</span>
+                </p>
+              </>
+            ) : (
+              <>
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <Link href="/login" className="flex-1 flex items-center justify-center gap-2 px-6 py-3.5 bg-primary text-white font-bold text-base hover:bg-primary/90 transition-colors">
+                    Apply Now <ArrowRight className="w-4 h-4" />
+                  </Link>
+                  <Link href="/register" className="flex-1 flex items-center justify-center gap-2 px-6 py-3.5 border-2 border-primary text-primary font-bold text-base hover:bg-primary hover:text-white transition-colors">
+                    <UserPlus className="w-4 h-4" /> Register Now
+                  </Link>
+                </div>
+                <p className="text-center text-xs text-slate-400 mt-3">Sign in or create an account to apply for this position</p>
+              </>
+            )}
           </div>
         </div>
       </main>
+
+      {showApplyModal && job && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setShowApplyModal(false)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between p-6 border-b border-slate-200">
+              <div>
+                <h3 className="text-lg font-bold text-slate-900">Apply for this position</h3>
+                <p className="text-sm text-slate-500 mt-0.5">{job.title} at {job.company}</p>
+              </div>
+              <button onClick={() => setShowApplyModal(false)} className="p-1 hover:bg-slate-100 rounded-lg transition-colors">
+                <X className="w-5 h-5 text-slate-400" />
+              </button>
+            </div>
+            <div className="p-6 space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">Cover Letter <span className="text-slate-400 font-normal">(optional)</span></label>
+                <textarea
+                  value={coverLetter}
+                  onChange={e => setCoverLetter(e.target.value)}
+                  placeholder="Tell the employer why you're a great fit for this role..."
+                  rows={5}
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition resize-none"
+                />
+              </div>
+            </div>
+            <div className="flex gap-3 p-6 border-t border-slate-200">
+              <button
+                onClick={() => setShowApplyModal(false)}
+                className="flex-1 px-4 py-2.5 border border-slate-200 text-slate-600 font-medium rounded-xl hover:bg-slate-50 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleApply}
+                disabled={applying}
+                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-white font-bold rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-60"
+              >
+                {applying ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                {applying ? "Submitting..." : "Submit Application"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <WhatsAppButton />
     </div>
