@@ -12,6 +12,19 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Check } from "lucide-react";
 
+function useSkillSearch(query: string) {
+  return useQuery({
+    queryKey: ["skillSearch", query],
+    queryFn: async () => {
+      const res = await fetch(`/api/skills/search?q=${encodeURIComponent(query)}&limit=12`);
+      if (!res.ok) throw new Error("Failed to search skills");
+      return res.json() as Promise<{ id: number; name: string; categoryName: string; subcategoryName: string }[]>;
+    },
+    enabled: query.trim().length >= 1,
+    staleTime: 30 * 1000,
+  });
+}
+
 const STEPS = ["Basic Info", "Requirements", "Description", "Settings"];
 const JOB_TYPES = ["Full-time", "Part-time", "Contract", "Internship", "Freelance"];
 const WORK_MODES = ["On-site", "Remote", "Hybrid"];
@@ -39,6 +52,7 @@ export default function CreateJob() {
     applicationDeadline: "", assignedRecruiterId: 0,
   });
   const [skillInput, setSkillInput] = useState("");
+  const [showSkillSuggestions, setShowSkillSuggestions] = useState(false);
 
   const set = (key: string, value: any) => setForm(prev => ({ ...prev, [key]: value }));
 
@@ -62,6 +76,9 @@ export default function CreateJob() {
   };
 
   const removeSkill = (s: string) => set("requiredSkills", form.requiredSkills.filter(x => x !== s));
+
+  const { data: skillSearchResults = [] } = useSkillSearch(skillInput);
+  const filteredSkillSuggestions = skillSearchResults.filter(s => !form.requiredSkills.includes(s.name));
 
   const handleSubmit = (asDraft: boolean) => {
     if (!form.title.trim()) { toast({ title: "Title is required", variant: "destructive" }); return; }
@@ -159,9 +176,26 @@ export default function CreateJob() {
           <div className="space-y-1.5">
             <Label>Required Skills</Label>
             <div className="flex gap-2">
-              <Input value={skillInput} onChange={e => setSkillInput(e.target.value)} placeholder="Add a skill" onKeyDown={e => e.key === "Enter" && (e.preventDefault(), addSkill())} />
+              <Input
+                value={skillInput}
+                onChange={e => { setSkillInput(e.target.value); setShowSkillSuggestions(true); }}
+                onFocus={() => setShowSkillSuggestions(true)}
+                onBlur={() => setTimeout(() => setShowSkillSuggestions(false), 200)}
+                placeholder="Type to search skills..."
+                onKeyDown={e => e.key === "Enter" && (e.preventDefault(), addSkill())}
+              />
               <Button type="button" variant="outline" onClick={addSkill}>Add</Button>
             </div>
+            {showSkillSuggestions && filteredSkillSuggestions.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                <span className="text-xs text-muted-foreground">Suggestions:</span>
+                {filteredSkillSuggestions.slice(0, 8).map(s => (
+                  <button key={s.id} onMouseDown={() => { set("requiredSkills", [...form.requiredSkills, s.name]); setSkillInput(""); }} className="text-xs px-2 py-0.5 rounded-full border border-dashed border-primary/40 text-primary hover:bg-primary/10 transition-colors" title={`${s.categoryName} > ${s.subcategoryName}`}>
+                    + {s.name}
+                  </button>
+                ))}
+              </div>
+            )}
             {form.requiredSkills.length > 0 && (
               <div className="flex flex-wrap gap-2 mt-2">
                 {form.requiredSkills.map(s => (
