@@ -71,9 +71,10 @@ artifacts-monorepo/
 │   │   └── src/routes/
 │   │       ├── candidates.ts  # Profile CRUD routes
 │   │       ├── jobs.ts        # Jobs/applications/notifications routes
-│   │       └── admin.ts       # Admin ATS API routes (auth, jobs CRUD, pipeline)
+│   │       ├── admin.ts       # Admin ATS API routes (auth, jobs CRUD, pipeline, skills CRUD)
+│   │       └── skills.ts     # Public skills API (categories, search, tree)
 │   ├── admin-dashboard/    # Admin ATS Dashboard (React + Vite)
-│   │   └── src/pages/      # Login, Dashboard, Jobs, JobDetail, CreateJob, EditJob, Candidates
+│   │   └── src/pages/      # Login, Dashboard, Jobs, JobDetail, CreateJob, EditJob, Candidates, Skills
 │   └── recruitment-platform/ # React + Vite frontend
 │       └── src/
 │           ├── pages/
@@ -178,6 +179,28 @@ A full admin ATS (Applicant Tracking System) dashboard for managing jobs, applic
 - `DELETE /api/admin/candidates/:id` — Delete candidate
 - `PUT /api/admin/candidates/:id/stage` — Update candidate pipeline stage
 - `POST /api/admin/candidates/bulk-action` — Bulk delete or stage update
+
+**Skills Management (`/api/admin/skills/`):**
+- `GET /api/admin/skills/all?search=&status=&categoryId=&subcategoryId=` — List all skills with joins (filterable)
+- `GET /api/admin/skills/categories` — List all categories with status/slug/timestamps
+- `GET /api/admin/skills/subcategories?categoryId=` — List subcategories with category name
+- `GET /api/admin/skills/stats` — Counts (total/active) for categories, subcategories, skills
+- `POST /api/admin/skills/categories` — Create category
+- `PUT /api/admin/skills/categories/:id` — Update category
+- `DELETE /api/admin/skills/categories/:id` — Delete category (cascades to subcategories & skills)
+- `PUT /api/admin/skills/categories/:id/status` — Toggle category active/inactive
+- `POST /api/admin/skills/subcategories` — Create subcategory (requires categoryId)
+- `PUT /api/admin/skills/subcategories/:id` — Update subcategory
+- `DELETE /api/admin/skills/subcategories/:id` — Delete subcategory (cascades to skills)
+- `PUT /api/admin/skills/subcategories/:id/status` — Toggle subcategory active/inactive
+- `POST /api/admin/skills` — Create skill (validates subcategory belongs to category)
+- `PUT /api/admin/skills/:id` — Update skill (validates hierarchy)
+- `DELETE /api/admin/skills/:id` — Delete skill
+- `PUT /api/admin/skills/:id/status` — Toggle skill active/inactive
+- `POST /api/admin/skills/bulk-import` — Bulk import (body: {records: [{category, subcategory, skill}]}), returns imported/skipped/duplicates/failed counts
+
+### Admin Pages
+- `/admin/skills` — Skills Categorization Module (table view with tabs for skills/categories/subcategories, search/filters, add/edit modals with inline parent creation, CSV bulk import, status toggle, delete with confirmation)
 
 ### Admin Database Tables
 - `admin_users` — admin/recruiter accounts (bcrypt passwords)

@@ -19,6 +19,8 @@ import {
   candidateSecuritySettingsTable,
   jobCategoriesTable,
   masterSkillCategoriesTable,
+  masterSkillSubcategoriesTable,
+  masterSkillsTable,
 } from "@workspace/db";
 import { eq, and, ilike, or, sql, desc, asc, count, inArray } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -776,6 +778,274 @@ router.post("/candidates/bulk-action", async (req, res) => {
       return res.status(400).json({ error: "Invalid action" });
     }
     res.json({ success: true, affected: candidateIds.length });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// SKILLS MANAGEMENT MODULE
+// ═══════════════════════════════════════════════════════════════════════════
+
+function toSlug(name: string): string {
+  return name.toLowerCase().replace(/[&]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+router.get("/skills/all", async (req, res) => {
+  try {
+    const { search, status, categoryId, subcategoryId } = req.query;
+    const conditions: any[] = [];
+    if (status && status !== "all") conditions.push(eq(masterSkillsTable.status, status as string));
+    if (categoryId) conditions.push(eq(masterSkillsTable.categoryId, Number(categoryId)));
+    if (subcategoryId) conditions.push(eq(masterSkillsTable.subcategoryId, Number(subcategoryId)));
+    if (search) conditions.push(ilike(masterSkillsTable.name, `%${search}%`));
+
+    const skills = await db
+      .select({
+        id: masterSkillsTable.id,
+        name: masterSkillsTable.name,
+        slug: masterSkillsTable.slug,
+        status: masterSkillsTable.status,
+        categoryId: masterSkillsTable.categoryId,
+        subcategoryId: masterSkillsTable.subcategoryId,
+        categoryName: masterSkillCategoriesTable.name,
+        subcategoryName: masterSkillSubcategoriesTable.name,
+        createdAt: masterSkillsTable.createdAt,
+        updatedAt: masterSkillsTable.updatedAt,
+      })
+      .from(masterSkillsTable)
+      .leftJoin(masterSkillCategoriesTable, eq(masterSkillsTable.categoryId, masterSkillCategoriesTable.id))
+      .leftJoin(masterSkillSubcategoriesTable, eq(masterSkillsTable.subcategoryId, masterSkillSubcategoriesTable.id))
+      .where(conditions.length ? and(...conditions) : undefined)
+      .orderBy(asc(masterSkillCategoriesTable.name), asc(masterSkillSubcategoriesTable.name), asc(masterSkillsTable.name));
+
+    res.json(skills);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/skills/categories", async (_req, res) => {
+  try {
+    const cats = await db.select().from(masterSkillCategoriesTable).orderBy(asc(masterSkillCategoriesTable.name));
+    res.json(cats);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/skills/subcategories", async (req, res) => {
+  try {
+    const { categoryId } = req.query;
+    const conditions: any[] = [];
+    if (categoryId) conditions.push(eq(masterSkillSubcategoriesTable.categoryId, Number(categoryId)));
+    const subs = await db
+      .select({
+        id: masterSkillSubcategoriesTable.id,
+        categoryId: masterSkillSubcategoriesTable.categoryId,
+        name: masterSkillSubcategoriesTable.name,
+        slug: masterSkillSubcategoriesTable.slug,
+        status: masterSkillSubcategoriesTable.status,
+        categoryName: masterSkillCategoriesTable.name,
+        createdAt: masterSkillSubcategoriesTable.createdAt,
+        updatedAt: masterSkillSubcategoriesTable.updatedAt,
+      })
+      .from(masterSkillSubcategoriesTable)
+      .leftJoin(masterSkillCategoriesTable, eq(masterSkillSubcategoriesTable.categoryId, masterSkillCategoriesTable.id))
+      .where(conditions.length ? and(...conditions) : undefined)
+      .orderBy(asc(masterSkillCategoriesTable.name), asc(masterSkillSubcategoriesTable.name));
+    res.json(subs);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/skills/categories", async (req, res) => {
+  try {
+    const { name } = req.body;
+    if (!name?.trim()) return res.status(400).json({ error: "Name is required" });
+    const slug = toSlug(name.trim());
+    const [cat] = await db.insert(masterSkillCategoriesTable).values({ name: name.trim(), slug }).returning();
+    res.json(cat);
+  } catch (e: any) {
+    if (e?.constraint || e?.code === "23505") return res.status(409).json({ error: "Category already exists" });
+    console.error(e); res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.put("/skills/categories/:id", async (req, res) => {
+  try {
+    const { name } = req.body;
+    if (!name?.trim()) return res.status(400).json({ error: "Name is required" });
+    const slug = toSlug(name.trim());
+    const [cat] = await db.update(masterSkillCategoriesTable).set({ name: name.trim(), slug, updatedAt: new Date() }).where(eq(masterSkillCategoriesTable.id, Number(req.params.id))).returning();
+    if (!cat) return res.status(404).json({ error: "Not found" });
+    res.json(cat);
+  } catch (e: any) {
+    if (e?.constraint || e?.code === "23505") return res.status(409).json({ error: "Category name already exists" });
+    console.error(e); res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.delete("/skills/categories/:id", async (req, res) => {
+  try {
+    await db.delete(masterSkillCategoriesTable).where(eq(masterSkillCategoriesTable.id, Number(req.params.id)));
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/skills/categories/:id/status", async (req, res) => {
+  try {
+    const { status } = req.body;
+    if (!["active", "inactive"].includes(status)) return res.status(400).json({ error: "Invalid status" });
+    const [cat] = await db.update(masterSkillCategoriesTable).set({ status, updatedAt: new Date() }).where(eq(masterSkillCategoriesTable.id, Number(req.params.id))).returning();
+    if (!cat) return res.status(404).json({ error: "Not found" });
+    res.json(cat);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/skills/subcategories", async (req, res) => {
+  try {
+    const { name, categoryId } = req.body;
+    if (!name?.trim() || !categoryId) return res.status(400).json({ error: "Name and categoryId required" });
+    const slug = toSlug(name.trim());
+    const [sub] = await db.insert(masterSkillSubcategoriesTable).values({ name: name.trim(), categoryId: Number(categoryId), slug }).returning();
+    res.json(sub);
+  } catch (e: any) {
+    if (e?.constraint || e?.code === "23505") return res.status(409).json({ error: "Subcategory already exists" });
+    console.error(e); res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.put("/skills/subcategories/:id", async (req, res) => {
+  try {
+    const { name, categoryId } = req.body;
+    if (!name?.trim()) return res.status(400).json({ error: "Name is required" });
+    const slug = toSlug(name.trim());
+    const updates: any = { name: name.trim(), slug, updatedAt: new Date() };
+    if (categoryId) updates.categoryId = Number(categoryId);
+    const [sub] = await db.update(masterSkillSubcategoriesTable).set(updates).where(eq(masterSkillSubcategoriesTable.id, Number(req.params.id))).returning();
+    if (!sub) return res.status(404).json({ error: "Not found" });
+    res.json(sub);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.delete("/skills/subcategories/:id", async (req, res) => {
+  try {
+    await db.delete(masterSkillSubcategoriesTable).where(eq(masterSkillSubcategoriesTable.id, Number(req.params.id)));
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/skills/subcategories/:id/status", async (req, res) => {
+  try {
+    const { status } = req.body;
+    if (!["active", "inactive"].includes(status)) return res.status(400).json({ error: "Invalid status" });
+    const [sub] = await db.update(masterSkillSubcategoriesTable).set({ status, updatedAt: new Date() }).where(eq(masterSkillSubcategoriesTable.id, Number(req.params.id))).returning();
+    if (!sub) return res.status(404).json({ error: "Not found" });
+    res.json(sub);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/skills", async (req, res) => {
+  try {
+    const { name, categoryId, subcategoryId } = req.body;
+    if (!name?.trim() || !categoryId || !subcategoryId) return res.status(400).json({ error: "Name, categoryId, and subcategoryId required" });
+    const [sub] = await db.select().from(masterSkillSubcategoriesTable).where(eq(masterSkillSubcategoriesTable.id, Number(subcategoryId)));
+    if (!sub || sub.categoryId !== Number(categoryId)) return res.status(400).json({ error: "Subcategory does not belong to the selected category" });
+    const slug = toSlug(name.trim());
+    const [skill] = await db.insert(masterSkillsTable).values({ name: name.trim(), categoryId: Number(categoryId), subcategoryId: Number(subcategoryId), slug }).returning();
+    res.json(skill);
+  } catch (e: any) {
+    if (e?.constraint || e?.code === "23505") return res.status(409).json({ error: "Skill already exists in this subcategory" });
+    console.error(e); res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.put("/skills/:id", async (req, res) => {
+  try {
+    const { name, categoryId, subcategoryId } = req.body;
+    if (!name?.trim()) return res.status(400).json({ error: "Name is required" });
+    if (categoryId && subcategoryId) {
+      const [sub] = await db.select().from(masterSkillSubcategoriesTable).where(eq(masterSkillSubcategoriesTable.id, Number(subcategoryId)));
+      if (!sub || sub.categoryId !== Number(categoryId)) return res.status(400).json({ error: "Subcategory does not belong to the selected category" });
+    }
+    const slug = toSlug(name.trim());
+    const updates: any = { name: name.trim(), slug, updatedAt: new Date() };
+    if (categoryId) updates.categoryId = Number(categoryId);
+    if (subcategoryId) updates.subcategoryId = Number(subcategoryId);
+    const [skill] = await db.update(masterSkillsTable).set(updates).where(eq(masterSkillsTable.id, Number(req.params.id))).returning();
+    if (!skill) return res.status(404).json({ error: "Not found" });
+    res.json(skill);
+  } catch (e: any) {
+    if (e?.constraint || e?.code === "23505") return res.status(409).json({ error: "Skill already exists in this subcategory" });
+    console.error(e); res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.delete("/skills/:id", async (req, res) => {
+  try {
+    await db.delete(masterSkillsTable).where(eq(masterSkillsTable.id, Number(req.params.id)));
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/skills/:id/status", async (req, res) => {
+  try {
+    const { status } = req.body;
+    if (!["active", "inactive"].includes(status)) return res.status(400).json({ error: "Invalid status" });
+    const [skill] = await db.update(masterSkillsTable).set({ status, updatedAt: new Date() }).where(eq(masterSkillsTable.id, Number(req.params.id))).returning();
+    if (!skill) return res.status(404).json({ error: "Not found" });
+    res.json(skill);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/skills/bulk-import", async (req, res) => {
+  try {
+    const { records } = req.body;
+    if (!Array.isArray(records) || records.length === 0) return res.status(400).json({ error: "No records provided" });
+
+    let imported = 0, skipped = 0, duplicates = 0, failed = 0;
+    const errors: string[] = [];
+
+    for (const record of records) {
+      const categoryName = record.category?.trim();
+      const subcategoryName = record.subcategory?.trim();
+      const skillName = record.skill?.trim();
+
+      if (!categoryName || !subcategoryName || !skillName) { skipped++; continue; }
+
+      try {
+        let [cat] = await db.select().from(masterSkillCategoriesTable).where(ilike(masterSkillCategoriesTable.name, categoryName));
+        if (!cat) {
+          [cat] = await db.insert(masterSkillCategoriesTable).values({ name: categoryName, slug: toSlug(categoryName) }).returning();
+        }
+
+        let [sub] = await db.select().from(masterSkillSubcategoriesTable).where(and(eq(masterSkillSubcategoriesTable.categoryId, cat.id), ilike(masterSkillSubcategoriesTable.name, subcategoryName)));
+        if (!sub) {
+          [sub] = await db.insert(masterSkillSubcategoriesTable).values({ name: subcategoryName, categoryId: cat.id, slug: toSlug(subcategoryName) }).returning();
+        }
+
+        const [existing] = await db.select().from(masterSkillsTable).where(and(eq(masterSkillsTable.subcategoryId, sub.id), ilike(masterSkillsTable.name, skillName)));
+        if (existing) { duplicates++; continue; }
+
+        await db.insert(masterSkillsTable).values({ name: skillName, categoryId: cat.id, subcategoryId: sub.id, slug: toSlug(skillName) });
+        imported++;
+      } catch (e: any) {
+        failed++;
+        errors.push(`Row: ${categoryName}/${subcategoryName}/${skillName}: ${e?.message || "Unknown error"}`);
+      }
+    }
+
+    res.json({ imported, skipped, duplicates, failed, total: records.length, errors: errors.slice(0, 10) });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/skills/stats", async (_req, res) => {
+  try {
+    const [catCount] = await db.select({ count: count() }).from(masterSkillCategoriesTable);
+    const [subCount] = await db.select({ count: count() }).from(masterSkillSubcategoriesTable);
+    const [skillCount] = await db.select({ count: count() }).from(masterSkillsTable);
+    const [activeCats] = await db.select({ count: count() }).from(masterSkillCategoriesTable).where(eq(masterSkillCategoriesTable.status, "active"));
+    const [activeSubs] = await db.select({ count: count() }).from(masterSkillSubcategoriesTable).where(eq(masterSkillSubcategoriesTable.status, "active"));
+    const [activeSkills] = await db.select({ count: count() }).from(masterSkillsTable).where(eq(masterSkillsTable.status, "active"));
+    res.json({
+      categories: { total: catCount.count, active: activeCats.count },
+      subcategories: { total: subCount.count, active: activeSubs.count },
+      skills: { total: skillCount.count, active: activeSkills.count },
+    });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
 

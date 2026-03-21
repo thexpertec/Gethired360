@@ -1,0 +1,328 @@
+Use this Replit prompt:
+
+Create a small **Skills Categorization Module** in the Admin Panel.
+
+## Purpose
+
+This module will manage the full hierarchy:
+
+* **Category**
+* **Sub Category**
+* **Skills**
+
+It should be simple, fast, and easy to use, and it will act as the **master database** for skills across the platform.
+
+---
+
+## Module Structure
+
+### 1) Categories
+
+Admin can:
+
+* add category
+* edit category
+* delete category
+* activate / deactivate category
+
+Examples:
+
+* IT & Software
+* Accounting & Audit
+* Sales & Marketing
+* Design & Creative
+* HR & Administration
+* Education & Training
+* Healthcare
+* Engineering
+* Customer Support
+* Data & Analytics
+
+---
+
+### 2) Sub Categories
+
+Each subcategory must belong to a category.
+
+Admin can:
+
+* add subcategory under a selected category
+* edit subcategory
+* delete subcategory
+* activate / deactivate subcategory
+
+Examples:
+
+* IT & Software → Frontend Development
+* IT & Software → Backend Development
+* Accounting & Audit → Financial Accounting
+* Sales & Marketing → Digital Marketing
+
+---
+
+### 3) Skills
+
+Each skill must belong to:
+
+* one category
+* one subcategory
+
+Admin can:
+
+* add skill
+* edit skill
+* delete skill
+* activate / deactivate skill
+
+Examples:
+
+* IT & Software → Frontend Development → React
+* IT & Software → Backend Development → Node.js
+* Accounting & Audit → Financial Accounting → QuickBooks
+
+---
+
+## Admin UI Requirements
+
+### A) Easy Entry Form
+
+Create a simple form with:
+
+* Category dropdown / create new
+* Subcategory dropdown / create new
+* Skill input
+
+Buttons:
+
+* Save
+* Save & Add Another
+
+### B) Table View
+
+Show a table with:
+
+* Category
+* Subcategory
+* Skill
+* Status
+* Created Date
+* Actions
+
+Actions:
+
+* Edit
+* Delete
+* Activate / Deactivate
+
+### C) Search & Filters
+
+Add:
+
+* search by category
+* search by subcategory
+* search by skill
+* filter by status
+
+---
+
+## Bulk / Import Option
+
+Add an import feature for bulk upload.
+
+### Supported files:
+
+* CSV
+* Excel (.xlsx)
+
+### Import columns:
+
+* Category
+* Subcategory
+* Skill
+
+### Import flow:
+
+* upload file
+* preview records
+* validate data
+* detect duplicates
+* import valid rows
+* show summary of:
+
+  * imported
+  * skipped
+  * duplicate
+  * failed
+
+---
+
+## Database Requirement
+
+Create central tables:
+
+### 1) skill_categories
+
+Fields:
+
+* id
+* name
+* slug
+* status
+* created_at
+* updated_at
+
+### 2) skill_subcategories
+
+Fields:
+
+* id
+* category_id
+* name
+* slug
+* status
+* created_at
+* updated_at
+
+### 3) skills
+
+Fields:
+
+* id
+* category_id
+* subcategory_id
+* name
+* slug
+* status
+* created_at
+* updated_at
+
+---
+
+## Standard Seed Data
+
+Add major standard initial data for the database.
+
+### Example master data:
+
+#### IT & Software
+
+* Frontend Development
+
+  * HTML
+  * CSS
+  * JavaScript
+  * React
+  * Vue.js
+  * Angular
+* Backend Development
+
+  * Node.js
+  * PHP
+  * Laravel
+  * Python
+  * Java
+  * Spring Boot
+* Database
+
+  * MySQL
+  * PostgreSQL
+  * MongoDB
+* Mobile App Development
+
+  * Flutter
+  * React Native
+  * Kotlin
+  * Swift
+
+#### Accounting & Audit
+
+* Financial Accounting
+
+  * QuickBooks
+  * Peachtree
+  * Tally
+  * Bookkeeping
+* Audit & Compliance
+
+  * Internal Audit
+  * Tax Filing
+  * Financial Reporting
+
+#### Sales & Marketing
+
+* Digital Marketing
+
+  * SEO
+  * SEM
+  * Google Ads
+  * Meta Ads
+  * Email Marketing
+* Sales
+
+  * Lead Generation
+  * Cold Calling
+  * CRM Management
+
+#### Design & Creative
+
+* Graphic Design
+
+  * Adobe Photoshop
+  * Illustrator
+  * Canva
+* UI/UX Design
+
+  * Figma
+  * Adobe XD
+  * Wireframing
+
+#### HR & Administration
+
+* Recruitment
+
+  * Candidate Screening
+  * Interview Coordination
+  * ATS Handling
+* Administration
+
+  * Office Management
+  * Documentation
+
+#### Data & Analytics
+
+* Data Analysis
+
+  * Excel
+  * Power BI
+  * Tableau
+  * SQL
+* Data Science
+
+  * Python
+  * Machine Learning
+  * Pandas
+
+---
+
+## Integration Requirement
+
+This categorization module must be the **single source of truth** for:
+
+* candidate skills selection
+* job posting required skills
+* candidate filters
+* job filters
+* AI screening and matching
+
+Do not use separate hardcoded lists in different modules.
+
+---
+
+## Goal
+
+Build a small but scalable **Categories > Sub Categories > Skills module** with:
+
+* easy manual entry
+* bulk import
+* standard seeded database
+* shared usage across the whole platform.
