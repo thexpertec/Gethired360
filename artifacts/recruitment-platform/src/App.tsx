@@ -15,6 +15,7 @@ import HelpCenter from "@/pages/HelpCenter";
 import ContactUs from "@/pages/ContactUs";
 import PrivacyPolicy from "@/pages/PrivacyPolicy";
 import TermsOfService from "@/pages/TermsOfService";
+import Jobs from "@/pages/Jobs";
 import NotFound from "@/pages/not-found";
 import { ChatWidget } from "@/components/ChatWidget";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
@@ -34,6 +35,7 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/login" component={Login} />
       <Route path="/register" component={Register} />
+      <Route path="/jobs" component={Jobs} />
       <Route path="/job/:id" component={JobDetail} />
       <Route path="/profile/:id" component={PublicProfile} />
       <Route path="/candidate/:id/cv" component={CandidateCV} />

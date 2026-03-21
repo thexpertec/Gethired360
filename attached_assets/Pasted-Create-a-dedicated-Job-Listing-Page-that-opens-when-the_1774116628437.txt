@@ -1,0 +1,79 @@
+Create a dedicated Job Listing Page that opens when the user clicks View All Jobs.
+Page Navigation
+•	Clicking View All Jobs should open the full Jobs Listing Page 
+•	This page should show all published/open jobs only 
+1) Category Toggles at Top
+Title of Page
+Add a horizontal row of category toggles at the top of the page.
+•	Show only those category toggles for which at least one published/open job exists 
+•	Do not show empty categories 
+•	Toggling a category should filter the jobs list instantly 
+•	Include an All Jobs toggle at the beginning 
+Example
+•	All Jobs 
+•	IT & Software 
+•	Accounting & Audit 
+•	Sales & Marketing 
+•	Design & Creative 
+2) Powerful Search
+Add a prominent search bar near the top of the page.
+Search should match:
+•	Job Title 
+•	Company Name 
+•	Category 
+•	Subcategory 
+•	Skills 
+•	Location 
+•	Job Type 
+•	Work Mode 
+UX
+•	Search while typing 
+•	Show relevant results quickly 
+•	Keep it full width and easy to use 
+3) Collapsed Filters Panel
+Add a collapsible Filters section below search.
+Include relevant job filters:
+•	Category 
+•	Subcategory 
+•	Job Type 
+•	Work Mode 
+•	Location 
+•	Salary Range 
+•	Skills 
+•	Experience Required 
+•	Education Level 
+•	Degree 
+•	Job Status 
+•	Posted Date 
+•	Deadline 
+Job Status
+Public-facing page should mainly show:
+•	Open 
+•	Closing Soon 
+Do not show internal-only statuses like Draft.
+4) Filter Behavior
+•	Filters should work with category toggles and search together 
+•	User can combine: 
+o	category toggle 
+o	keyword search 
+o	filters 
+•	Add: 
+o	Apply Filters 
+o	Clear Filters 
+5) Job List Display
+Show jobs in a clean listing format using the same consistent job card/table structure already used in the portal.
+Each job item should use dynamic published job data.
+6) Smart Category Toggle Logic
+Category toggles must be dynamic:
+•	Count published/open jobs by category 
+•	Show only categories with live jobs 
+•	Update when jobs are published/unpublished 
+7) Goal
+Build a strong Jobs Listing Page where users can:
+•	open all jobs from View All Jobs 
+•	browse by category from top toggles 
+•	search powerfully 
+•	use collapsed filters 
+•	quickly find relevant published jobs 
+This page should feel like a proper modern job board with dynamic categories and strong search/filter UX.
+

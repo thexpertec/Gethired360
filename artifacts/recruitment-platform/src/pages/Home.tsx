@@ -73,7 +73,7 @@ function Header() {
       <nav className="hidden md:flex items-center gap-1">
         {[
           { label: "Home", href: "/" },
-          { label: "Jobs", href: "#jobs" },
+          { label: "Jobs", href: "/jobs" },
           { label: "CV Builder", href: "#cv-builder" },
           { label: "How It Works", href: "#how-it-works" },
         ].map(link => (
@@ -435,7 +435,7 @@ function FeaturedJobs() {
         )}
 
         <div className="text-center mt-10">
-          <Link href={stored ? `/candidate/${stored.id}#jobs` : "/login"} className="flex sm:inline-flex items-center justify-center gap-2 w-full sm:w-auto px-8 py-3.5 border border-primary text-primary font-semibold hover:bg-primary hover:text-white transition-all">
+          <Link href="/jobs" className="flex sm:inline-flex items-center justify-center gap-2 w-full sm:w-auto px-8 py-3.5 border border-primary text-primary font-semibold hover:bg-primary hover:text-white transition-all">
             View All Jobs <ChevronRight className="w-5 h-5" />
           </Link>
         </div>

@@ -23,6 +23,7 @@ A full-featured recruitment platform with a 12-section candidate profile dashboa
 
 ### Pages
 - `/` — Landing page (13 sections: top bar, sticky header, hero slider, brand logos, featured jobs from API, sticky CTA bar, why section, stats, how it works, CV builder, get hired steps, hire fast steps, footer)
+- `/jobs` — Full job listing page (category toggles with counts, full-width search across title/company/category/skills/location/type/mode, collapsible filters panel with job type/work mode/location/education/salary/experience/status/posted date, 3-column card grid with Apply Now + Save)
 - `/login` — Email/phone + password login (POST /api/candidates/login with bcrypt verification)
 - `/register` — Candidate registration with password (bcrypt hashed, stored as passwordHash)
 - `/candidate/:id` — Full candidate dashboard (12 profile + 5 portal sections)
