@@ -1,0 +1,109 @@
+Use this Replit prompt:
+
+Align the **Required Skills selection in Admin Job Posting** with the same **Category > Sub Category > Skills** selection flow already used in the **Candidate Profile**.
+
+## Goal
+
+Use the **exact same skill selection procedure** in both places:
+
+* Candidate Profile → Add Skills
+* Admin Portal → Job Posting → Required Skills
+
+Both sections must use the same shared database and same UX logic so the platform stays fully aligned.
+
+---
+
+## Required Selection Flow
+
+### Step 1: Search and select **Category > Sub Category**
+
+* Admin should search and select a skill path like:
+
+  * Accounting & Audit > Auditing
+  * IT & Software > Frontend Development
+* Show selected category path as a chip/tag
+
+### Step 2: Show related skills list
+
+* Once the category > subcategory is selected, display all skills under that subcategory
+* Show them as selectable chips/buttons
+
+### Step 3: Multi-skill selection
+
+* Admin can tap/click to select multiple skills at once from the displayed list
+* Selected skills should be highlighted clearly
+* Admin can also remove selected skills easily
+
+---
+
+## Same UX as Candidate Profile
+
+The Admin Job Posting section should follow the same behavior already used in candidate profile:
+
+* search category > subcategory
+* selected path shown at top
+* skills displayed below
+* multiple skills selectable in one go
+* clean chip-based UI
+* easy to use and fast
+
+Do not use a different skill entry method in admin job posting.
+
+---
+
+## Shared Database Requirement
+
+Both Candidate Profile and Admin Job Posting must use the same master database:
+
+* Categories
+* Sub Categories
+* Skills
+
+Suggested shared tables:
+
+* skill_categories
+* skill_subcategories
+* skills
+
+And linked usage tables such as:
+
+* candidate_skills
+* job_skills
+
+---
+
+## Alignment Requirement
+
+Make sure both systems are aligned in:
+
+* same categories
+* same subcategories
+* same skills list
+* same search logic
+* same chip selection style
+* same IDs from database
+* same matching logic for AI screening and filters
+
+This is important so:
+
+* candidate skills match job skills accurately
+* filters remain consistent
+* AI screening compares shared structured data instead of random text
+
+---
+
+## Admin Job Posting UI Requirement
+
+In the Job Posting page, replace any free-text or inconsistent skill input with this structured flow:
+
+* Skill Category field
+* Search Category > Sub Category
+* Show skill list automatically
+* Allow multi-select skill chips
+* Save selected required skills linked to job record
+
+---
+
+## Final Goal
+
+Make the **Admin Job Posting skill selection** work exactly like the **Candidate Profile skill selection**, using one shared **Category > Sub Category > Skill** database and one aligned workflow across the platform.

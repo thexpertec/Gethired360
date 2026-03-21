@@ -18,6 +18,7 @@ import {
   ArrowLeft, Briefcase, ListChecks, FileText, Settings, Check,
   AlertCircle, Save, Eye, Send, ChevronDown, ChevronUp, X, Plus
 } from "lucide-react";
+import SkillCategoryPicker from "@/components/SkillCategoryPicker";
 
 const SECTIONS = [
   { id: "basicInfo", label: "Basic Info", icon: Briefcase },
@@ -64,18 +65,6 @@ const TITLE_SUGGESTIONS = [
   "Project Manager", "Content Writer", "Graphic Designer", "Software Architect",
 ];
 
-function useSkillSearch(query: string) {
-  return useQuery({
-    queryKey: ["skillSearch", query],
-    queryFn: async () => {
-      const res = await fetch(`/api/skills/search?q=${encodeURIComponent(query)}&limit=12`);
-      if (!res.ok) throw new Error("Failed to search skills");
-      return res.json() as Promise<{ id: number; name: string; categoryName: string; subcategoryName: string }[]>;
-    },
-    enabled: query.trim().length >= 1,
-    staleTime: 30 * 1000,
-  });
-}
 
 interface JobFormData {
   title: string;
@@ -136,12 +125,10 @@ export default function JobForm() {
   const [savedSections, setSavedSections] = useState<Record<SectionId, boolean>>({ basicInfo: false, requirements: false, description: false, settings: false });
   const [savingSection, setSavingSection] = useState<SectionId | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [skillInput, setSkillInput] = useState("");
   const [subjectInput, setSubjectInput] = useState("");
   const [certInput, setCertInput] = useState("");
   const [optCertInput, setOptCertInput] = useState("");
   const [showTitleSuggestions, setShowTitleSuggestions] = useState(false);
-  const [showSkillSuggestions, setShowSkillSuggestions] = useState(false);
   const [showPreferences, setShowPreferences] = useState(false);
   const [initialized, setInitialized] = useState(false);
 
@@ -393,9 +380,6 @@ export default function JobForm() {
     form.title && t.toLowerCase().includes(form.title.toLowerCase()) && t !== form.title
   );
 
-  const { data: skillSearchResults = [] } = useSkillSearch(skillInput);
-  const filteredSkillSuggestions = skillSearchResults.filter(s => !form.requiredSkills.includes(s.name));
-
   if (isEdit && isLoading) {
     return (
       <div className="p-6 max-w-[960px] mx-auto">
@@ -617,39 +601,10 @@ export default function JobForm() {
 
               <div className="space-y-1.5">
                 <Label>Required Skills</Label>
-                <div className="flex gap-2">
-                  <Input
-                    value={skillInput}
-                    onChange={e => { setSkillInput(e.target.value); setShowSkillSuggestions(true); }}
-                    onFocus={() => setShowSkillSuggestions(true)}
-                    onBlur={() => setTimeout(() => setShowSkillSuggestions(false), 200)}
-                    placeholder="Type a skill and press Enter"
-                    onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); addToList("requiredSkills", skillInput, setSkillInput); } }}
-                  />
-                  <Button type="button" variant="outline" onClick={() => addToList("requiredSkills", skillInput, setSkillInput)} size="sm">
-                    <Plus className="w-4 h-4" />
-                  </Button>
-                </div>
-                {showSkillSuggestions && filteredSkillSuggestions.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 mt-2">
-                    <span className="text-xs text-muted-foreground">Suggestions:</span>
-                    {filteredSkillSuggestions.slice(0, 8).map(s => (
-                      <button key={s.id} onMouseDown={() => set("requiredSkills", [...form.requiredSkills, s.name])} className="text-xs px-2 py-0.5 rounded-full border border-dashed border-primary/40 text-primary hover:bg-primary/10 transition-colors" title={`${s.categoryName} > ${s.subcategoryName}`}>
-                        + {s.name}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {form.requiredSkills.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 mt-2">
-                    {form.requiredSkills.map(s => (
-                      <Badge key={s} variant="secondary" className="gap-1 pr-1">
-                        {s}
-                        <button onClick={() => removeFromList("requiredSkills", s)} className="hover:text-destructive ml-1"><X className="w-3 h-3" /></button>
-                      </Badge>
-                    ))}
-                  </div>
-                )}
+                <SkillCategoryPicker
+                  selectedSkills={form.requiredSkills}
+                  onChange={(skills) => set("requiredSkills", skills)}
+                />
               </div>
 
               <div className="grid sm:grid-cols-2 gap-4">

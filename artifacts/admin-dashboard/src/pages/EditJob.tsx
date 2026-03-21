@@ -11,19 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft } from "lucide-react";
-
-function useSkillSearch(query: string) {
-  return useQuery({
-    queryKey: ["skillSearch", query],
-    queryFn: async () => {
-      const res = await fetch(`/api/skills/search?q=${encodeURIComponent(query)}&limit=12`);
-      if (!res.ok) throw new Error("Failed to search skills");
-      return res.json() as Promise<{ id: number; name: string; categoryName: string; subcategoryName: string }[]>;
-    },
-    enabled: query.trim().length >= 1,
-    staleTime: 30 * 1000,
-  });
-}
+import SkillCategoryPicker from "@/components/SkillCategoryPicker";
 
 const JOB_TYPES = ["Full-time", "Part-time", "Contract", "Internship", "Freelance"];
 const WORK_MODES = ["On-site", "Remote", "Hybrid"];
@@ -48,8 +36,6 @@ export default function EditJob() {
   });
 
   const [form, setForm] = useState<any>(null);
-  const [skillInput, setSkillInput] = useState("");
-  const [showSkillSuggestions, setShowSkillSuggestions] = useState(false);
 
   useEffect(() => {
     if (job && !form) {
@@ -86,16 +72,6 @@ export default function EditJob() {
   }
 
   const set = (key: string, value: any) => setForm((prev: any) => ({ ...prev, [key]: value }));
-  const addSkill = () => {
-    const skill = skillInput.trim();
-    if (skill && !form.requiredSkills.includes(skill)) {
-      set("requiredSkills", [...form.requiredSkills, skill]);
-      setSkillInput("");
-    }
-  };
-
-  const { data: skillSearchResults = [] } = useSkillSearch(skillInput);
-  const filteredSkillSuggestions = skillSearchResults.filter((s: any) => !form?.requiredSkills?.includes(s.name));
 
   const handleSave = () => {
     if (!form.title.trim()) { toast({ title: "Title is required", variant: "destructive" }); return; }
@@ -138,36 +114,10 @@ export default function EditJob() {
         </div>
         <div className="space-y-1.5">
           <Label>Skills</Label>
-          <div className="flex gap-2">
-            <Input
-              value={skillInput}
-              onChange={e => { setSkillInput(e.target.value); setShowSkillSuggestions(true); }}
-              onFocus={() => setShowSkillSuggestions(true)}
-              onBlur={() => setTimeout(() => setShowSkillSuggestions(false), 200)}
-              placeholder="Type to search skills..."
-              onKeyDown={e => e.key === "Enter" && (e.preventDefault(), addSkill())}
-            />
-            <Button type="button" variant="outline" onClick={addSkill}>Add</Button>
-          </div>
-          {showSkillSuggestions && filteredSkillSuggestions.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mt-2">
-              <span className="text-xs text-muted-foreground">Suggestions:</span>
-              {filteredSkillSuggestions.slice(0, 8).map((s: any) => (
-                <button key={s.id} onMouseDown={() => { set("requiredSkills", [...form.requiredSkills, s.name]); setSkillInput(""); }} className="text-xs px-2 py-0.5 rounded-full border border-dashed border-primary/40 text-primary hover:bg-primary/10 transition-colors" title={`${s.categoryName} > ${s.subcategoryName}`}>
-                  + {s.name}
-                </button>
-              ))}
-            </div>
-          )}
-          {form.requiredSkills.length > 0 && (
-            <div className="flex flex-wrap gap-2 mt-2">
-              {form.requiredSkills.map((s: string) => (
-                <span key={s} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary text-secondary-foreground text-xs">
-                  {s}<button onClick={() => set("requiredSkills", form.requiredSkills.filter((x: string) => x !== s))} className="hover:text-destructive">&times;</button>
-                </span>
-              ))}
-            </div>
-          )}
+          <SkillCategoryPicker
+            selectedSkills={form.requiredSkills}
+            onChange={(skills) => set("requiredSkills", skills)}
+          />
         </div>
       </CardContent></Card>
 
