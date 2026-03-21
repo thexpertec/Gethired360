@@ -147,11 +147,21 @@ artifacts-monorepo/
 - `PUT /api/jobs/candidates/:id/notifications/:notifId/read` — mark notification read
 - `PUT /api/jobs/candidates/:id/notifications/read-all` — mark all read
 
-**Match Scoring Algorithm:**
-- Skills match: 40% weight
-- Experience match: 30% weight
-- Education match: 10% weight
-- Job preferences match: 20% weight
+**2-Level Smart Match Scoring Algorithm:**
+Level 1 — Core Matching (65% weight):
+- Subcategory match: 15% (job category vs candidate skill categories)
+- Skills overlap: 25% (case-insensitive name matching)
+- Degree match: 15% (education level comparison with partial scoring)
+- Subjects match: 10% (job required subjects vs candidate major subjects)
+Level 2 — Preference Matching (25% weight):
+- Location: 10% (candidate preferred locations vs job location)
+- Job type: 8% (Full-time/Part-time preference match)
+- Work mode: 7% (Remote/Onsite/Hybrid preference match)
+Experience Matching (10% weight):
+- Full score if candidate meets/exceeds requirement
+- Partial score (70%) if slightly below
+- Low score if far below
+Scores range 5-99%, jobs sorted descending by match score.
 
 ## Admin ATS Dashboard (`/admin/`)
 
