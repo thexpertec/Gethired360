@@ -1,0 +1,64 @@
+SUGGESTED JOBS MATCHING SYSTEM (2-LEVEL MATCHING LOGIC)
+Build a Suggested Jobs System in the Candidate Portal based on two-level matching:
+1.	Job Requirements
+2.	Candidate Profile + Preferences
+The system should intelligently recommend jobs by comparing structured data from both sides.
+________________________________________
+1) CORE MATCHING LOGIC
+Suggested jobs must be calculated using:
+A) Job Requirements
+•	Relevant Sub Category
+•	Relevant Skills
+•	Relevant Degree
+•	Relevant Subjects
+B) Candidate Profile
+•	Selected Category & Sub Category
+•	Skills 
+•	Degree
+•	Subjects
+C) Candidate Preferences
+•	Preferred Job Type
+•	Preferred Work Mode
+•	Preferred Location
+2) MATCHING RULES
+Level 1: Core Matching (High Weight)
+Match based on:
+•	Sub Category
+•	Skills overlap
+•	Relevant Degree
+•	Relevant Subjects
+These should carry highest importance
+________________________________________
+Level 2: Preference Matching (Secondary Weight)
+Match based on:
+•	Preferred Location vs Job Location
+•	Job Type (Full-time / Part-time)
+•	Work Mode (Remote / Onsite / Hybrid)
+5) EXPERIENCE MATCHING
+•	If candidate experience ≥ required → full score
+•	If slightly below → partial score
+•	If far below → low score
+________________________________________
+10) DYNAMIC BEHAVIOR
+•	Recalculate suggestions when:
+o	candidate updates profile
+o	new job is posted
+•	Keep suggestions real-time
+________________________________________
+11) DATA ALIGNMENT (IMPORTANT)
+Ensure both sides use the same database:
+•	Categories
+•	Sub Categories
+•	Skills
+•	Degrees
+•	Subjects
+No mismatched or free-text comparisons.
+________________________________________
+12) GOAL
+Create a smart job recommendation system where:
+•	jobs are suggested based on real relevance
+•	candidates see highly matched opportunities
+•	recruiters get better-quality applicants
+•	AI screening and job suggestions stay aligned
+👉 This should feel like a LinkedIn-style intelligent job matching system.
+
