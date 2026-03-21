@@ -2,14 +2,14 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { api } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import {
-  Search, Plus, Upload, Download, Edit2, Trash2, ToggleLeft, ToggleRight,
+  Search, Plus, Upload, Download, Edit2, Trash2,
   ChevronDown, X, Loader2, CheckCircle, AlertCircle, FileSpreadsheet,
   Layers, FolderTree, Zap, Filter, MoreHorizontal, Save,
 } from "lucide-react";
 
-type Category = { id: number; name: string; slug: string; status: string; createdAt: string; updatedAt: string };
-type Subcategory = Category & { categoryId: number; categoryName: string };
-type Skill = Subcategory & { subcategoryId: number; subcategoryName: string };
+type Category = { id: number; name: string; createdAt: string };
+type Subcategory = { id: number; name: string; categoryId: number; categoryName: string; createdAt: string };
+type Skill = { id: number; name: string; categoryId: number; subcategoryId: number; categoryName: string; subcategoryName: string; createdAt: string };
 
 export default function Skills() {
   const { toast } = useToast();
@@ -22,7 +22,6 @@ export default function Skills() {
   const [search, setSearch] = useState("");
   const [filterCategory, setFilterCategory] = useState("");
   const [filterSubcategory, setFilterSubcategory] = useState("");
-  const [filterStatus, setFilterStatus] = useState("all");
   const [showAddForm, setShowAddForm] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [editItem, setEditItem] = useState<any>(null);
@@ -33,7 +32,6 @@ export default function Skills() {
     try {
       const params: Record<string, string> = {};
       if (search) params.search = search;
-      if (filterStatus !== "all") params.status = filterStatus;
       if (filterCategory) params.categoryId = filterCategory;
       if (filterSubcategory) params.subcategoryId = filterSubcategory;
 
@@ -52,20 +50,9 @@ export default function Skills() {
     } finally {
       setLoading(false);
     }
-  }, [search, filterCategory, filterSubcategory, filterStatus]);
+  }, [search, filterCategory, filterSubcategory]);
 
   useEffect(() => { loadData(); }, [loadData]);
-
-  const handleToggleStatus = async (type: string, id: number, currentStatus: string) => {
-    const newStatus = currentStatus === "active" ? "inactive" : "active";
-    try {
-      if (type === "category") await api.toggleSkillCategoryStatus(id, newStatus);
-      else if (type === "subcategory") await api.toggleSkillSubcategoryStatus(id, newStatus);
-      else await api.toggleSkillStatus(id, newStatus);
-      toast({ title: `Status changed to ${newStatus}` });
-      loadData();
-    } catch { toast({ title: "Failed to update status", variant: "destructive" }); }
-  };
 
   const handleDelete = async () => {
     if (!deleteConfirm) return;
@@ -102,9 +89,9 @@ export default function Skills() {
 
       {stats && (
         <div className="grid grid-cols-3 gap-4">
-          <StatCard icon={<Layers className="w-5 h-5 text-blue-500" />} label="Categories" total={stats.categories.total} active={stats.categories.active} />
-          <StatCard icon={<FolderTree className="w-5 h-5 text-purple-500" />} label="Subcategories" total={stats.subcategories.total} active={stats.subcategories.active} />
-          <StatCard icon={<Zap className="w-5 h-5 text-amber-500" />} label="Skills" total={stats.skills.total} active={stats.skills.active} />
+          <StatCard icon={<Layers className="w-5 h-5 text-blue-500" />} label="Categories" total={stats.categories.total} />
+          <StatCard icon={<FolderTree className="w-5 h-5 text-purple-500" />} label="Subcategories" total={stats.subcategories.total} />
+          <StatCard icon={<Zap className="w-5 h-5 text-amber-500" />} label="Skills" total={stats.skills.total} />
         </div>
       )}
 
@@ -133,11 +120,6 @@ export default function Skills() {
             </select>
           </>
         )}
-        <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)} className="px-3 py-2 border border-border rounded-lg text-sm bg-background">
-          <option value="all">All Status</option>
-          <option value="active">Active</option>
-          <option value="inactive">Inactive</option>
-        </select>
       </div>
 
       {loading ? (
@@ -166,7 +148,6 @@ export default function Skills() {
                       <th className="text-left px-4 py-3 font-medium text-muted-foreground">Category</th>
                     </>
                   )}
-                  <th className="text-left px-4 py-3 font-medium text-muted-foreground">Status</th>
                   <th className="text-left px-4 py-3 font-medium text-muted-foreground">Created</th>
                   <th className="text-right px-4 py-3 font-medium text-muted-foreground">Actions</th>
                 </tr>
@@ -177,41 +158,35 @@ export default function Skills() {
                     <td className="px-4 py-3 font-medium text-foreground">{skill.name}</td>
                     <td className="px-4 py-3 text-muted-foreground">{skill.categoryName}</td>
                     <td className="px-4 py-3 text-muted-foreground">{skill.subcategoryName}</td>
-                    <td className="px-4 py-3"><StatusBadge status={skill.status} /></td>
                     <td className="px-4 py-3 text-muted-foreground text-xs">{new Date(skill.createdAt).toLocaleDateString()}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1">
                         <ActionBtn icon={<Edit2 className="w-3.5 h-3.5" />} onClick={() => { setEditItem({ ...skill, type: "skill" }); setShowAddForm(true); }} title="Edit" />
-                        <ActionBtn icon={skill.status === "active" ? <ToggleRight className="w-3.5 h-3.5 text-green-500" /> : <ToggleLeft className="w-3.5 h-3.5 text-muted-foreground" />} onClick={() => handleToggleStatus("skill", skill.id, skill.status)} title={skill.status === "active" ? "Deactivate" : "Activate"} />
                         <ActionBtn icon={<Trash2 className="w-3.5 h-3.5 text-destructive" />} onClick={() => setDeleteConfirm({ type: "skill", id: skill.id, name: skill.name })} title="Delete" />
                       </div>
                     </td>
                   </tr>
                 ))}
-                {tab === "categories" && categories.filter(c => !search || c.name.toLowerCase().includes(search.toLowerCase())).filter(c => filterStatus === "all" || c.status === filterStatus).map(cat => (
+                {tab === "categories" && categories.filter(c => !search || c.name.toLowerCase().includes(search.toLowerCase())).map(cat => (
                   <tr key={cat.id} className="hover:bg-muted/30 transition-colors">
                     <td className="px-4 py-3 font-medium text-foreground">{cat.name}</td>
-                    <td className="px-4 py-3"><StatusBadge status={cat.status} /></td>
                     <td className="px-4 py-3 text-muted-foreground text-xs">{new Date(cat.createdAt).toLocaleDateString()}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1">
                         <ActionBtn icon={<Edit2 className="w-3.5 h-3.5" />} onClick={() => { setEditItem({ ...cat, type: "category" }); setShowAddForm(true); }} title="Edit" />
-                        <ActionBtn icon={cat.status === "active" ? <ToggleRight className="w-3.5 h-3.5 text-green-500" /> : <ToggleLeft className="w-3.5 h-3.5 text-muted-foreground" />} onClick={() => handleToggleStatus("category", cat.id, cat.status)} title={cat.status === "active" ? "Deactivate" : "Activate"} />
                         <ActionBtn icon={<Trash2 className="w-3.5 h-3.5 text-destructive" />} onClick={() => setDeleteConfirm({ type: "category", id: cat.id, name: cat.name })} title="Delete" />
                       </div>
                     </td>
                   </tr>
                 ))}
-                {tab === "subcategories" && subcategories.filter(s => !search || s.name.toLowerCase().includes(search.toLowerCase())).filter(s => filterStatus === "all" || s.status === filterStatus).filter(s => !filterCategory || s.categoryId === Number(filterCategory)).map(sub => (
+                {tab === "subcategories" && subcategories.filter(s => !search || s.name.toLowerCase().includes(search.toLowerCase())).filter(s => !filterCategory || s.categoryId === Number(filterCategory)).map(sub => (
                   <tr key={sub.id} className="hover:bg-muted/30 transition-colors">
                     <td className="px-4 py-3 font-medium text-foreground">{sub.name}</td>
                     <td className="px-4 py-3 text-muted-foreground">{sub.categoryName}</td>
-                    <td className="px-4 py-3"><StatusBadge status={sub.status} /></td>
                     <td className="px-4 py-3 text-muted-foreground text-xs">{new Date(sub.createdAt).toLocaleDateString()}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1">
                         <ActionBtn icon={<Edit2 className="w-3.5 h-3.5" />} onClick={() => { setEditItem({ ...sub, type: "subcategory" }); setShowAddForm(true); }} title="Edit" />
-                        <ActionBtn icon={sub.status === "active" ? <ToggleRight className="w-3.5 h-3.5 text-green-500" /> : <ToggleLeft className="w-3.5 h-3.5 text-muted-foreground" />} onClick={() => handleToggleStatus("subcategory", sub.id, sub.status)} title={sub.status === "active" ? "Deactivate" : "Activate"} />
                         <ActionBtn icon={<Trash2 className="w-3.5 h-3.5 text-destructive" />} onClick={() => setDeleteConfirm({ type: "subcategory", id: sub.id, name: sub.name })} title="Delete" />
                       </div>
                     </td>
@@ -257,23 +232,15 @@ export default function Skills() {
   );
 }
 
-function StatCard({ icon, label, total, active }: { icon: React.ReactNode; label: string; total: number; active: number }) {
+function StatCard({ icon, label, total }: { icon: React.ReactNode; label: string; total: number }) {
   return (
     <div className="bg-card border border-border rounded-xl p-4 flex items-center gap-4">
       <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center">{icon}</div>
       <div>
         <p className="text-2xl font-bold text-foreground">{total}</p>
-        <p className="text-xs text-muted-foreground">{label} ({active} active)</p>
+        <p className="text-xs text-muted-foreground">{label}</p>
       </div>
     </div>
-  );
-}
-
-function StatusBadge({ status }: { status: string }) {
-  return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${status === "active" ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" : "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"}`}>
-      {status}
-    </span>
   );
 }
 

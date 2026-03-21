@@ -8,7 +8,6 @@ const router: IRouter = Router();
 router.get("/categories", async (_req, res) => {
   try {
     const categories = await db.select().from(masterSkillCategoriesTable)
-      .where(eq(masterSkillCategoriesTable.status, "active"))
       .orderBy(masterSkillCategoriesTable.name);
     res.json(categories);
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
@@ -23,7 +22,7 @@ function parsePositiveInt(val: unknown): number | null {
 router.get("/subcategories", async (req, res) => {
   try {
     const { categoryId } = req.query;
-    const conditions = [eq(masterSkillSubcategoriesTable.status, "active")];
+    const conditions: any[] = [];
 
     if (categoryId) {
       const catId = parsePositiveInt(categoryId);
@@ -37,7 +36,7 @@ router.get("/subcategories", async (req, res) => {
       categoryId: masterSkillSubcategoriesTable.categoryId,
     }).from(masterSkillSubcategoriesTable)
       .innerJoin(masterSkillCategoriesTable, eq(masterSkillSubcategoriesTable.categoryId, masterSkillCategoriesTable.id))
-      .where(and(eq(masterSkillCategoriesTable.status, "active"), ...conditions))
+      .where(conditions.length ? and(...conditions) : undefined)
       .orderBy(masterSkillSubcategoriesTable.name);
 
     res.json(subcategories);
@@ -47,11 +46,7 @@ router.get("/subcategories", async (req, res) => {
 router.get("/search", async (req, res) => {
   try {
     const { q, categoryId, subcategoryId, limit } = req.query;
-    const conditions = [
-      eq(masterSkillsTable.status, "active"),
-      eq(masterSkillCategoriesTable.status, "active"),
-      eq(masterSkillSubcategoriesTable.status, "active"),
-    ];
+    const conditions: any[] = [];
 
     if (q && typeof q === "string" && q.trim()) {
       conditions.push(ilike(masterSkillsTable.name, `%${q.trim()}%`));
@@ -81,7 +76,7 @@ router.get("/search", async (req, res) => {
     .from(masterSkillsTable)
     .innerJoin(masterSkillCategoriesTable, eq(masterSkillsTable.categoryId, masterSkillCategoriesTable.id))
     .innerJoin(masterSkillSubcategoriesTable, eq(masterSkillsTable.subcategoryId, masterSkillSubcategoriesTable.id))
-    .where(and(...conditions))
+    .where(conditions.length ? and(...conditions) : undefined)
     .orderBy(masterSkillsTable.name)
     .limit(maxResults);
 
@@ -92,13 +87,10 @@ router.get("/search", async (req, res) => {
 router.get("/tree", async (_req, res) => {
   try {
     const categories = await db.select().from(masterSkillCategoriesTable)
-      .where(eq(masterSkillCategoriesTable.status, "active"))
       .orderBy(masterSkillCategoriesTable.name);
     const subcategories = await db.select().from(masterSkillSubcategoriesTable)
-      .where(eq(masterSkillSubcategoriesTable.status, "active"))
       .orderBy(masterSkillSubcategoriesTable.name);
     const skills = await db.select().from(masterSkillsTable)
-      .where(eq(masterSkillsTable.status, "active"))
       .orderBy(masterSkillsTable.name);
 
     const tree = categories.map(cat => ({
