@@ -136,6 +136,7 @@ export default function JobForm() {
     basicInfo: null, requirements: null, description: null, settings: null,
   });
   const navRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const { data: job, isLoading } = useQuery({
     queryKey: ["job", jobId],
@@ -177,26 +178,58 @@ export default function JobForm() {
   }, [job, isEdit, initialized]);
 
   useEffect(() => {
+    const getScrollContainer = () => {
+      let el = containerRef.current?.parentElement;
+      while (el) {
+        const style = getComputedStyle(el);
+        if (style.overflowY === "auto" || style.overflowY === "scroll") return el;
+        el = el.parentElement;
+      }
+      return null;
+    };
+
+    const scrollContainer = getScrollContainer();
+    const target = scrollContainer || window;
+
     const handleScroll = () => {
       const navHeight = navRef.current?.offsetHeight || 80;
-      const offset = window.scrollY + navHeight + 20;
       for (let i = SECTIONS.length - 1; i >= 0; i--) {
         const ref = sectionRefs.current[SECTIONS[i].id];
-        if (ref && ref.offsetTop <= offset) {
-          setActiveSection(SECTIONS[i].id);
-          break;
+        if (ref) {
+          const rect = ref.getBoundingClientRect();
+          if (rect.top <= navHeight + 40) {
+            setActiveSection(SECTIONS[i].id);
+            break;
+          }
         }
       }
     };
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
+
+    target.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll();
+    return () => target.removeEventListener("scroll", handleScroll);
   }, []);
 
   const scrollToSection = (id: SectionId) => {
     const el = sectionRefs.current[id];
     if (el) {
       const navHeight = navRef.current?.offsetHeight || 80;
-      window.scrollTo({ top: el.offsetTop - navHeight - 16, behavior: "smooth" });
+      const rect = el.getBoundingClientRect();
+      const getScrollContainer = () => {
+        let parent = el.parentElement;
+        while (parent) {
+          const style = getComputedStyle(parent);
+          if (style.overflowY === "auto" || style.overflowY === "scroll") return parent;
+          parent = parent.parentElement;
+        }
+        return null;
+      };
+      const scrollContainer = getScrollContainer();
+      if (scrollContainer) {
+        scrollContainer.scrollTo({ top: scrollContainer.scrollTop + rect.top - navHeight - 16, behavior: "smooth" });
+      } else {
+        window.scrollTo({ top: window.scrollY + rect.top - navHeight - 16, behavior: "smooth" });
+      }
     }
   };
 
@@ -421,7 +454,7 @@ export default function JobForm() {
   };
 
   return (
-    <div className="min-h-screen">
+    <div ref={containerRef} className="min-h-screen">
       <div ref={navRef} className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b">
         <div className="max-w-[960px] mx-auto px-6 py-3">
           <div className="flex items-center justify-between mb-2">
