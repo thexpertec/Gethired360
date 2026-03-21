@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { X, AlertCircle } from "lucide-react";
+import { X, AlertCircle, Plus } from "lucide-react";
 
 type SkillTreeCategory = {
   id: number;
@@ -63,7 +63,7 @@ export default function SkillCategoryPicker({ selectedSkills, onChange }: SkillC
   const currentPathData = allPaths.find(p => p.displayPath === selectedCategoryPath);
   const categorySkills = currentPathData ? currentPathData.skills : [];
 
-  const clearCategory = () => {
+  const switchCategory = () => {
     setSelectedCategoryPath("");
     setCategoryQuery("");
   };
@@ -101,10 +101,18 @@ export default function SkillCategoryPicker({ selectedSkills, onChange }: SkillC
           <div className="flex items-center gap-2 mt-1.5">
             <span className="inline-flex items-center gap-2 px-3 py-2 bg-primary/10 text-primary text-sm font-medium rounded-lg border border-primary/20">
               {selectedCategoryPath}
-              <button type="button" onClick={clearCategory} className="hover:text-destructive transition-colors">
+              <button type="button" onClick={switchCategory} className="hover:text-destructive transition-colors">
                 <X className="w-3.5 h-3.5" />
               </button>
             </span>
+            <button
+              type="button"
+              onClick={switchCategory}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-muted-foreground hover:text-primary border border-dashed border-border hover:border-primary/50 rounded-lg transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Add from another category
+            </button>
           </div>
         ) : (
           <div className="relative mt-1.5">
