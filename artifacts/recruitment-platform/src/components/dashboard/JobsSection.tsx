@@ -27,11 +27,15 @@ const Btn = ({ className = "", variant = "primary", size = "md", children, ...p 
 
 const StatusBadge = ({ status }: { status: string }) => {
   const map: Record<string, { label: string; cls: string }> = {
-    pending:     { label: "Pending",     cls: "bg-yellow-50 text-yellow-700 border-yellow-200" },
-    reviewed:    { label: "Reviewed",    cls: "bg-blue-50 text-blue-700 border-blue-200" },
+    pending:     { label: "Applied",      cls: "bg-blue-50 text-blue-700 border-blue-200" },
+    applied:     { label: "Applied",     cls: "bg-blue-50 text-blue-700 border-blue-200" },
+    reviewed:    { label: "Screening",   cls: "bg-amber-50 text-amber-700 border-amber-200" },
+    screening:   { label: "Screening",   cls: "bg-amber-50 text-amber-700 border-amber-200" },
     shortlisted: { label: "Shortlisted", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-    rejected:    { label: "Rejected",    cls: "bg-red-50 text-red-700 border-red-200" },
     interview:   { label: "Interview",   cls: "bg-purple-50 text-purple-700 border-purple-200" },
+    offered:     { label: "Offered",     cls: "bg-cyan-50 text-cyan-700 border-cyan-200" },
+    hired:       { label: "Hired",       cls: "bg-green-50 text-green-700 border-green-200" },
+    rejected:    { label: "Rejected",    cls: "bg-red-50 text-red-700 border-red-200" },
   };
   const s = map[status] ?? map.pending;
   return <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium border ${s.cls}`}>{s.label}</span>;
@@ -514,7 +518,7 @@ export function JobsForYouSection({ candidateId }: { candidateId: number }) {
 }
 
 /* ─── My Applications ──────────────────────────────────────────────────────── */
-const APPLICATION_TIMELINE: Record<string, number> = { pending: 1, reviewed: 2, shortlisted: 3, interview: 4 };
+const APPLICATION_TIMELINE: Record<string, number> = { pending: 1, applied: 1, reviewed: 2, screening: 2, shortlisted: 3, interview: 4, offered: 5, hired: 6 };
 
 export function MyApplicationsSection({ candidateId }: { candidateId: number }) {
   const [applications, setApplications] = useState<any[]>([]);
@@ -531,16 +535,18 @@ export function MyApplicationsSection({ candidateId }: { candidateId: number }) 
 
   const filtered = applications.filter(a => {
     const matchSearch = !search || a.jobTitle.toLowerCase().includes(search.toLowerCase()) || a.company.toLowerCase().includes(search.toLowerCase());
-    const matchFilter = filter === "all" || a.status === filter;
+    const matchFilter = filter === "all" || a.status === filter || (filter === "applied" && a.status === "pending");
     return matchSearch && matchFilter;
   });
 
   const STATUS_FILTERS = [
     { value: "all", label: "All" },
-    { value: "pending", label: "Pending" },
-    { value: "reviewed", label: "Reviewed" },
+    { value: "applied", label: "Applied" },
+    { value: "screening", label: "Screening" },
     { value: "shortlisted", label: "Shortlisted" },
     { value: "interview", label: "Interview" },
+    { value: "offered", label: "Offered" },
+    { value: "hired", label: "Hired" },
     { value: "rejected", label: "Rejected" },
   ];
 
@@ -615,7 +621,7 @@ export function MyApplicationsSection({ candidateId }: { candidateId: number }) 
               {app.status !== "rejected" && (
                 <div className="mt-4">
                   <div className="flex items-center gap-0">
-                    {["pending", "reviewed", "shortlisted", "interview"].map((step, i) => {
+                    {["applied", "screening", "shortlisted", "interview", "offered", "hired"].map((step, i, arr) => {
                       const current = APPLICATION_TIMELINE[app.status] ?? 1;
                       const stepNum = i + 1;
                       const done = stepNum < current;
@@ -625,19 +631,19 @@ export function MyApplicationsSection({ candidateId }: { candidateId: number }) 
                           <div className={`flex flex-col items-center gap-1 ${i > 0 ? "flex-1" : ""}`}>
                             {i > 0 && <div className={`h-0.5 w-full ${done || active ? "bg-primary" : "bg-slate-200"}`} />}
                           </div>
-                          <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 transition-colors ${done ? "bg-primary text-white" : active ? "bg-primary/20 text-primary border-2 border-primary" : "bg-slate-100 text-slate-400"}`}>
+                          <div className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-[10px] sm:text-xs font-bold shrink-0 transition-colors ${done ? "bg-primary text-white" : active ? "bg-primary/20 text-primary border-2 border-primary" : "bg-slate-100 text-slate-400"}`}>
                             {done ? "✓" : stepNum}
                           </div>
                           <div className="flex flex-col items-center gap-1 flex-1">
-                            {i < 3 && <div className={`h-0.5 w-full ${done ? "bg-primary" : "bg-slate-200"}`} />}
+                            {i < arr.length - 1 && <div className={`h-0.5 w-full ${done ? "bg-primary" : "bg-slate-200"}`} />}
                           </div>
                         </div>
                       );
                     })}
                   </div>
                   <div className="flex justify-between mt-1">
-                    {["Pending", "Reviewed", "Shortlisted", "Interview"].map((label) => (
-                      <span key={label} className="text-xs text-slate-400 text-center" style={{ width: "25%" }}>{label}</span>
+                    {["Applied", "Screening", "Shortlisted", "Interview", "Offered", "Hired"].map((label) => (
+                      <span key={label} className="text-[10px] sm:text-xs text-slate-400 text-center" style={{ width: `${100/6}%` }}>{label}</span>
                     ))}
                   </div>
                 </div>

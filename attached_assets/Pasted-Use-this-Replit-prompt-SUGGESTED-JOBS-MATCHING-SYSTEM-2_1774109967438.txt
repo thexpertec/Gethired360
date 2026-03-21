@@ -1,0 +1,193 @@
+Use this Replit prompt:
+
+---
+
+# SUGGESTED JOBS MATCHING SYSTEM (2-LEVEL MATCHING LOGIC)
+
+Build a **Suggested Jobs System** in the Candidate Portal based on **two-level matching**:
+
+1. Job Requirements
+2. Candidate Profile + Preferences
+
+The system should intelligently recommend jobs by comparing structured data from both sides.
+
+---
+
+## 1) CORE MATCHING LOGIC
+
+Suggested jobs must be calculated using:
+
+### A) Job Requirements
+
+* Category
+* Sub Category
+* Required Skills
+* Experience Required
+* Education Level
+* Relevant Degree
+* Subjects
+* Certifications
+
+### B) Candidate Profile
+
+* Selected Category & Sub Category
+* Skills (with level + years)
+* Experience (years)
+* Education Level
+* Degree
+* Subjects
+
+### C) Candidate Preferences
+
+* Preferred Industry
+* Preferred Job Type
+* Preferred Work Mode
+* Preferred Location
+* Expected Salary
+* Preferred Shift
+
+---
+
+## 2) MATCHING RULES
+
+### Level 1: Core Matching (High Weight)
+
+Match based on:
+
+* Category & Sub Category
+* Skills overlap
+* Experience match
+* Degree / Education match
+
+These should carry **highest importance**
+
+---
+
+### Level 2: Preference Matching (Secondary Weight)
+
+Match based on:
+
+* Preferred Location vs Job Location
+* Job Type (Full-time / Part-time)
+* Work Mode (Remote / Onsite / Hybrid)
+* Industry preference
+* Salary expectation (if available)
+
+---
+
+## 3) SCORING SYSTEM
+
+Generate a **Match Score (0–100)** for each job.
+
+### Suggested Weight Distribution:
+
+* Skills Match → 30%
+* Category/Subcategory → 20%
+* Experience → 15%
+* Education/Degree → 10%
+* Preferences → 25%
+
+---
+
+## 4) SKILLS MATCHING
+
+* Compare candidate skills with job required skills using shared skill IDs
+* Calculate:
+
+  * % of matched skills
+* Higher overlap → higher score
+
+---
+
+## 5) EXPERIENCE MATCHING
+
+* If candidate experience ≥ required → full score
+* If slightly below → partial score
+* If far below → low score
+
+---
+
+## 6) EDUCATION MATCHING
+
+* Match:
+
+  * Education level
+  * Relevant degree
+  * Subjects
+
+* Exact match → high score
+
+* Partial match → medium score
+
+---
+
+## 7) PREFERENCE MATCHING
+
+* Exact match → full points
+* Partial match → reduced points
+* No match → zero
+
+---
+
+## 8) FINAL OUTPUT
+
+* Calculate score for each job
+* Sort jobs:
+  **Highest Score → Lowest Score**
+* Display top recommended jobs in:
+
+  * Jobs for You (Candidate Portal)
+
+---
+
+## 9) UI REQUIREMENTS
+
+In jobs listing:
+
+* Show **Match %**
+* Highlight:
+
+  * Matching skills
+  * Missing skills (optional)
+* Allow filtering by:
+
+  * Match %
+  * Location
+  * Job Type
+
+---
+
+## 10) DYNAMIC BEHAVIOR
+
+* Recalculate suggestions when:
+
+  * candidate updates profile
+  * new job is posted
+* Keep suggestions real-time
+
+---
+
+## 11) DATA ALIGNMENT (IMPORTANT)
+
+Ensure both sides use the same database:
+
+* Categories
+* Sub Categories
+* Skills
+* Degrees
+* Subjects
+
+No mismatched or free-text comparisons.
+
+---
+
+## 12) GOAL
+
+Create a **smart job recommendation system** where:
+
+* jobs are suggested based on real relevance
+* candidates see highly matched opportunities
+* recruiters get better-quality applicants
+* AI screening and job suggestions stay aligned
+
+👉 This should feel like a **LinkedIn-style intelligent job matching system**.
