@@ -55,6 +55,7 @@ export const api = {
   getJobActivity: (id: number) => request(`/jobs/${id}/activity`),
   updateApplicationStatus: (id: number, status: string) => request(`/applications/${id}/status`, { method: "PUT", body: JSON.stringify({ status }) }),
   bulkAction: (jobIds: number[], action: string, recruiterId?: number) => request("/jobs/bulk-action", { method: "POST", body: JSON.stringify({ jobIds, action, recruiterId }) }),
+  getJobsList: () => request("/jobs/list"),
   getCandidateFilterOptions: () => request("/candidates/filter-options"),
   getCandidates: (params: Record<string, string>) => request(`/candidates?${new URLSearchParams(params)}`),
   getCandidate: (id: number) => request(`/candidates/${id}`),

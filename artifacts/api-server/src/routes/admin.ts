@@ -216,6 +216,26 @@ router.post("/jobs", async (req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
 
+router.get("/jobs/list", async (req, res) => {
+  try {
+    const allJobs = await db.select({
+      id: publishedJobsTable.id,
+      title: publishedJobsTable.title,
+      status: publishedJobsTable.status,
+      createdAt: publishedJobsTable.createdAt,
+    }).from(publishedJobsTable).orderBy(desc(publishedJobsTable.createdAt));
+
+    const jobs = allJobs.map(j => ({
+      id: j.id,
+      title: j.title,
+      status: j.status || "draft",
+      postedDate: j.createdAt ? new Date(j.createdAt).toISOString().slice(0, 10) : "",
+    }));
+
+    res.json({ jobs });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
 router.get("/jobs/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
@@ -512,7 +532,7 @@ router.get("/candidates/filter-options", async (req, res) => {
 router.get("/candidates", async (req, res) => {
   try {
     const { search, page = "1", limit = "20", sort, order, city, stage, status, degree, minCompletion, maxCompletion, fromDate, toDate,
-      category, subcategory, skills: skillsFilter, subjects: subjectsFilter, degreeName } = req.query as Record<string, string>;
+      category, subcategory, skills: skillsFilter, subjects: subjectsFilter, degreeName, jobId } = req.query as Record<string, string>;
 
     const allProfiles = await db.select().from(candidateProfilesTable).orderBy(desc(candidateProfilesTable.createdAt));
     const allInsights = await db.select().from(candidateProfileInsightsTable);
@@ -572,6 +592,16 @@ router.get("/candidates", async (req, res) => {
         status: c.profileStatus || "draft",
       };
     });
+
+    if (jobId) {
+      const jid = parseInt(jobId);
+      if (!isNaN(jid)) {
+        const applicantIds = new Set(
+          allApplications.filter(a => a.jobId === jid).map(a => a.candidateId)
+        );
+        candidates = candidates.filter(c => applicantIds.has(c.id));
+      }
+    }
 
     if (search) {
       const s = search.toLowerCase();

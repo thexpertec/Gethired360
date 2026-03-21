@@ -101,6 +101,140 @@ function PortalDropdown({ anchorRef, onClose, children, align = "right", width =
   );
 }
 
+interface JobItem {
+  id: number;
+  title: string;
+  status: string;
+  postedDate: string;
+}
+
+function JobSearchableSelect({ jobs, value, onChange }: {
+  jobs: JobItem[];
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [pos, setPos] = useState<{ top: number; left: number; width: number; openUp: boolean } | null>(null);
+
+  const statusLabel = (s: string) => {
+    const map: Record<string, string> = { published: "Open", open: "Open", active: "Open", closed: "Closed", draft: "Draft", paused: "Paused" };
+    return map[s?.toLowerCase()] || (s ? s.charAt(0).toUpperCase() + s.slice(1) : "Draft");
+  };
+
+  const formatJob = (j: JobItem) => `J-${j.id} | ${j.title} | ${j.postedDate} | ${statusLabel(j.status)}`;
+
+  const filtered = query
+    ? jobs.filter(j => formatJob(j).toLowerCase().includes(query.toLowerCase()))
+    : jobs;
+
+  const selectedJob = jobs.find(j => String(j.id) === value);
+
+  useEffect(() => {
+    if (!open || !triggerRef.current) return;
+    const rect = triggerRef.current.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const menuH = Math.min(filtered.length * 36 + 48, 320);
+    const openUp = spaceBelow < menuH && rect.top > spaceBelow;
+    setPos({ top: openUp ? rect.top : rect.bottom + 2, left: rect.left, width: rect.width, openUp });
+    setTimeout(() => inputRef.current?.focus(), 0);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleEsc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("keydown", handleEsc);
+    return () => document.removeEventListener("keydown", handleEsc);
+  }, [open]);
+
+  return (
+    <div className="w-full">
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={() => setOpen(!open)}
+        className={`w-full h-10 text-sm border rounded-md px-3 bg-white flex items-center gap-2 text-left hover:border-slate-400 transition-colors cursor-pointer ${value ? "border-primary/50" : ""}`}
+      >
+        <span className={`flex-1 truncate ${selectedJob ? "text-slate-900" : "text-slate-400"}`}>
+          {selectedJob ? formatJob(selectedJob) : "Select Job (Job ID | Title | Posted Date | Status)"}
+        </span>
+        {value && (
+          <span onClick={e => { e.stopPropagation(); onChange(""); setQuery(""); }} className="p-0.5 hover:bg-slate-100 rounded">
+            <X className="w-3.5 h-3.5 text-slate-400" />
+          </span>
+        )}
+        <ChevronDown className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
+      </button>
+
+      {open && pos && createPortal(
+        <>
+          <div className="fixed inset-0 z-[9998]" onClick={() => { setOpen(false); setQuery(""); }} />
+          <div
+            className="fixed z-[9999] bg-white border rounded-lg shadow-xl overflow-hidden"
+            style={{
+              top: pos.openUp ? undefined : pos.top,
+              bottom: pos.openUp ? window.innerHeight - pos.top + 2 : undefined,
+              left: pos.left,
+              width: pos.width,
+              maxHeight: 320,
+            }}
+          >
+            <div className="p-2 border-b">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  ref={inputRef}
+                  type="text"
+                  value={query}
+                  onChange={e => setQuery(e.target.value)}
+                  placeholder="Search jobs by ID, title, or status..."
+                  className="w-full h-8 text-sm border rounded px-8 bg-slate-50 focus:outline-none focus:ring-1 focus:ring-primary/30"
+                />
+                {query && (
+                  <button onClick={() => setQuery("")} className="absolute right-2.5 top-1/2 -translate-y-1/2">
+                    <X className="w-3 h-3 text-slate-400" />
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="overflow-y-auto max-h-[260px]">
+              {filtered.length === 0 ? (
+                <div className="px-3 py-4 text-xs text-slate-400 text-center">No jobs found</div>
+              ) : (
+                filtered.map(j => {
+                  const isSelected = String(j.id) === value;
+                  const statusColor = j.status === "published" || j.status === "open" || j.status === "active"
+                    ? "text-emerald-600 bg-emerald-50"
+                    : j.status === "closed"
+                    ? "text-red-600 bg-red-50"
+                    : j.status === "paused"
+                    ? "text-amber-600 bg-amber-50"
+                    : "text-slate-600 bg-slate-50";
+                  return (
+                    <button
+                      key={j.id}
+                      className={`w-full px-3 py-2 text-left text-xs hover:bg-slate-50 flex items-center gap-3 ${isSelected ? "bg-primary/5 text-primary font-medium" : "text-slate-700"}`}
+                      onClick={() => { onChange(isSelected ? "" : String(j.id)); setOpen(false); setQuery(""); }}
+                    >
+                      <span className="text-slate-400 font-mono flex-shrink-0 w-10">J-{j.id}</span>
+                      <span className="flex-1 truncate font-medium">{j.title}</span>
+                      <span className="text-slate-400 flex-shrink-0 w-20 text-right">{j.postedDate}</span>
+                      <span className={`flex-shrink-0 px-1.5 py-0.5 rounded text-[10px] font-medium ${statusColor}`}>{statusLabel(j.status)}</span>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </>,
+        document.body
+      )}
+    </div>
+  );
+}
+
 export default function Candidates() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
@@ -112,6 +246,7 @@ export default function Candidates() {
   const [order, setOrder] = useState<"asc" | "desc">("desc");
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [showFilters, setShowFilters] = useState(false);
+  const [jobFilter, setJobFilter] = useState("");
   const [filters, setFilters] = useState({
     city: "", stage: "all", degree: "all", minCompletion: "", maxCompletion: "",
     category: "", subcategory: "", skills: [] as string[], subjects: [] as string[], degreeName: "",
@@ -128,6 +263,7 @@ export default function Candidates() {
   const params: Record<string, string> = { page: String(page), limit: "20" };
   if (search) params.search = search;
   if (sort) { params.sort = sort; params.order = order; }
+  if (jobFilter) params.jobId = jobFilter;
   if (filters.city) params.city = filters.city;
   if (filters.stage !== "all") params.stage = filters.stage;
   if (filters.degree !== "all") params.degree = filters.degree;
@@ -142,6 +278,12 @@ export default function Candidates() {
   const { data: filterOptions } = useQuery({
     queryKey: ["candidateFilterOptions"],
     queryFn: () => api.getCandidateFilterOptions(),
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const { data: jobsListData } = useQuery({
+    queryKey: ["jobsList"],
+    queryFn: () => api.getJobsList(),
     staleTime: 5 * 60 * 1000,
   });
 
@@ -210,7 +352,7 @@ export default function Candidates() {
   const activeFilterCount = Object.entries(filters).filter(([k, v]) => {
     if (Array.isArray(v)) return v.length > 0;
     return v && v !== "all";
-  }).length;
+  }).length + (jobFilter ? 1 : 0);
 
   return (
     <div className="p-6 space-y-4 max-w-full">
@@ -247,12 +389,20 @@ export default function Candidates() {
         )}
       </div>
 
+      <div className="relative w-full">
+        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+        <Input placeholder="Search name, email, phone, city, skills..." className="pl-9 w-full h-10" value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
+      </div>
+
       <div className="flex items-center gap-3">
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Search name, email, phone, city, skills..." className="pl-9" value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
+        <div className="flex-1">
+          <JobSearchableSelect
+            jobs={jobsListData?.jobs || []}
+            value={jobFilter}
+            onChange={v => { setJobFilter(v); setPage(1); }}
+          />
         </div>
-        <Button variant="outline" size="sm" onClick={() => setShowFilters(!showFilters)} className="relative">
+        <Button variant="outline" size="sm" onClick={() => setShowFilters(!showFilters)} className="relative h-10 px-4">
           <Filter className="w-4 h-4 mr-1.5" /> Filters
           {activeFilterCount > 0 && <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-primary text-white text-[10px] rounded-full flex items-center justify-center">{activeFilterCount}</span>}
         </Button>
@@ -362,6 +512,7 @@ export default function Candidates() {
           <div className="flex justify-end">
             <Button variant="ghost" size="sm" onClick={() => {
               setFilters({ city: "", stage: "all", degree: "all", minCompletion: "", maxCompletion: "", category: "", subcategory: "", skills: [], subjects: [], degreeName: "" });
+              setJobFilter("");
               setPage(1);
             }}>
               <X className="w-3 h-3 mr-1" /> Clear Filters
