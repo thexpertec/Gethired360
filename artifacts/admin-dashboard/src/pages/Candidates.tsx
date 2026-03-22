@@ -10,32 +10,59 @@ import { useLocation } from "wouter";
 import {
   Search, ChevronLeft, ChevronRight, ChevronDown, ChevronUp,
   MoreHorizontal, Eye, ExternalLink, Pencil, Trash2, Filter,
-  X, Users, ArrowUpDown, CheckSquare, Square,
+  X, Users, ArrowUpDown, CheckSquare, Square, Check,
 } from "lucide-react";
 import { createPortal } from "react-dom";
 import { SearchableSelect } from "@/components/SearchableSelect";
 
-const STAGES = [
-  "new", "reviewed", "screening", "shortlisted",
-  "interview_scheduled", "interview_completed", "evaluation",
-  "recommended", "hired", "rejected", "on_hold",
-];
+const HIRING_STAGES = ["applied", "shortlisted", "interviewed", "recommended", "hired", "rejected"];
 
-const STAGE_LABELS: Record<string, string> = {
-  new: "New", reviewed: "Reviewed", screening: "Screening",
-  shortlisted: "Shortlisted", interview_scheduled: "Interview Scheduled",
-  interview_completed: "Interview Completed", evaluation: "Evaluation",
+const HIRING_STAGE_LABELS: Record<string, string> = {
+  applied: "Applied", shortlisted: "Shortlisted", interviewed: "Interviewed",
   recommended: "Recommended", hired: "Hired", rejected: "Rejected",
-  on_hold: "On Hold", pending: "New",
+  new: "Applied", pending: "Applied", reviewed: "Applied",
+  screening: "Applied", interview_scheduled: "Interviewed",
+  interview_completed: "Interviewed", evaluation: "Interviewed",
+  on_hold: "Applied",
 };
 
-const STAGE_COLORS: Record<string, string> = {
-  new: "bg-slate-100 text-slate-700", reviewed: "bg-blue-100 text-blue-700",
-  screening: "bg-cyan-100 text-cyan-700", shortlisted: "bg-indigo-100 text-indigo-700",
-  interview_scheduled: "bg-purple-100 text-purple-700", interview_completed: "bg-violet-100 text-violet-700",
-  evaluation: "bg-amber-100 text-amber-700", recommended: "bg-emerald-100 text-emerald-700",
-  hired: "bg-green-100 text-green-800", rejected: "bg-red-100 text-red-700",
-  on_hold: "bg-orange-100 text-orange-700", pending: "bg-slate-100 text-slate-700",
+const HIRING_STAGE_COLORS: Record<string, string> = {
+  applied: "bg-slate-100 text-slate-700",
+  shortlisted: "bg-indigo-100 text-indigo-700",
+  interviewed: "bg-purple-100 text-purple-700",
+  recommended: "bg-emerald-100 text-emerald-700",
+  hired: "bg-green-100 text-green-800",
+  rejected: "bg-red-100 text-red-700",
+};
+
+const PROFILE_STATUSES = ["new", "reviewed", "verified", "blacklisted"];
+
+const PROFILE_STATUS_LABELS: Record<string, string> = {
+  new: "New", reviewed: "Reviewed", verified: "Verified", blacklisted: "Blacklisted",
+  draft: "New", active: "New",
+};
+
+const PROFILE_STATUS_COLORS: Record<string, string> = {
+  new: "bg-slate-100 text-slate-700",
+  reviewed: "bg-blue-100 text-blue-700",
+  verified: "bg-emerald-100 text-emerald-700",
+  blacklisted: "bg-red-100 text-red-700",
+  draft: "bg-slate-100 text-slate-700",
+  active: "bg-slate-100 text-slate-700",
+};
+
+const SKILL_BASED_OPTIONS = ["blue_collar", "grey_collar", "white_collar", "new_collar"];
+
+const SKILL_BASED_LABELS: Record<string, string> = {
+  blue_collar: "Blue Collar", grey_collar: "Grey Collar",
+  white_collar: "White Collar", new_collar: "New Collar",
+};
+
+const SKILL_BASED_COLORS: Record<string, string> = {
+  blue_collar: "bg-blue-100 text-blue-700",
+  grey_collar: "bg-slate-200 text-slate-700",
+  white_collar: "bg-amber-100 text-amber-700",
+  new_collar: "bg-teal-100 text-teal-700",
 };
 
 function formatExperience(years: number): string {
@@ -98,6 +125,32 @@ function PortalDropdown({ anchorRef, onClose, children, align = "right", width =
       </div>
     </>,
     document.body
+  );
+}
+
+function InlineDropdown({ value, options, labels, colors, onSelect, anchorRef, onClose }: {
+  value: string | null;
+  options: string[];
+  labels: Record<string, string>;
+  colors: Record<string, string>;
+  onSelect: (v: string) => void;
+  anchorRef: React.RefObject<HTMLElement | null>;
+  onClose: () => void;
+}) {
+  return (
+    <PortalDropdown anchorRef={anchorRef} onClose={onClose} align="left" width={170}>
+      {options.map(o => (
+        <button
+          key={o}
+          className={`w-full px-3 py-1.5 text-left text-xs hover:bg-slate-50 flex items-center gap-2 ${value === o ? "font-semibold text-primary" : ""}`}
+          onClick={() => onSelect(o)}
+        >
+          <span className={`w-2 h-2 rounded-full ${colors[o]?.split(" ")[0] || "bg-slate-200"}`} />
+          {labels[o] || o}
+          {value === o && <Check className="w-3 h-3 ml-auto text-primary" />}
+        </button>
+      ))}
+    </PortalDropdown>
   );
 }
 
@@ -250,14 +303,19 @@ export default function Candidates() {
   const [filters, setFilters] = useState({
     city: "", stage: "all", degree: "all", minCompletion: "", maxCompletion: "",
     category: "", subcategory: "", skills: [] as string[], subjects: [] as string[], degreeName: "",
+    profileStatus: "all", skillBased: "all",
   });
   const [actionMenuId, setActionMenuId] = useState<number | null>(null);
   const [stageDropdownId, setStageDropdownId] = useState<number | null>(null);
+  const [statusDropdownId, setStatusDropdownId] = useState<number | null>(null);
+  const [skillBasedDropdownId, setSkillBasedDropdownId] = useState<number | null>(null);
   const [showBulkStage, setShowBulkStage] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
 
   const actionBtnRefs = useRef<Map<number, HTMLButtonElement>>(new Map());
   const stageBtnRefs = useRef<Map<number, HTMLButtonElement>>(new Map());
+  const statusBtnRefs = useRef<Map<number, HTMLButtonElement>>(new Map());
+  const skillBasedBtnRefs = useRef<Map<number, HTMLButtonElement>>(new Map());
   const bulkStageBtnRef = useRef<HTMLButtonElement>(null);
 
   const params: Record<string, string> = { page: String(page), limit: "20" };
@@ -274,6 +332,8 @@ export default function Candidates() {
   if (filters.skills.length > 0) params.skills = filters.skills.join(",");
   if (filters.subjects.length > 0) params.subjects = filters.subjects.join(",");
   if (filters.degreeName) params.degreeName = filters.degreeName;
+  if (filters.profileStatus !== "all") params.profileStatus = filters.profileStatus;
+  if (filters.skillBased !== "all") params.skillBased = filters.skillBased;
 
   const { data: filterOptions } = useQuery({
     queryKey: ["candidateFilterOptions"],
@@ -310,6 +370,25 @@ export default function Candidates() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["candidates"] });
       setStageDropdownId(null);
+      toast({ title: "Hiring stage updated", duration: 2000 });
+    },
+  });
+
+  const profileStatusMutation = useMutation({
+    mutationFn: ({ id, profileStatus }: { id: number; profileStatus: string }) => api.updateCandidateProfileStatus(id, profileStatus),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["candidates"] });
+      setStatusDropdownId(null);
+      toast({ title: "Profile status updated", duration: 2000 });
+    },
+  });
+
+  const skillBasedMutation = useMutation({
+    mutationFn: ({ id, skillBased }: { id: number; skillBased: string | null }) => api.updateCandidateSkillBased(id, skillBased),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["candidates"] });
+      setSkillBasedDropdownId(null);
+      toast({ title: "Skill classification updated", duration: 2000 });
     },
   });
 
@@ -374,9 +453,9 @@ export default function Candidates() {
               </Button>
               {showBulkStage && (
                 <PortalDropdown anchorRef={bulkStageBtnRef} onClose={() => setShowBulkStage(false)} width={200}>
-                  {STAGES.map(s => (
+                  {HIRING_STAGES.map(s => (
                     <button key={s} className="w-full px-3 py-1.5 text-left text-sm hover:bg-slate-50" onClick={() => bulkMutation.mutate({ action: "updateStage", stage: s })}>
-                      {STAGE_LABELS[s]}
+                      {HIRING_STAGE_LABELS[s]}
                     </button>
                   ))}
                 </PortalDropdown>
@@ -411,6 +490,27 @@ export default function Candidates() {
       {showFilters && (
         <div className="bg-slate-50 border rounded-lg p-4 space-y-3">
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+            <div>
+              <label className="text-xs font-medium text-slate-500 mb-1 block">Profile Status</label>
+              <select className="w-full h-8 text-sm border rounded-md px-2 bg-white" value={filters.profileStatus} onChange={e => { setFilters(f => ({ ...f, profileStatus: e.target.value })); setPage(1); }}>
+                <option value="all">All Statuses</option>
+                {PROFILE_STATUSES.map(s => <option key={s} value={s}>{PROFILE_STATUS_LABELS[s]}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs font-medium text-slate-500 mb-1 block">Hiring Stage</label>
+              <select className="w-full h-8 text-sm border rounded-md px-2 bg-white" value={filters.stage} onChange={e => { setFilters(f => ({ ...f, stage: e.target.value })); setPage(1); }}>
+                <option value="all">All Stages</option>
+                {HIRING_STAGES.map(s => <option key={s} value={s}>{HIRING_STAGE_LABELS[s]}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs font-medium text-slate-500 mb-1 block">Skill Based</label>
+              <select className="w-full h-8 text-sm border rounded-md px-2 bg-white" value={filters.skillBased} onChange={e => { setFilters(f => ({ ...f, skillBased: e.target.value })); setPage(1); }}>
+                <option value="all">All Types</option>
+                {SKILL_BASED_OPTIONS.map(s => <option key={s} value={s}>{SKILL_BASED_LABELS[s]}</option>)}
+              </select>
+            </div>
             <SearchableSelect
               label="City"
               options={filterOptions?.cities || []}
@@ -461,13 +561,6 @@ export default function Candidates() {
               placeholder="All Degree Names"
             />
             <div>
-              <label className="text-xs font-medium text-slate-500 mb-1 block">Stage</label>
-              <select className="w-full h-8 text-sm border rounded-md px-2 bg-white" value={filters.stage} onChange={e => { setFilters(f => ({ ...f, stage: e.target.value })); setPage(1); }}>
-                <option value="all">All Stages</option>
-                {STAGES.map(s => <option key={s} value={s}>{STAGE_LABELS[s]}</option>)}
-              </select>
-            </div>
-            <div>
               <label className="text-xs font-medium text-slate-500 mb-1 block">Degree Level</label>
               <select className="w-full h-8 text-sm border rounded-md px-2 bg-white" value={filters.degree} onChange={e => { setFilters(f => ({ ...f, degree: e.target.value })); setPage(1); }}>
                 <option value="all">All Levels</option>
@@ -511,7 +604,7 @@ export default function Candidates() {
           )}
           <div className="flex justify-end">
             <Button variant="ghost" size="sm" onClick={() => {
-              setFilters({ city: "", stage: "all", degree: "all", minCompletion: "", maxCompletion: "", category: "", subcategory: "", skills: [], subjects: [], degreeName: "" });
+              setFilters({ city: "", stage: "all", degree: "all", minCompletion: "", maxCompletion: "", category: "", subcategory: "", skills: [], subjects: [], degreeName: "", profileStatus: "all", skillBased: "all" });
               setJobFilter("");
               setPage(1);
             }}>
@@ -542,8 +635,9 @@ export default function Candidates() {
                 <SortHeader col="totalExperience" label="Exp" />
                 <SortHeader col="skillsCount" label="Skills" />
                 <SortHeader col="appliedJobsCount" label="Applied" />
-                <th className="px-3 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Stage</th>
-                <th className="px-3 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
+                <th className="px-3 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Profile Status</th>
+                <th className="px-3 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Hiring Stage</th>
+                <th className="px-3 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Skill Based</th>
                 <SortHeader col="createdAt" label="Joined" />
                 <th className="px-3 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider w-16">Actions</th>
               </tr>
@@ -551,10 +645,10 @@ export default function Candidates() {
             <tbody className="divide-y divide-slate-100">
               {isLoading ? (
                 Array.from({ length: 8 }).map((_, i) => (
-                  <tr key={i}><td colSpan={16} className="px-3 py-3"><div className="h-8 bg-slate-100 rounded animate-pulse" /></td></tr>
+                  <tr key={i}><td colSpan={17} className="px-3 py-3"><div className="h-8 bg-slate-100 rounded animate-pulse" /></td></tr>
                 ))
               ) : candidates.length === 0 ? (
-                <tr><td colSpan={16} className="px-3 py-16 text-center text-muted-foreground">
+                <tr><td colSpan={17} className="px-3 py-16 text-center text-muted-foreground">
                   <Users className="w-10 h-10 mx-auto mb-2 opacity-30" />No candidates found
                 </td></tr>
               ) : (
@@ -595,37 +689,93 @@ export default function Candidates() {
                     <td className="px-3 py-2.5 text-xs text-slate-600 whitespace-nowrap">{formatExperience(c.totalExperience)}</td>
                     <td className="px-3 py-2.5 text-xs text-slate-600">{c.skillsCount || 0}</td>
                     <td className="px-3 py-2.5 text-xs text-slate-600">{c.appliedJobsCount || 0}</td>
+
+                    {/* Profile Status - inline dropdown */}
+                    <td className="px-3 py-2.5">
+                      <button
+                        ref={el => { if (el) statusBtnRefs.current.set(c.id, el); }}
+                        onClick={() => setStatusDropdownId(statusDropdownId === c.id ? null : c.id)}
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium cursor-pointer hover:opacity-80 transition-opacity ${PROFILE_STATUS_COLORS[c.profileStatus] || PROFILE_STATUS_COLORS.new}`}
+                      >
+                        {PROFILE_STATUS_LABELS[c.profileStatus] || "New"}
+                        <ChevronDown className="w-3 h-3" />
+                      </button>
+                      {statusDropdownId === c.id && (
+                        <InlineDropdown
+                          value={c.profileStatus}
+                          options={PROFILE_STATUSES}
+                          labels={PROFILE_STATUS_LABELS}
+                          colors={PROFILE_STATUS_COLORS}
+                          onSelect={v => profileStatusMutation.mutate({ id: c.id, profileStatus: v })}
+                          anchorRef={{ current: statusBtnRefs.current.get(c.id) || null }}
+                          onClose={() => setStatusDropdownId(null)}
+                        />
+                      )}
+                    </td>
+
+                    {/* Hiring Stage - inline dropdown */}
                     <td className="px-3 py-2.5">
                       <button
                         ref={el => { if (el) stageBtnRefs.current.set(c.id, el); }}
                         onClick={() => setStageDropdownId(stageDropdownId === c.id ? null : c.id)}
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium ${STAGE_COLORS[c.currentStage] || STAGE_COLORS.new}`}
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium cursor-pointer hover:opacity-80 transition-opacity ${HIRING_STAGE_COLORS[c.currentStage] || HIRING_STAGE_COLORS.applied}`}
                       >
-                        {STAGE_LABELS[c.currentStage] || "New"}
+                        {HIRING_STAGE_LABELS[c.currentStage] || "Applied"}
                         <ChevronDown className="w-3 h-3" />
                       </button>
                       {stageDropdownId === c.id && (
-                        <PortalDropdown
+                        <InlineDropdown
+                          value={c.currentStage}
+                          options={HIRING_STAGES}
+                          labels={HIRING_STAGE_LABELS}
+                          colors={HIRING_STAGE_COLORS}
+                          onSelect={v => stageMutation.mutate({ id: c.id, stage: v })}
                           anchorRef={{ current: stageBtnRefs.current.get(c.id) || null }}
                           onClose={() => setStageDropdownId(null)}
+                        />
+                      )}
+                    </td>
+
+                    {/* Skill Based - inline dropdown */}
+                    <td className="px-3 py-2.5">
+                      <button
+                        ref={el => { if (el) skillBasedBtnRefs.current.set(c.id, el); }}
+                        onClick={() => setSkillBasedDropdownId(skillBasedDropdownId === c.id ? null : c.id)}
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium cursor-pointer hover:opacity-80 transition-opacity ${c.skillBased ? SKILL_BASED_COLORS[c.skillBased] || "bg-slate-100 text-slate-600" : "bg-slate-50 text-slate-400 border border-dashed border-slate-300"}`}
+                      >
+                        {c.skillBased ? (SKILL_BASED_LABELS[c.skillBased] || c.skillBased) : "Assign"}
+                        <ChevronDown className="w-3 h-3" />
+                      </button>
+                      {skillBasedDropdownId === c.id && (
+                        <PortalDropdown
+                          anchorRef={{ current: skillBasedBtnRefs.current.get(c.id) || null }}
+                          onClose={() => setSkillBasedDropdownId(null)}
                           align="left"
-                          width={192}
+                          width={170}
                         >
-                          {STAGES.map(s => (
-                            <button key={s} className={`w-full px-3 py-1.5 text-left text-xs hover:bg-slate-50 flex items-center gap-2 ${c.currentStage === s ? "font-semibold text-primary" : ""}`}
-                              onClick={() => stageMutation.mutate({ id: c.id, stage: s })}>
-                              <span className={`w-2 h-2 rounded-full ${STAGE_COLORS[s]?.split(" ")[0] || "bg-slate-200"}`} />
-                              {STAGE_LABELS[s]}
+                          {c.skillBased && (
+                            <button
+                              className="w-full px-3 py-1.5 text-left text-xs hover:bg-slate-50 flex items-center gap-2 text-slate-400 border-b border-slate-100"
+                              onClick={() => skillBasedMutation.mutate({ id: c.id, skillBased: null })}
+                            >
+                              <X className="w-3 h-3" /> Unassign
+                            </button>
+                          )}
+                          {SKILL_BASED_OPTIONS.map(o => (
+                            <button
+                              key={o}
+                              className={`w-full px-3 py-1.5 text-left text-xs hover:bg-slate-50 flex items-center gap-2 ${c.skillBased === o ? "font-semibold text-primary" : ""}`}
+                              onClick={() => skillBasedMutation.mutate({ id: c.id, skillBased: o })}
+                            >
+                              <span className={`w-2 h-2 rounded-full ${SKILL_BASED_COLORS[o]?.split(" ")[0] || "bg-slate-200"}`} />
+                              {SKILL_BASED_LABELS[o]}
+                              {c.skillBased === o && <Check className="w-3 h-3 ml-auto text-primary" />}
                             </button>
                           ))}
                         </PortalDropdown>
                       )}
                     </td>
-                    <td className="px-3 py-2.5">
-                      <Badge variant={c.status === "active" ? "default" : c.status === "draft" ? "secondary" : "outline"} className="text-[10px] capitalize">
-                        {c.status}
-                      </Badge>
-                    </td>
+
                     <td className="px-3 py-2.5 text-xs text-slate-500 whitespace-nowrap">{c.createdAt ? new Date(c.createdAt).toLocaleDateString() : "—"}</td>
                     <td className="px-3 py-2.5 text-center">
                       <button

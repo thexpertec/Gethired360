@@ -532,7 +532,7 @@ router.get("/candidates/filter-options", async (req, res) => {
 router.get("/candidates", async (req, res) => {
   try {
     const { search, page = "1", limit = "20", sort, order, city, stage, status, degree, minCompletion, maxCompletion, fromDate, toDate,
-      category, subcategory, skills: skillsFilter, subjects: subjectsFilter, degreeName, jobId } = req.query as Record<string, string>;
+      category, subcategory, skills: skillsFilter, subjects: subjectsFilter, degreeName, jobId, profileStatus: profileStatusFilter, skillBased: skillBasedFilter } = req.query as Record<string, string>;
 
     const allProfiles = await db.select().from(candidateProfilesTable).orderBy(desc(candidateProfilesTable.createdAt));
     const allInsights = await db.select().from(candidateProfileInsightsTable);
@@ -580,7 +580,7 @@ router.get("/candidates", async (req, res) => {
         phone: c.phone,
         city: c.city,
         profilePhotoUrl: c.profilePhotoUrl,
-        profileStatus: c.profileStatus || "draft",
+        profileStatus: c.profileStatus || "new",
         createdAt: c.createdAt,
         completionPercentage: insights?.completionPercentage ?? 0,
         matchScore: insights?.aiJobMatchScore ?? null,
@@ -588,8 +588,9 @@ router.get("/candidates", async (req, res) => {
         totalExperience: Math.round(totalExpYears * 10) / 10,
         skillsCount: skills.length,
         appliedJobsCount: applications.length,
-        currentStage: c.currentStage || latestApp?.status || "new",
-        status: c.profileStatus || "draft",
+        currentStage: c.currentStage || latestApp?.status || "applied",
+        skillBased: c.skillBased || null,
+        status: c.profileStatus || "new",
       };
     });
 
@@ -616,6 +617,8 @@ router.get("/candidates", async (req, res) => {
     if (city) candidates = candidates.filter(c => c.city?.toLowerCase().includes(city.toLowerCase()));
     if (stage && stage !== "all") candidates = candidates.filter(c => c.currentStage === stage);
     if (status && status !== "all") candidates = candidates.filter(c => c.status === status);
+    if (profileStatusFilter && profileStatusFilter !== "all") candidates = candidates.filter(c => c.profileStatus === profileStatusFilter);
+    if (skillBasedFilter && skillBasedFilter !== "all") candidates = candidates.filter(c => c.skillBased === skillBasedFilter);
     if (degree && degree !== "all") candidates = candidates.filter(c => c.highestDegree?.toLowerCase() === degree.toLowerCase());
     if (minCompletion) candidates = candidates.filter(c => c.completionPercentage >= parseInt(minCompletion));
     if (maxCompletion) candidates = candidates.filter(c => c.completionPercentage <= parseInt(maxCompletion));
@@ -785,6 +788,30 @@ router.put("/candidates/:id/stage", async (req, res) => {
         await db.update(jobApplicationsTable).set({ status: stage, updatedAt: new Date() }).where(eq(jobApplicationsTable.id, apps[0].id));
       }
     }
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/candidates/:id/profile-status", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const { profileStatus } = req.body;
+    const validStatuses = ["new", "reviewed", "verified", "blacklisted"];
+    if (!validStatuses.includes(profileStatus)) return res.status(400).json({ error: "Invalid profile status" });
+    await db.update(candidateProfilesTable).set({ profileStatus, updatedAt: new Date() }).where(eq(candidateProfilesTable.id, id));
+    logActivity("candidate", id, "profile_status_updated", `Profile status changed to ${profileStatus}`);
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/candidates/:id/skill-based", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const { skillBased } = req.body;
+    const validValues = ["blue_collar", "grey_collar", "white_collar", "new_collar", null];
+    if (!validValues.includes(skillBased)) return res.status(400).json({ error: "Invalid skill based value" });
+    await db.update(candidateProfilesTable).set({ skillBased, updatedAt: new Date() }).where(eq(candidateProfilesTable.id, id));
+    logActivity("candidate", id, "skill_based_updated", `Skill classification changed to ${skillBased || "unset"}`);
     res.json({ success: true });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
