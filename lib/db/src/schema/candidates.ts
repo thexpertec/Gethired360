@@ -265,6 +265,27 @@ export const notificationsTable = pgTable("notifications", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+export const interviewEvaluationsTable = pgTable("interview_evaluations", {
+  id: serial("id").primaryKey(),
+  candidateId: integer("candidate_id").notNull().references(() => candidateProfilesTable.id, { onDelete: "cascade" }),
+  jobId: integer("job_id").notNull().references(() => publishedJobsTable.id, { onDelete: "cascade" }),
+  applicationId: integer("application_id").references(() => jobApplicationsTable.id, { onDelete: "set null" }),
+  interviewDate: text("interview_date").notNull(),
+  interviewRound: integer("interview_round").notNull().default(1),
+  interviewType: text("interview_type").notNull().default("physical"),
+  interviewerName: text("interviewer_name").notNull(),
+  generalNotes: text("general_notes"),
+  profileInsights: jsonb("profile_insights").notNull().default({}),
+  skillsEvaluation: jsonb("skills_evaluation").notNull().default([]),
+  otherEvaluation: jsonb("other_evaluation").notNull().default([]),
+  redFlags: jsonb("red_flags").notNull().default([]),
+  redFlagOther: text("red_flag_other"),
+  overallRating: text("overall_rating"),
+  finalDecision: text("final_decision"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
 export const insertCandidateSchema = createInsertSchema(candidateProfilesTable).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertEducationSchema = createInsertSchema(candidateEducationTable).omit({ id: true, createdAt: true });
 export const insertExperienceSchema = createInsertSchema(candidateExperienceTable).omit({ id: true, createdAt: true });

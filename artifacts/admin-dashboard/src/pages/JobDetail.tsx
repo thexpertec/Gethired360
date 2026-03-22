@@ -11,7 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   ArrowLeft, MapPin, Clock, Users, Briefcase, Calendar, DollarSign,
   GraduationCap, Star, MoreVertical, Copy, Trash2, UserCheck, FileText,
-  TrendingUp, Activity
+  TrendingUp, Activity, ClipboardList,
 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
@@ -40,6 +40,12 @@ export default function JobDetail() {
     queryKey: ["job-activity", jobId],
     queryFn: () => api.getJobActivity(jobId),
     enabled: activeTab === "activity",
+  });
+
+  const { data: evalData } = useQuery({
+    queryKey: ["job-evaluations", jobId],
+    queryFn: () => api.getJobEvaluations(jobId),
+    enabled: !!jobId,
   });
 
   const statusMutation = useMutation({
@@ -91,6 +97,12 @@ export default function JobDetail() {
 
   const applicants = applicantsData?.applicants || [];
   const activity = activityData || [];
+  const evalSummary = evalData?.summary || {};
+
+  const RATING_LABELS: Record<string, string> = { poor: "Poor", average: "Average", good: "Good", strong: "Strong", excellent: "Excellent" };
+  const RATING_COLORS: Record<string, string> = { poor: "bg-red-100 text-red-700", average: "bg-orange-100 text-orange-700", good: "bg-blue-100 text-blue-700", strong: "bg-emerald-100 text-emerald-700", excellent: "bg-green-100 text-green-800" };
+  const DECISION_LABELS: Record<string, string> = { reject: "Reject", hold: "Hold", next_interview: "Next Interview", recommended: "Recommended", hire: "Hire" };
+  const DECISION_COLORS: Record<string, string> = { reject: "bg-red-100 text-red-700", hold: "bg-amber-100 text-amber-700", next_interview: "bg-blue-100 text-blue-700", recommended: "bg-emerald-100 text-emerald-700", hire: "bg-green-100 text-green-800" };
 
   const tabs = [
     { id: "overview", label: "Overview" },
@@ -204,12 +216,20 @@ export default function JobDetail() {
                   <th className="p-3 text-center text-xs font-medium text-muted-foreground uppercase hidden lg:table-cell">Education</th>
                   <th className="p-3 text-center text-xs font-medium text-muted-foreground uppercase">Stage</th>
                   <th className="p-3 text-center text-xs font-medium text-muted-foreground uppercase hidden md:table-cell">Applied</th>
+                  <th className="p-3 text-center text-xs font-medium text-muted-foreground uppercase">Round</th>
+                  <th className="p-3 text-center text-xs font-medium text-muted-foreground uppercase">Rating</th>
+                  <th className="p-3 text-center text-xs font-medium text-muted-foreground uppercase">Decision</th>
+                  <th className="p-3 text-center text-xs font-medium text-muted-foreground uppercase hidden lg:table-cell">Interviewer</th>
+                  <th className="p-3 text-center text-xs font-medium text-muted-foreground uppercase hidden lg:table-cell">Evaluated</th>
+                  <th className="p-3 text-center text-xs font-medium text-muted-foreground uppercase">Action</th>
                 </tr>
               </thead>
               <tbody>
                 {applicants.length === 0 ? (
-                  <tr><td colSpan={6} className="p-12 text-center text-muted-foreground text-sm">No applicants yet</td></tr>
-                ) : applicants.map((a: any) => (
+                  <tr><td colSpan={12} className="p-12 text-center text-muted-foreground text-sm">No applicants yet</td></tr>
+                ) : applicants.map((a: any) => {
+                  const ev = evalSummary[a.candidateId];
+                  return (
                   <tr key={a.applicationId} className="border-b hover:bg-muted/20 transition-colors">
                     <td className="p-3">
                       <div className="flex items-center gap-3">
@@ -236,8 +256,43 @@ export default function JobDetail() {
                       </Select>
                     </td>
                     <td className="p-3 text-center hidden md:table-cell"><span className="text-xs text-muted-foreground">{a.applicationDate ? new Date(a.applicationDate).toLocaleDateString() : "—"}</span></td>
+                    <td className="p-3 text-center">
+                      <span className="text-xs font-medium">{ev ? `R${ev.latestRound}` : "—"}</span>
+                    </td>
+                    <td className="p-3 text-center">
+                      {ev?.overallRating ? (
+                        <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-medium ${RATING_COLORS[ev.overallRating] || "bg-slate-100 text-slate-600"}`}>
+                          {RATING_LABELS[ev.overallRating] || ev.overallRating}
+                        </span>
+                      ) : <span className="text-xs text-muted-foreground">—</span>}
+                    </td>
+                    <td className="p-3 text-center">
+                      {ev?.finalDecision ? (
+                        <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-medium ${DECISION_COLORS[ev.finalDecision] || "bg-slate-100 text-slate-600"}`}>
+                          {DECISION_LABELS[ev.finalDecision] || ev.finalDecision}
+                        </span>
+                      ) : <span className="text-xs text-muted-foreground">—</span>}
+                    </td>
+                    <td className="p-3 text-center hidden lg:table-cell">
+                      <span className="text-xs text-muted-foreground">{ev?.interviewerName || "—"}</span>
+                    </td>
+                    <td className="p-3 text-center hidden lg:table-cell">
+                      <span className="text-xs text-muted-foreground">{ev?.lastEvaluatedDate ? new Date(ev.lastEvaluatedDate).toLocaleDateString() : "—"}</span>
+                    </td>
+                    <td className="p-3 text-center">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-7 text-xs gap-1"
+                        onClick={() => navigate(`/jobs/${jobId}/evaluate/${a.candidateId}`)}
+                      >
+                        <ClipboardList className="w-3 h-3" />
+                        {ev ? "Re-evaluate" : "Evaluate"}
+                      </Button>
+                    </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

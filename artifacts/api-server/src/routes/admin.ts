@@ -21,6 +21,7 @@ import {
   masterSkillCategoriesTable,
   masterSkillSubcategoriesTable,
   masterSkillsTable,
+  interviewEvaluationsTable,
 } from "@workspace/db";
 import { eq, and, ilike, or, sql, desc, asc, count, inArray } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -835,6 +836,145 @@ router.post("/candidates/bulk-action", async (req, res) => {
       return res.status(400).json({ error: "Invalid action" });
     }
     res.json({ success: true, affected: candidateIds.length });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// INTERVIEW EVALUATION MODULE
+// ═══════════════════════════════════════════════════════════════════════════
+
+router.get("/candidates/:id/eval-prefill", async (req, res) => {
+  try {
+    const candidateId = parseInt(req.params.id);
+    const [profile] = await db.select().from(candidateProfilesTable).where(eq(candidateProfilesTable.id, candidateId));
+    if (!profile) return res.status(404).json({ error: "Candidate not found" });
+
+    const [preferences] = await db.select().from(candidateJobPreferencesTable).where(eq(candidateJobPreferencesTable.candidateId, candidateId));
+    const experience = await db.select().from(candidateExperienceTable).where(eq(candidateExperienceTable.candidateId, candidateId)).orderBy(desc(candidateExperienceTable.createdAt));
+    const strengths = await db.select().from(candidateStrengthsTable).where(eq(candidateStrengthsTable.candidateId, candidateId));
+
+    const latestExp = experience[0];
+    const currentJobStatus = latestExp?.currentlyWorking ? "Currently Employed" : experience.length > 0 ? "Not Currently Employed" : "No Experience";
+    const lastDrawnSalary = latestExp?.lastDrawnSalary || "";
+    const salaryExpectation = preferences?.expectedSalary || "";
+    const whenCanJoin = preferences?.availableToJoin || preferences?.availability || "";
+    const areasOfStrength = strengths.filter(s => s.type === "strength").map(s => s.title).join(", ");
+    const areasOfImprovement = strengths.filter(s => s.type === "improvement").map(s => s.title).join(", ");
+
+    res.json({
+      currentJobStatus,
+      lastDrawnSalary,
+      salaryExpectation,
+      whenCanJoin,
+      areasOfStrength,
+      areasOfImprovement,
+    });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/jobs/:jobId/evaluations", async (req, res) => {
+  try {
+    const jobId = parseInt(req.params.jobId);
+    const evals = await db.select().from(interviewEvaluationsTable)
+      .where(eq(interviewEvaluationsTable.jobId, jobId))
+      .orderBy(desc(interviewEvaluationsTable.createdAt));
+
+    const evalsByCandidate: Record<number, any> = {};
+    for (const ev of evals) {
+      if (!evalsByCandidate[ev.candidateId]) {
+        evalsByCandidate[ev.candidateId] = {
+          latestRound: ev.interviewRound,
+          overallRating: ev.overallRating,
+          finalDecision: ev.finalDecision,
+          interviewerName: ev.interviewerName,
+          lastEvaluatedDate: ev.updatedAt || ev.createdAt,
+          totalRounds: 0,
+        };
+      }
+      evalsByCandidate[ev.candidateId].totalRounds++;
+    }
+
+    res.json({ evaluations: evals, summary: evalsByCandidate });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/evaluations/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const [ev] = await db.select().from(interviewEvaluationsTable).where(eq(interviewEvaluationsTable.id, id));
+    if (!ev) return res.status(404).json({ error: "Evaluation not found" });
+    res.json(ev);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/evaluations/candidate/:candidateId/job/:jobId", async (req, res) => {
+  try {
+    const candidateId = parseInt(req.params.candidateId);
+    const jobId = parseInt(req.params.jobId);
+    const evals = await db.select().from(interviewEvaluationsTable)
+      .where(and(eq(interviewEvaluationsTable.candidateId, candidateId), eq(interviewEvaluationsTable.jobId, jobId)))
+      .orderBy(desc(interviewEvaluationsTable.interviewRound));
+    res.json({ evaluations: evals });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/evaluations", async (req, res) => {
+  try {
+    const {
+      candidateId, jobId, applicationId, interviewDate, interviewRound, interviewType,
+      interviewerName, generalNotes, profileInsights, skillsEvaluation, otherEvaluation,
+      redFlags, redFlagOther, overallRating, finalDecision,
+    } = req.body;
+
+    if (!candidateId || !jobId || !interviewDate || !interviewerName) {
+      return res.status(400).json({ error: "Missing required fields" });
+    }
+
+    const [ev] = await db.insert(interviewEvaluationsTable).values({
+      candidateId, jobId, applicationId: applicationId || null,
+      interviewDate, interviewRound: interviewRound || 1,
+      interviewType: interviewType || "physical",
+      interviewerName, generalNotes: generalNotes || null,
+      profileInsights: profileInsights || {},
+      skillsEvaluation: skillsEvaluation || [],
+      otherEvaluation: otherEvaluation || [],
+      redFlags: redFlags || [],
+      redFlagOther: redFlagOther || null,
+      overallRating: overallRating || null,
+      finalDecision: finalDecision || null,
+    }).returning();
+
+    logActivity("evaluation", ev.id, "created", `Interview evaluation created for candidate ${candidateId} - Round ${interviewRound || 1}`, undefined, interviewerName);
+    res.json(ev);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/evaluations/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const {
+      interviewDate, interviewRound, interviewType, interviewerName, generalNotes,
+      profileInsights, skillsEvaluation, otherEvaluation, redFlags, redFlagOther,
+      overallRating, finalDecision,
+    } = req.body;
+
+    const updates: any = { updatedAt: new Date() };
+    if (interviewDate !== undefined) updates.interviewDate = interviewDate;
+    if (interviewRound !== undefined) updates.interviewRound = interviewRound;
+    if (interviewType !== undefined) updates.interviewType = interviewType;
+    if (interviewerName !== undefined) updates.interviewerName = interviewerName;
+    if (generalNotes !== undefined) updates.generalNotes = generalNotes;
+    if (profileInsights !== undefined) updates.profileInsights = profileInsights;
+    if (skillsEvaluation !== undefined) updates.skillsEvaluation = skillsEvaluation;
+    if (otherEvaluation !== undefined) updates.otherEvaluation = otherEvaluation;
+    if (redFlags !== undefined) updates.redFlags = redFlags;
+    if (redFlagOther !== undefined) updates.redFlagOther = redFlagOther;
+    if (overallRating !== undefined) updates.overallRating = overallRating;
+    if (finalDecision !== undefined) updates.finalDecision = finalDecision;
+
+    const [ev] = await db.update(interviewEvaluationsTable).set(updates).where(eq(interviewEvaluationsTable.id, id)).returning();
+    if (!ev) return res.status(404).json({ error: "Evaluation not found" });
+    res.json(ev);
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
 

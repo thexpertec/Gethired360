@@ -12,6 +12,7 @@ import JobForm from "@/pages/JobForm";
 import Candidates from "@/pages/Candidates";
 import CandidateDetail from "@/pages/CandidateDetail";
 import Skills from "@/pages/Skills";
+import InterviewEvaluation from "@/pages/InterviewEvaluation";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
@@ -29,6 +30,8 @@ function Router() {
       <Route path="/login">{isAuthenticated ? <Redirect to="/" /> : <Login />}</Route>
       <Route path="/"><ProtectedRoute component={Dashboard} /></Route>
       <Route path="/jobs/new"><ProtectedRoute component={JobForm} /></Route>
+      <Route path="/jobs/:jobId/evaluate/:candidateId/:evalId"><ProtectedRoute component={InterviewEvaluation} /></Route>
+      <Route path="/jobs/:jobId/evaluate/:candidateId"><ProtectedRoute component={InterviewEvaluation} /></Route>
       <Route path="/jobs/:id/edit"><ProtectedRoute component={JobForm} /></Route>
       <Route path="/jobs/:id"><ProtectedRoute component={JobDetail} /></Route>
       <Route path="/jobs"><ProtectedRoute component={Jobs} /></Route>

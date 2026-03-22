@@ -64,6 +64,12 @@ export const api = {
   updateCandidateProfileStatus: (id: number, profileStatus: string) => request(`/candidates/${id}/profile-status`, { method: "PUT", body: JSON.stringify({ profileStatus }) }),
   updateCandidateSkillBased: (id: number, skillBased: string | null) => request(`/candidates/${id}/skill-based`, { method: "PUT", body: JSON.stringify({ skillBased }) }),
   bulkCandidateAction: (candidateIds: number[], action: string, stage?: string) => request("/candidates/bulk-action", { method: "POST", body: JSON.stringify({ candidateIds, action, stage }) }),
+  getCandidateEvalPrefill: (id: number) => request(`/candidates/${id}/eval-prefill`),
+  getJobEvaluations: (jobId: number) => request(`/jobs/${jobId}/evaluations`),
+  getEvaluation: (id: number) => request(`/evaluations/${id}`),
+  getCandidateJobEvaluations: (candidateId: number, jobId: number) => request(`/evaluations/candidate/${candidateId}/job/${jobId}`),
+  createEvaluation: (data: any) => request("/evaluations", { method: "POST", body: JSON.stringify(data) }),
+  updateEvaluation: (id: number, data: any) => request(`/evaluations/${id}`, { method: "PUT", body: JSON.stringify(data) }),
 
   getSkillsAll: (params?: Record<string, string>) => request(`/skills/all${params ? "?" + new URLSearchParams(params) : ""}`),
   getSkillCategories: () => request("/skills/categories"),

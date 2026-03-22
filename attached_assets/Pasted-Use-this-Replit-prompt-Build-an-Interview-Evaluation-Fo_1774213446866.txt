@@ -1,0 +1,139 @@
+Use this Replit prompt:
+
+Build an **Interview Evaluation Form** inside **Job > Applicants** with prefilled profile data and structured evaluation tables.
+
+## Top Section: Interview Details
+
+Add these fields:
+
+* Interview Date
+* Interview Round
+* Interview Type (Physical / Online / Phone)
+* Interviewer Name
+* General Notes
+
+## Candidate Profile Insights (Prefilled but Editable Internally)
+
+Pull these fields from the candidate profile and prefill them:
+
+* Current Job Status
+* Last Drawn Salary
+* Salary Expectation
+* When Can Join
+* Areas of Strength
+* Areas of Improvement
+
+### Behavior
+
+* Show them as prefilled values from profile
+* Allow interviewer to update/edit these internally for this interview record
+* Do not overwrite original profile values
+* Save edited values as part of interview evaluation only
+
+## Skills Evaluation Table (Job-Based)
+
+Create a separate table for job-required skills.
+
+### Table Columns
+
+* Skill
+* Rating
+* Remarks
+
+### Behavior
+
+* Auto-load skills from the job’s required skills
+* One skill per row
+* Rating dropdown options:
+
+  * Poor
+  * Average
+  * Good
+  * Strong
+  * Excellent
+
+## Other Evaluation Table
+
+Create a separate table for general evaluation.
+
+### Table Columns
+
+* Evaluation Area
+* Rating
+* Remarks
+
+### Rows
+
+* Knowledge
+* Communication
+* Experience Fit
+* Attitude
+* Aptitude
+
+### Rating Dropdown
+
+* Poor
+* Average
+* Good
+* Strong
+* Excellent
+
+## Red Flags Section
+
+Add checkbox options:
+
+* Poor Communication
+* Not Relevant
+* Low Confidence
+* Attitude Issue
+* Other (with input)
+
+## Final Evaluation Section
+
+Add:
+
+* Overall Rating (Poor / Average / Good / Strong / Excellent)
+* Final Decision (Reject / Hold / Next Interview / Recommended / Hire)
+
+## Save Logic
+
+* Save evaluation per:
+
+  * Candidate
+  * Job
+  * Interview Round
+* Support multiple interview rounds for the same candidate under the same job
+
+## Applicants Table Integration
+
+After saving evaluation, show these summary columns in the applicants table:
+
+* Interview Round
+* Overall Rating
+* Final Decision
+* Interviewer Name
+* Last Evaluated Date
+
+## UI / UX Requirements
+
+* Keep layout clean and multi-column
+* Use separate sections:
+
+  1. Interview Details
+  2. Candidate Profile Insights
+  3. Skills Evaluation
+  4. Other Evaluation
+  5. Red Flags
+  6. Final Evaluation
+* Keep it compact and easy to fill
+* Minimize scrolling
+* Make it suitable for fast recruiter use
+
+## Goal
+
+Create a structured interview evaluation system where:
+
+* job-required skills are evaluated separately
+* soft/general qualities are evaluated separately
+* profile insights are prefilled and editable internally
+* interviewer can make a complete hiring decision in one place
