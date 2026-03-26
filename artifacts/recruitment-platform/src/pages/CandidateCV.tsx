@@ -217,47 +217,6 @@ export default function CandidateCV() {
               </div>
             )}
 
-            {/* Education in sidebar */}
-            {education.length > 0 && (
-              <div style={{ marginBottom: 20 }}>
-                <div className="cv-sidebar-title">Education</div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  {education.map((edu: any, i: number) => (
-                    <div key={i}>
-                      <div style={{ fontWeight: 700, color: DARK, fontSize: "9pt" }}>
-                        {edu.degreeTitle || edu.degree || "Degree"}
-                      </div>
-                      <div style={{ color: MUTED, fontSize: "8pt" }}>
-                        {edu.degreeLevel}
-                      </div>
-                      <div style={{ fontSize: "8.5pt", marginTop: 1 }}>
-                        {edu.institute || edu.institutionName}
-                      </div>
-                      <div style={{ fontSize: "8pt", color: MUTED, marginTop: 1 }}>
-                        {edu.startYear} – {edu.currentlyStudying ? "Present" : edu.completionYear}
-                        {edu.percentage ? ` · ${edu.percentage}` : ""}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Certifications in sidebar */}
-            {certifications.length > 0 && (
-              <div style={{ marginBottom: 20 }}>
-                <div className="cv-sidebar-title">Certifications</div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                  {certifications.map((cert: any, i: number) => (
-                    <div key={i}>
-                      <div style={{ fontWeight: 600, color: DARK, fontSize: "8.5pt" }}>{cert.certificationName}</div>
-                      {cert.issuingOrganization && <div style={{ fontSize: "8pt", color: MUTED }}>{cert.issuingOrganization}</div>}
-                      {cert.issueDate && <div style={{ fontSize: "7.5pt", color: MUTED }}>{cert.issueDate}</div>}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
 
           {/* RIGHT MAIN CONTENT */}
@@ -310,6 +269,60 @@ export default function CandidateCV() {
                         <div style={{ marginTop: exp.keyResponsibilities ? 4 : 0 }}>
                           {renderContent(exp.achievements)}
                         </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </section>
+            )}
+
+            {/* Education */}
+            {education.length > 0 && (
+              <section style={{ marginBottom: 18 }}>
+                <h2 className="cv-section-title">Education</h2>
+                {education.map((edu: any, i: number) => (
+                  <div key={i} style={{ marginBottom: i < education.length - 1 ? 14 : 0, pageBreakInside: "avoid" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                      <div>
+                        <div style={{ fontSize: "10.5pt", fontWeight: 700, color: DARK }}>
+                          {edu.degreeTitle || edu.degree || "Degree"}
+                          {edu.degreeLevel ? ` (${edu.degreeLevel})` : ""}
+                        </div>
+                        <div style={{ fontSize: "9pt", color: ACCENT, fontWeight: 500 }}>
+                          {edu.institute || edu.institutionName}
+                        </div>
+                      </div>
+                      <div style={{ fontSize: "8.5pt", color: MUTED, whiteSpace: "nowrap", marginLeft: 12, paddingTop: 2 }}>
+                        {edu.startYear} – {edu.currentlyStudying ? "Present" : edu.completionYear}
+                      </div>
+                    </div>
+                    {(edu.majorSubjects || edu.percentage) && (
+                      <div style={{ fontSize: "8.5pt", color: BODY, marginTop: 2 }}>
+                        {edu.majorSubjects && <span>{edu.majorSubjects}</span>}
+                        {edu.majorSubjects && edu.percentage && <span> · </span>}
+                        {edu.percentage && <span style={{ fontWeight: 600 }}>{edu.percentage}</span>}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </section>
+            )}
+
+            {/* Certifications */}
+            {certifications.length > 0 && (
+              <section style={{ marginBottom: 18 }}>
+                <h2 className="cv-section-title">Certifications</h2>
+                {certifications.map((cert: any, i: number) => (
+                  <div key={i} style={{ marginBottom: i < certifications.length - 1 ? 10 : 0, pageBreakInside: "avoid" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                      <div>
+                        <div style={{ fontSize: "10pt", fontWeight: 700, color: DARK }}>{cert.certificationName}</div>
+                        {cert.issuingOrganization && (
+                          <div style={{ fontSize: "9pt", color: ACCENT, fontWeight: 500 }}>{cert.issuingOrganization}</div>
+                        )}
+                      </div>
+                      {cert.issueDate && (
+                        <div style={{ fontSize: "8.5pt", color: MUTED, whiteSpace: "nowrap", marginLeft: 12, paddingTop: 2 }}>{cert.issueDate}</div>
                       )}
                     </div>
                   </div>
