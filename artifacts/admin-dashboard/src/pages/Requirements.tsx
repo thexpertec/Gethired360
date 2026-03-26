@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link } from "wouter";
 import { api } from "@/lib/api";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -818,7 +819,7 @@ function DetailView({ data, onBack, onEdit, onConvert, onStatusChange, isConvert
       {data.convertedJobId && (
         <div className="flex items-center gap-2 bg-green-50 border border-green-200 rounded-lg p-3 text-sm text-green-800">
           <AlertCircle className="w-4 h-4" />
-          Converted to Job #{data.convertedJobId}
+          Converted to <Link href={`/jobs/${data.convertedJobId}`}><span className="font-medium hover:underline cursor-pointer ml-1">Job #{data.convertedJobId}</span></Link>
         </div>
       )}
 

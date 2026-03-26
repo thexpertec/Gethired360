@@ -259,7 +259,7 @@ export default function InterviewEvaluation() {
         <div className="flex-1">
           <h1 className="text-lg font-bold">{evalId ? "Edit" : "New"} Interview Evaluation</h1>
           <p className="text-xs text-muted-foreground">
-            {candidate?.profile?.fullName || candidate?.fullName || "Candidate"} &middot; {job?.title || "Job"} &middot; {job?.company || ""} &middot; Round {interviewRound}
+            <Link href={`/candidates/${candidateId}`}><span className="hover:text-primary hover:underline cursor-pointer">{candidate?.profile?.fullName || candidate?.fullName || "Candidate"}</span></Link> &middot; <Link href={`/jobs/${jobId}`}><span className="hover:text-primary hover:underline cursor-pointer">{job?.title || "Job"}</span></Link> &middot; {job?.company || ""} &middot; Round {interviewRound}
           </p>
         </div>
         <Button onClick={handleSave} disabled={saving} className="gap-2">

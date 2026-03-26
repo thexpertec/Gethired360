@@ -237,7 +237,7 @@ export default function JobDetail() {
                           <AvatarFallback className="text-xs bg-primary/10 text-primary">{a.fullName?.split(" ").map((n: string) => n[0]).join("").slice(0, 2)}</AvatarFallback>
                         </Avatar>
                         <div>
-                          <p className="text-sm font-medium">{a.fullName}</p>
+                          <Link href={`/candidates/${a.candidateId}`}><span className="text-sm font-medium hover:text-primary hover:underline cursor-pointer">{a.fullName}</span></Link>
                           <p className="text-xs text-muted-foreground">{a.email}</p>
                         </div>
                       </div>
@@ -317,7 +317,7 @@ export default function JobDetail() {
                   <div className="space-y-2 max-h-[400px] overflow-y-auto">
                     {stageApps.map((a: any) => (
                       <div key={a.applicationId} className="p-2.5 rounded-lg border bg-card hover:bg-muted/30 transition-colors">
-                        <p className="text-xs font-medium truncate">{a.fullName}</p>
+                        <Link href={`/candidates/${a.candidateId}`}><span className="text-xs font-medium truncate hover:text-primary hover:underline cursor-pointer block">{a.fullName}</span></Link>
                         <div className="flex items-center justify-between mt-1">
                           <span className="text-[10px] text-muted-foreground">{a.experienceYears}y exp</span>
                           <span className={`text-[10px] font-semibold ${a.matchScore >= 70 ? "text-emerald-600" : a.matchScore >= 40 ? "text-amber-600" : "text-red-500"}`}>{a.matchScore}%</span>

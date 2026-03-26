@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { useRoute, useLocation } from "wouter";
+import { useRoute, useLocation, Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -730,7 +730,7 @@ export default function CandidateDetail() {
                 <tbody>
                   {appliedJobs.map((app: any) => (
                     <tr key={app.applicationId} className="border-t border-slate-100 hover:bg-slate-50/50">
-                      <td className="px-4 py-3 font-medium text-slate-800">{app.jobTitle}</td>
+                      <td className="px-4 py-3 font-medium text-slate-800">{app.jobId ? <Link href={`/jobs/${app.jobId}`}><span className="hover:text-primary hover:underline cursor-pointer">{app.jobTitle}</span></Link> : app.jobTitle}</td>
                       <td className="px-4 py-3 text-slate-600">{app.company || "—"}</td>
                       <td className="px-4 py-3 text-slate-600">{app.appliedAt ? new Date(app.appliedAt).toLocaleDateString() : "—"}</td>
                       <td className="px-4 py-3">

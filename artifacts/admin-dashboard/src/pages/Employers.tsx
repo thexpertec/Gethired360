@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link } from "wouter";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -349,7 +350,7 @@ export default function Employers() {
                               <div className="space-y-1.5 max-h-32 overflow-y-auto">
                                 {detailData.jobs.map((j: any) => (
                                   <div key={j.id} className="flex items-center justify-between text-xs">
-                                    <span className="text-slate-700 truncate mr-2">{j.title}</span>
+                                    <Link href={`/jobs/${j.id}`}><span className="text-slate-700 truncate mr-2 hover:text-primary hover:underline cursor-pointer">{j.title}</span></Link>
                                     <Badge variant={j.status === "published" ? "default" : "secondary"} className="text-[10px] capitalize flex-shrink-0">{j.status}</Badge>
                                   </div>
                                 ))}
