@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict h1iweKKo6OiBCAN5BUWkFJwS466xNutaiF2f0wI8jbrFBueWvHt2X4BHRBrRaY7
+\restrict Qzs4KXnym8laQy2fe5eGUyWKfOzL0eRKWEHG0xJ5gCwJCvrLrmDXlPwPcldSi6K
 
 -- Dumped from database version 16.10
 -- Dumped by pg_dump version 16.10
@@ -1506,10 +1506,10 @@ COPY public.candidate_privacy_settings (id, candidate_id, profile_visibility, up
 COPY public.candidate_profile_insights (id, candidate_id, completion_percentage, basic_info_complete, education_complete, experience_complete, skills_complete, certifications_complete, projects_complete, preferences_complete, resume_score, ai_suggestions, skill_gap_analysis, ai_job_match_score, missing_sections, updated_at) FROM stdin;
 8	38	14	t	f	f	f	f	f	f	14	["Add a professional overview to increase visibility", "Add more skills to improve job matching accuracy", "Add a professional profile photo to stand out", "Include certifications to validate your expertise", "Showcase portfolio projects to demonstrate practical skills"]	["Communication skills are highly valued by recruiters", "Leadership experience differentiates senior candidates", "Project management skills improve career growth opportunities"]	12	["Education", "Experience", "Skills", "Certifications", "Projects", "Job Preferences"]	2026-03-22 21:14:40.384
 7	37	14	t	f	f	f	f	f	f	14	["Add a professional overview to increase visibility", "Add more skills to improve job matching accuracy", "Add a professional profile photo to stand out", "Include certifications to validate your expertise", "Showcase portfolio projects to demonstrate practical skills"]	["Communication skills are highly valued by recruiters", "Leadership experience differentiates senior candidates", "Project management skills improve career growth opportunities"]	12	["Education", "Experience", "Skills", "Certifications", "Projects", "Job Preferences"]	2026-03-20 22:19:52.251
-1	1	100	t	t	t	t	t	t	t	100	["Add a professional profile photo to stand out"]	["Communication skills are highly valued by recruiters", "Project management skills improve career growth opportunities"]	85	[]	2026-03-26 11:12:42.455
 3	3	100	t	t	t	t	t	t	t	100	["Add a professional profile photo to stand out"]	["Communication skills are highly valued by recruiters", "Leadership experience differentiates senior candidates", "Project management skills improve career growth opportunities"]	85	[]	2026-03-19 10:45:50.377
 2	2	14	t	f	f	f	f	f	f	14	["Add a professional overview to increase visibility", "Add more skills to improve job matching accuracy", "Add a professional profile photo to stand out", "Include certifications to validate your expertise", "Showcase portfolio projects to demonstrate practical skills"]	["Communication skills are highly valued by recruiters", "Leadership experience differentiates senior candidates", "Project management skills improve career growth opportunities"]	12	["Education", "Experience", "Skills", "Certifications", "Projects", "Job Preferences"]	2026-03-19 07:51:45.131
 5	5	100	t	t	t	t	t	t	t	100	["Add a professional profile photo to stand out"]	["Communication skills are highly valued by recruiters", "Leadership experience differentiates senior candidates", "Project management skills improve career growth opportunities"]	85	[]	2026-03-19 10:45:55.37
+1	1	100	t	t	t	t	t	t	t	100	["Add a professional profile photo to stand out"]	["Communication skills are highly valued by recruiters", "Project management skills improve career growth opportunities"]	85	[]	2026-03-26 15:38:04.442
 4	4	100	t	t	t	t	t	t	t	100	["Add a professional profile photo to stand out"]	["Communication skills are highly valued by recruiters", "Leadership experience differentiates senior candidates", "Project management skills improve career growth opportunities"]	85	[]	2026-03-19 17:57:31.066
 6	36	0	f	f	f	f	f	f	f	0	["Add a professional overview to increase visibility", "Add more skills to improve job matching accuracy", "Add a professional profile photo to stand out", "Include certifications to validate your expertise", "Showcase portfolio projects to demonstrate practical skills"]	["Communication skills are highly valued by recruiters", "Leadership experience differentiates senior candidates", "Project management skills improve career growth opportunities"]	0	["Basic Info", "Education", "Experience", "Skills", "Certifications", "Projects", "Job Preferences"]	2026-03-20 21:59:31.366
 \.
@@ -2963,5 +2963,5 @@ ALTER TABLE ONLY public.support_messages
 -- PostgreSQL database dump complete
 --
 
-\unrestrict h1iweKKo6OiBCAN5BUWkFJwS466xNutaiF2f0wI8jbrFBueWvHt2X4BHRBrRaY7
+\unrestrict Qzs4KXnym8laQy2fe5eGUyWKfOzL0eRKWEHG0xJ5gCwJCvrLrmDXlPwPcldSi6K
 
