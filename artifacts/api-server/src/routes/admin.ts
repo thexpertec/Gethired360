@@ -29,6 +29,31 @@ import crypto from "crypto";
 
 const router: IRouter = Router();
 
+const DEGREE_RANK: Record<string, number> = {
+  "primary": 1,
+  "middle": 2,
+  "matric / ssc": 3, "matric": 3, "ssc": 3,
+  "intermediate / hssc": 4, "intermediate": 4, "hssc": 4,
+  "dae / diploma": 5, "dae": 5, "diploma": 5,
+  "certificate": 6,
+  "associate degree": 7, "associate": 7,
+  "bachelor's degree": 8, "bachelors degree": 8, "bachelor": 8, "bachelors": 8, "bs": 8, "bsc": 8, "ba": 8, "bba": 8, "bcom": 8,
+  "master's degree": 9, "masters degree": 9, "master": 9, "masters": 9, "ms": 9, "msc": 9, "ma": 9, "mba": 9,
+  "mphil": 10, "m.phil": 10,
+  "phd": 11, "ph.d": 11, "doctorate": 11,
+  "post doctorate": 12, "post doc": 12, "postdoc": 12, "post doctoral": 12,
+};
+
+function getDegreeRank(degreeLevel: string | null | undefined): number {
+  if (!degreeLevel) return -1;
+  const lower = degreeLevel.toLowerCase().trim();
+  if (DEGREE_RANK[lower] !== undefined) return DEGREE_RANK[lower];
+  for (const [key, rank] of Object.entries(DEGREE_RANK)) {
+    if (lower.includes(key) || key.includes(lower)) return rank;
+  }
+  return 0;
+}
+
 const adminSessions = new Map<string, { userId: number; role: string; email: string; fullName: string; expiresAt: number }>();
 
 function generateToken(): string {
@@ -397,10 +422,7 @@ router.get("/jobs/:id/applicants", async (req, res) => {
       }, 0);
 
       const highestDegree = cEdus.sort((a: any, b: any) => {
-        const order = ["primary", "middle", "matric", "intermediate", "diploma", "certificate", "associate", "bachelor", "master", "mphil", "phd", "post doctorate"];
-        const aIdx = order.findIndex(e => (a.degreeLevel ?? "").toLowerCase().includes(e));
-        const bIdx = order.findIndex(e => (b.degreeLevel ?? "").toLowerCase().includes(e));
-        return bIdx - aIdx;
+        return getDegreeRank(b.degreeLevel) - getDegreeRank(a.degreeLevel);
       })[0]?.degreeLevel ?? "";
 
       let matchScore = 0;
@@ -560,10 +582,7 @@ router.get("/candidates", async (req, res) => {
       const applications = appsMap.get(c.id) || [];
       const highestDegree = education.length > 0
         ? education.reduce((best: any, e: any) => {
-            const order: Record<string, number> = { phd: 5, masters: 4, bachelor: 3, diploma: 2, intermediate: 1, matric: 0 };
-            const lvl = (e.degreeLevel || "").toLowerCase();
-            const bestLvl = (best?.degreeLevel || "").toLowerCase();
-            return (order[lvl] ?? -1) > (order[bestLvl] ?? -1) ? e : best;
+            return getDegreeRank(e.degreeLevel) > getDegreeRank(best?.degreeLevel) ? e : best;
           }, education[0])
         : null;
       const totalExpYears = experience.reduce((sum: number, e: any) => {
