@@ -1433,11 +1433,8 @@ export function CVDownloadSection({ candidateId }: { candidateId: number }) {
   const handleDownload = () => {
     setGenerating(true);
     const base = window.location.origin + (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
-    const w = window.open(`${base}/candidate/${candidateId}/cv`, "_blank");
-    if (w) {
-      w.addEventListener("load", () => { w.print(); });
-    }
-    setTimeout(() => setGenerating(false), 2000);
+    window.open(`${base}/candidate/${candidateId}/cv`, "_blank");
+    setTimeout(() => setGenerating(false), 1500);
   };
 
   if (isLoading) return <div className="flex justify-center py-8"><Loader2 className="animate-spin text-primary" /></div>;
