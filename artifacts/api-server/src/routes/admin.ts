@@ -767,6 +767,9 @@ router.get("/candidates/:id", async (req, res) => {
         professionalOverview: profile.professionalOverview,
         profilePhotoUrl: profile.profilePhotoUrl,
         profileStatus: profile.profileStatus,
+        adminNotes: profile.adminNotes || "",
+        adminAreasOfStrength: profile.adminAreasOfStrength || strengths.filter(s => s.type === "strength").map(s => s.title).join(", "),
+        adminAreasOfImprovement: profile.adminAreasOfImprovement || strengths.filter(s => s.type === "improvement").map(s => s.title).join(", "),
         createdAt: profile.createdAt,
         updatedAt: profile.updatedAt,
       },
@@ -832,6 +835,22 @@ router.put("/candidates/:id/skill-based", async (req, res) => {
     if (!validValues.includes(skillBased)) return res.status(400).json({ error: "Invalid skill based value" });
     await db.update(candidateProfilesTable).set({ skillBased, updatedAt: new Date() }).where(eq(candidateProfilesTable.id, id));
     logActivity("candidate", id, "skill_based_updated", `Skill classification changed to ${skillBased || "unset"}`);
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/candidates/:id/admin-notes", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const { adminNotes, adminAreasOfStrength, adminAreasOfImprovement } = req.body;
+    await db.update(candidateProfilesTable)
+      .set({
+        adminNotes: adminNotes ?? null,
+        adminAreasOfStrength: adminAreasOfStrength ?? null,
+        adminAreasOfImprovement: adminAreasOfImprovement ?? null,
+        updatedAt: new Date(),
+      })
+      .where(eq(candidateProfilesTable.id, id));
     res.json({ success: true });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });

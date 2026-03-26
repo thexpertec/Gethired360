@@ -8,9 +8,10 @@ import {
   ArrowLeft, User, Mail, Phone, MapPin, Globe, Linkedin, Briefcase,
   GraduationCap, Award, FolderOpen, Target, Heart, Calendar, FileText,
   ChevronDown, ExternalLink, Building, Clock, Star, TrendingUp, BookOpen,
-  Eye
+  Eye, ClipboardList, Save, Loader2,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useToast } from "@/hooks/use-toast";
 
 const STAGES = [
   "new", "reviewed", "screening", "shortlisted",
@@ -162,6 +163,38 @@ export default function CandidateDetail() {
 
   const [stageOpen, setStageOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("overview");
+  const { toast } = useToast();
+  const [adminNotes, setAdminNotes] = useState("");
+  const [adminStrengths, setAdminStrengths] = useState("");
+  const [adminImprovements, setAdminImprovements] = useState("");
+  const [notesSaving, setNotesSaving] = useState(false);
+  const [notesInitialized, setNotesInitialized] = useState(false);
+
+  useEffect(() => {
+    if (data?.profile && !notesInitialized) {
+      setAdminNotes(data.profile.adminNotes || "");
+      setAdminStrengths(data.profile.adminAreasOfStrength || "");
+      setAdminImprovements(data.profile.adminAreasOfImprovement || "");
+      setNotesInitialized(true);
+    }
+  }, [data, notesInitialized]);
+
+  const handleSaveAdminNotes = async () => {
+    setNotesSaving(true);
+    try {
+      await api.updateCandidateAdminNotes(id, {
+        adminNotes,
+        adminAreasOfStrength: adminStrengths,
+        adminAreasOfImprovement: adminImprovements,
+      });
+      toast({ title: "Admin notes saved successfully" });
+      queryClient.invalidateQueries({ queryKey: ["candidate", id] });
+    } catch {
+      toast({ title: "Failed to save notes", variant: "destructive" });
+    } finally {
+      setNotesSaving(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -278,6 +311,56 @@ export default function CandidateDetail() {
 
       {activeTab === "overview" && (
         <div className="space-y-4">
+          <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b bg-slate-50/50">
+              <div className="flex items-center gap-2">
+                <ClipboardList className="w-4 h-4 text-primary" />
+                <span className="text-sm font-semibold text-slate-800">Admin Evaluation Notes</span>
+                <span className="text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-full font-medium">Internal</span>
+              </div>
+              <Button
+                size="sm"
+                onClick={handleSaveAdminNotes}
+                disabled={notesSaving}
+                className="gap-1.5 h-8"
+              >
+                {notesSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                {notesSaving ? "Saving..." : "Save Notes"}
+              </Button>
+            </div>
+            <div className="p-5 space-y-4">
+              <div>
+                <label className="text-xs font-medium text-slate-500 mb-1.5 block">General Notes</label>
+                <textarea
+                  value={adminNotes}
+                  onChange={e => setAdminNotes(e.target.value)}
+                  placeholder="Add internal notes about this candidate..."
+                  className="w-full border rounded-lg px-3 py-2.5 text-sm resize-none h-24 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/30 transition-all"
+                />
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-xs font-medium text-slate-500 mb-1.5 block">Areas of Strength</label>
+                  <textarea
+                    value={adminStrengths}
+                    onChange={e => setAdminStrengths(e.target.value)}
+                    placeholder="Candidate's key strengths..."
+                    className="w-full border rounded-lg px-3 py-2.5 text-sm resize-none h-24 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/30 transition-all"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-medium text-slate-500 mb-1.5 block">Areas of Improvement</label>
+                  <textarea
+                    value={adminImprovements}
+                    onChange={e => setAdminImprovements(e.target.value)}
+                    placeholder="Areas where candidate can improve..."
+                    className="w-full border rounded-lg px-3 py-2.5 text-sm resize-none h-24 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/30 transition-all"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
           <Section title="Basic Information" icon={User}>
             <div className="grid sm:grid-cols-2 gap-x-8">
               <InfoRow label="Full Name" value={profile.fullName} />

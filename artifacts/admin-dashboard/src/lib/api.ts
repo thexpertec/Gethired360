@@ -63,6 +63,7 @@ export const api = {
   updateCandidateStage: (id: number, stage: string, applicationId?: number) => request(`/candidates/${id}/stage`, { method: "PUT", body: JSON.stringify({ stage, applicationId }) }),
   updateCandidateProfileStatus: (id: number, profileStatus: string) => request(`/candidates/${id}/profile-status`, { method: "PUT", body: JSON.stringify({ profileStatus }) }),
   updateCandidateSkillBased: (id: number, skillBased: string | null) => request(`/candidates/${id}/skill-based`, { method: "PUT", body: JSON.stringify({ skillBased }) }),
+  updateCandidateAdminNotes: (id: number, data: { adminNotes?: string; adminAreasOfStrength?: string; adminAreasOfImprovement?: string }) => request(`/candidates/${id}/admin-notes`, { method: "PUT", body: JSON.stringify(data) }),
   bulkCandidateAction: (candidateIds: number[], action: string, stage?: string) => request("/candidates/bulk-action", { method: "POST", body: JSON.stringify({ candidateIds, action, stage }) }),
   getCandidateEvalPrefill: (id: number) => request(`/candidates/${id}/eval-prefill`),
   getJobEvaluations: (jobId: number) => request(`/jobs/${jobId}/evaluations`),

@@ -26,6 +26,9 @@ export const candidateProfilesTable = pgTable("candidate_profiles", {
   profileStatus: text("profile_status").notNull().default("draft"),
   currentStage: text("current_stage").notNull().default("applied"),
   skillBased: text("skill_based"),
+  adminNotes: text("admin_notes"),
+  adminAreasOfStrength: text("admin_areas_of_strength"),
+  adminAreasOfImprovement: text("admin_areas_of_improvement"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
