@@ -65,6 +65,7 @@ export default function InterviewEvaluation() {
   });
 
   const [skillsEval, setSkillsEval] = useState<{ skill: string; rating: string; remarks: string }[]>([]);
+  const [candidateSkillsEval, setCandidateSkillsEval] = useState<{ skill: string; category: string; proficiency: string; yearsExp: string; rating: string; remarks: string }[]>([]);
   const [otherEval, setOtherEval] = useState<{ area: string; rating: string; remarks: string }[]>(
     OTHER_EVAL_AREAS.map(a => ({ area: a, rating: "", remarks: "" }))
   );
@@ -74,7 +75,7 @@ export default function InterviewEvaluation() {
   const [finalDecision, setFinalDecision] = useState("");
 
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
-    details: true, insights: true, skills: true, other: true, flags: true, final: true,
+    details: true, insights: true, skills: true, candidateSkills: true, other: true, flags: true, final: true,
   });
   const toggleSection = (key: string) => setExpandedSections(p => ({ ...p, [key]: !p[key] }));
 
@@ -143,6 +144,22 @@ export default function InterviewEvaluation() {
   }, [job, candidate, evalId]);
 
   useEffect(() => {
+    if (candidate && !evalId) {
+      const skills = candidate?.skills || [];
+      if (skills.length > 0) {
+        setCandidateSkillsEval(skills.map((s: any) => ({
+          skill: s.skillName || "",
+          category: s.skillCategory || "",
+          proficiency: s.proficiencyLevel || "",
+          yearsExp: s.yearsOfExperience || "",
+          rating: "",
+          remarks: "",
+        })));
+      }
+    }
+  }, [candidate, evalId]);
+
+  useEffect(() => {
     if (!evalId && prevEvals?.evaluations?.length) {
       setInterviewRound(prevEvals.evaluations.length + 1);
     }
@@ -157,6 +174,7 @@ export default function InterviewEvaluation() {
       setGeneralNotes(existingEval.generalNotes || "");
       setInsights(existingEval.profileInsights as any || {});
       setSkillsEval(existingEval.skillsEvaluation as any || []);
+      setCandidateSkillsEval(existingEval.candidateSkillsEvaluation as any || []);
       setOtherEval(existingEval.otherEvaluation as any || OTHER_EVAL_AREAS.map(a => ({ area: a, rating: "", remarks: "" })));
       setRedFlags(existingEval.redFlags as any || []);
       setRedFlagOther(existingEval.redFlagOther || "");
@@ -175,7 +193,8 @@ export default function InterviewEvaluation() {
       const data = {
         candidateId, jobId, interviewDate, interviewRound, interviewType,
         interviewerName, generalNotes, profileInsights: insights,
-        skillsEvaluation: skillsEval, otherEvaluation: otherEval,
+        skillsEvaluation: skillsEval, candidateSkillsEvaluation: candidateSkillsEval,
+        otherEvaluation: otherEval,
         redFlags, redFlagOther: redFlagOther || null,
         overallRating: overallRating || null, finalDecision: finalDecision || null,
       };
@@ -202,6 +221,10 @@ export default function InterviewEvaluation() {
   };
   const addSkillRow = () => setSkillsEval(prev => [...prev, { skill: "", rating: "", remarks: "" }]);
   const removeSkillRow = (idx: number) => setSkillsEval(prev => prev.filter((_, i) => i !== idx));
+
+  const updateCandidateSkillRating = (idx: number, field: string, value: string) => {
+    setCandidateSkillsEval(prev => prev.map((s, i) => i === idx ? { ...s, [field]: value } : s));
+  };
 
   const updateOtherRating = (idx: number, field: string, value: string) => {
     setOtherEval(prev => prev.map((s, i) => i === idx ? { ...s, [field]: value } : s));
@@ -428,6 +451,78 @@ export default function InterviewEvaluation() {
           )}
         </CardContent>
       </Card>
+
+      {candidateSkillsEval.length > 0 && (
+        <Card>
+          <CardContent className="px-5 pb-4 pt-0">
+            <SectionHeader icon={User} title="Candidate Profile Skills" sectionKey="candidateSkills" badge={`${candidateSkillsEval.length} skills`} />
+            {expandedSections.candidateSkills && (
+              <>
+                <p className="text-xs text-muted-foreground mb-3">Skills from the candidate's profile. Evaluate each skill based on the interview.</p>
+                <div className="border rounded-lg overflow-hidden">
+                  <table className="w-full text-sm">
+                    <thead className="bg-slate-50">
+                      <tr>
+                        <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500 w-[22%]">Skill</th>
+                        <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500 w-[15%]">Category</th>
+                        <th className="px-3 py-2 text-center text-xs font-semibold text-slate-500 w-[13%]">Claimed Level</th>
+                        <th className="px-3 py-2 text-center text-xs font-semibold text-slate-500 w-[8%]">Exp</th>
+                        <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500 w-[18%]">Your Rating</th>
+                        <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500">Remarks</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y">
+                      {candidateSkillsEval.map((s, i) => (
+                        <tr key={i} className="hover:bg-slate-50/50">
+                          <td className="px-3 py-2">
+                            <span className="text-sm font-medium">{s.skill}</span>
+                          </td>
+                          <td className="px-3 py-2">
+                            <span className="text-xs text-muted-foreground">{s.category || "—"}</span>
+                          </td>
+                          <td className="px-3 py-2 text-center">
+                            {s.proficiency ? (
+                              <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-medium ${
+                                s.proficiency.toLowerCase() === "expert" ? "bg-emerald-100 text-emerald-700" :
+                                s.proficiency.toLowerCase() === "advanced" ? "bg-blue-100 text-blue-700" :
+                                s.proficiency.toLowerCase() === "intermediate" ? "bg-amber-100 text-amber-700" :
+                                "bg-slate-100 text-slate-600"
+                              }`}>
+                                {s.proficiency}
+                              </span>
+                            ) : <span className="text-xs text-muted-foreground">—</span>}
+                          </td>
+                          <td className="px-3 py-2 text-center">
+                            <span className="text-xs text-muted-foreground">{s.yearsExp ? `${s.yearsExp}y` : "—"}</span>
+                          </td>
+                          <td className="px-3 py-2">
+                            <select
+                              value={s.rating}
+                              onChange={e => updateCandidateSkillRating(i, "rating", e.target.value)}
+                              className={`h-8 text-xs border rounded-md px-2 w-full ${s.rating ? RATING_COLORS[s.rating] : "bg-white"}`}
+                            >
+                              <option value="">Select</option>
+                              {RATINGS.map(r => <option key={r} value={r}>{RATING_LABELS[r]}</option>)}
+                            </select>
+                          </td>
+                          <td className="px-3 py-2">
+                            <input
+                              value={s.remarks}
+                              onChange={e => updateCandidateSkillRating(i, "remarks", e.target.value)}
+                              placeholder="Optional remarks"
+                              className="w-full h-8 text-xs border rounded-md px-2 bg-white focus:outline-none focus:ring-1 focus:ring-primary/20"
+                            />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardContent className="px-5 pb-4 pt-0">

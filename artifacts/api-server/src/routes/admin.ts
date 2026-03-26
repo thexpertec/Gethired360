@@ -1052,8 +1052,8 @@ router.post("/evaluations", async (req, res) => {
   try {
     const {
       candidateId, jobId, applicationId, interviewDate, interviewRound, interviewType,
-      interviewerName, generalNotes, profileInsights, skillsEvaluation, otherEvaluation,
-      redFlags, redFlagOther, overallRating, finalDecision,
+      interviewerName, generalNotes, profileInsights, skillsEvaluation, candidateSkillsEvaluation,
+      otherEvaluation, redFlags, redFlagOther, overallRating, finalDecision,
     } = req.body;
 
     if (!candidateId || !jobId || !interviewDate || !interviewerName) {
@@ -1067,6 +1067,7 @@ router.post("/evaluations", async (req, res) => {
       interviewerName, generalNotes: generalNotes || null,
       profileInsights: profileInsights || {},
       skillsEvaluation: skillsEvaluation || [],
+      candidateSkillsEvaluation: candidateSkillsEvaluation || [],
       otherEvaluation: otherEvaluation || [],
       redFlags: redFlags || [],
       redFlagOther: redFlagOther || null,
@@ -1084,8 +1085,8 @@ router.put("/evaluations/:id", async (req, res) => {
     const id = parseInt(req.params.id);
     const {
       interviewDate, interviewRound, interviewType, interviewerName, generalNotes,
-      profileInsights, skillsEvaluation, otherEvaluation, redFlags, redFlagOther,
-      overallRating, finalDecision,
+      profileInsights, skillsEvaluation, candidateSkillsEvaluation, otherEvaluation,
+      redFlags, redFlagOther, overallRating, finalDecision,
     } = req.body;
 
     const updates: any = { updatedAt: new Date() };
@@ -1096,6 +1097,7 @@ router.put("/evaluations/:id", async (req, res) => {
     if (generalNotes !== undefined) updates.generalNotes = generalNotes;
     if (profileInsights !== undefined) updates.profileInsights = profileInsights;
     if (skillsEvaluation !== undefined) updates.skillsEvaluation = skillsEvaluation;
+    if (candidateSkillsEvaluation !== undefined) updates.candidateSkillsEvaluation = candidateSkillsEvaluation;
     if (otherEvaluation !== undefined) updates.otherEvaluation = otherEvaluation;
     if (redFlags !== undefined) updates.redFlags = redFlags;
     if (redFlagOther !== undefined) updates.redFlagOther = redFlagOther;

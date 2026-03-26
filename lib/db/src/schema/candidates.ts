@@ -293,6 +293,7 @@ export const interviewEvaluationsTable = pgTable("interview_evaluations", {
   generalNotes: text("general_notes"),
   profileInsights: jsonb("profile_insights").notNull().default({}),
   skillsEvaluation: jsonb("skills_evaluation").notNull().default([]),
+  candidateSkillsEvaluation: jsonb("candidate_skills_evaluation").notNull().default([]),
   otherEvaluation: jsonb("other_evaluation").notNull().default([]),
   redFlags: jsonb("red_flags").notNull().default([]),
   redFlagOther: text("red_flag_other"),
