@@ -1,0 +1,90 @@
+Build Professional ATS-Friendly CV Preview & Download System
+
+Create a complete CV generation and download system using a structured frontend HTML template instead of printing raw pages.
+
+1. Dedicated CV Preview Route
+Create route: /candidate/:id/cv-preview
+Fetch all candidate data:
+Full Name
+Job Title / Desired Role
+Contact Details (Phone, Email, Location, LinkedIn if available)
+Summary / Profile
+Skills (categorized if possible)
+Work Experience
+Education (latest degree first)
+Certifications / Projects (if available)
+2. Highly Professional CV Template (ATS-Friendly)
+
+Design a clean, modern, ATS-optimized CV layout:
+
+Single-column or structured two-column (simple, readable)
+Avoid complex graphics, icons, or tables (ATS friendly)
+Use standard headings:
+Professional Summary
+Skills
+Work Experience
+Education
+Certifications / Projects
+Typography:
+Clean fonts (Arial, Helvetica, or similar)
+Proper hierarchy (Name large, headings bold)
+Ensure:
+Consistent spacing
+Bullet points for responsibilities
+Reverse chronological order for experience & education
+3. Dynamic Contact Section
+Show only available fields:
+Phone
+Email
+Address / Location
+LinkedIn / Portfolio
+Hide empty/null fields automatically
+4. Print & PDF Optimization
+
+Add print-specific styling:
+
+@page {
+  size: A4;
+  margin: 15mm;
+}
+
+@media print {
+  body {
+    margin: 0;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .no-print {
+    display: none;
+  }
+}
+5. Download CV Button
+Add button: Download CV
+On click:
+window.print();
+Ensure:
+Only CV content is printed
+No navbar/sidebar/UI clutter
+6. Optional PDF Export (Recommended)
+
+Integrate:
+
+html2pdf.js for one-click PDF download
+7. Fix Current Issue
+Remove current “Preparing your CV…” print screen
+Instead:
+Redirect user to /cv-preview
+Render full CV
+Then allow print/download
+8. Reusable Template System (Future Ready)
+Structure CV as a reusable component
+Allow future support for:
+Multiple CV templates
+Theme switching
+9. Data Quality Handling
+Show latest degree automatically
+Handle missing fields gracefully
+Format dates consistently (e.g., Jan 2022 – Present)
+10. Performance & UX
+Show loader while fetching data
+Render CV only after data is fully ready (no blank print pages)
