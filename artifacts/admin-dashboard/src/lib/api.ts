@@ -72,6 +72,13 @@ export const api = {
   createEvaluation: (data: any) => request("/evaluations", { method: "POST", body: JSON.stringify(data) }),
   updateEvaluation: (id: number, data: any) => request(`/evaluations/${id}`, { method: "PUT", body: JSON.stringify(data) }),
 
+  getEmployers: (params: Record<string, string>) => request(`/employers?${new URLSearchParams(params)}`),
+  getEmployersList: () => request("/employers/list"),
+  getEmployer: (id: number) => request(`/employers/${id}`),
+  createEmployer: (data: any) => request("/employers", { method: "POST", body: JSON.stringify(data) }),
+  updateEmployer: (id: number, data: any) => request(`/employers/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  deleteEmployer: (id: number) => request(`/employers/${id}`, { method: "DELETE" }),
+
   getSkillsAll: (params?: Record<string, string>) => request(`/skills/all${params ? "?" + new URLSearchParams(params) : ""}`),
   getSkillCategories: () => request("/skills/categories"),
   getSkillSubcategories: (categoryId?: number) => request(`/skills/subcategories${categoryId ? "?categoryId=" + categoryId : ""}`),

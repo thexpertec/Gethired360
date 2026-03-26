@@ -233,6 +233,7 @@ export const publishedJobsTable = pgTable("published_jobs", {
   applicationDeadline: timestamp("application_deadline"),
   postedBy: text("posted_by"),
   assignedRecruiterId: integer("assigned_recruiter_id"),
+  employerId: integer("employer_id"),
   createdById: integer("created_by_id"),
   lastUpdatedById: integer("last_updated_by_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),

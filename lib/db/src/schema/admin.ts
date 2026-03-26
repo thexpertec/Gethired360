@@ -62,6 +62,23 @@ export const activityLogsTable = pgTable("activity_logs", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+export const employersTable = pgTable("employers", {
+  id: serial("id").primaryKey(),
+  employerName: text("employer_name").notNull(),
+  email: text("email").notNull(),
+  phone: text("phone"),
+  designation: text("designation"),
+  companyName: text("company_name").notNull(),
+  industry: text("industry"),
+  companySize: text("company_size"),
+  website: text("website"),
+  location: text("location"),
+  aboutCompany: text("about_company"),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
 export const insertAdminUserSchema = createInsertSchema(adminUsersTable).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertJobCategorySchema = createInsertSchema(jobCategoriesTable).omit({ id: true, createdAt: true });
 export const insertActivityLogSchema = createInsertSchema(activityLogsTable).omit({ id: true, createdAt: true });
@@ -71,3 +88,4 @@ export type JobCategory = typeof jobCategoriesTable.$inferSelect;
 export type ActivityLog = typeof activityLogsTable.$inferSelect;
 export type JobApplicationExt = typeof jobApplicationsExtTable.$inferSelect;
 export type JobPipeline = typeof jobPipelineTable.$inferSelect;
+export type Employer = typeof employersTable.$inferSelect;

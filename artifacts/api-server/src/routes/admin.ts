@@ -18,12 +18,13 @@ import {
   candidatePrivacySettingsTable,
   candidateSecuritySettingsTable,
   jobCategoriesTable,
+  employersTable,
   masterSkillCategoriesTable,
   masterSkillSubcategoriesTable,
   masterSkillsTable,
   interviewEvaluationsTable,
 } from "@workspace/db";
-import { eq, and, ilike, or, sql, desc, asc, count, inArray } from "drizzle-orm";
+import { eq, and, ilike, or, sql, desc, asc, count, inArray, isNotNull } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 
@@ -1231,6 +1232,146 @@ router.get("/skills/stats", async (_req, res) => {
       subcategories: { total: subCount.count },
       skills: { total: skillCount.count },
     });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// EMPLOYERS MODULE
+// ═══════════════════════════════════════════════════════════════════════════
+
+router.get("/employers", async (req, res) => {
+  try {
+    const { search, industry, page = "1", limit = "20" } = req.query as Record<string, string>;
+    const pageNum = Math.max(1, parseInt(page));
+    const limitNum = Math.min(100, Math.max(1, parseInt(limit)));
+    const offset = (pageNum - 1) * limitNum;
+
+    let query = db.select().from(employersTable).$dynamic();
+    const conditions: any[] = [];
+
+    if (search) {
+      conditions.push(
+        or(
+          ilike(employersTable.employerName, `%${search}%`),
+          ilike(employersTable.companyName, `%${search}%`),
+          ilike(employersTable.email, `%${search}%`),
+        )
+      );
+    }
+    if (industry) {
+      conditions.push(eq(employersTable.industry, industry));
+    }
+
+    if (conditions.length > 0) {
+      query = query.where(and(...conditions)) as any;
+    }
+
+    const employers = await (query as any).orderBy(desc(employersTable.createdAt)).limit(limitNum).offset(offset);
+
+    const [totalResult] = conditions.length > 0
+      ? await db.select({ count: count() }).from(employersTable).where(and(...conditions))
+      : await db.select({ count: count() }).from(employersTable);
+
+    const jobCounts = await db
+      .select({ employerId: publishedJobsTable.employerId, count: count() })
+      .from(publishedJobsTable)
+      .where(isNotNull(publishedJobsTable.employerId))
+      .groupBy(publishedJobsTable.employerId);
+
+    const jobCountMap = Object.fromEntries(jobCounts.map(j => [j.employerId, j.count]));
+
+    const enriched = employers.map((emp: any) => ({
+      ...emp,
+      jobCount: jobCountMap[emp.id] || 0,
+    }));
+
+    res.json({
+      employers: enriched,
+      pagination: {
+        page: pageNum,
+        limit: limitNum,
+        total: totalResult.count,
+        totalPages: Math.ceil(totalResult.count / limitNum),
+      },
+    });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/employers/list", async (_req, res) => {
+  try {
+    const employers = await db.select({
+      id: employersTable.id,
+      employerName: employersTable.employerName,
+      companyName: employersTable.companyName,
+    }).from(employersTable).where(eq(employersTable.isActive, true)).orderBy(employersTable.companyName);
+    res.json(employers);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/employers/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const [employer] = await db.select().from(employersTable).where(eq(employersTable.id, id));
+    if (!employer) return res.status(404).json({ error: "Employer not found" });
+
+    const jobs = await db.select({
+      id: publishedJobsTable.id,
+      title: publishedJobsTable.title,
+      status: publishedJobsTable.status,
+      jobType: publishedJobsTable.jobType,
+      location: publishedJobsTable.location,
+      createdAt: publishedJobsTable.createdAt,
+    }).from(publishedJobsTable).where(eq(publishedJobsTable.employerId, id)).orderBy(desc(publishedJobsTable.createdAt));
+
+    res.json({ ...employer, jobs });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/employers", async (req, res) => {
+  try {
+    const { employerName, email, phone, designation, companyName, industry, companySize, website, location, aboutCompany } = req.body;
+    if (!employerName || !email || !companyName) return res.status(400).json({ error: "Employer name, email, and company name are required" });
+
+    const [employer] = await db.insert(employersTable).values({
+      employerName, email, phone, designation, companyName, industry, companySize, website, location, aboutCompany,
+    }).returning();
+    res.json(employer);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/employers/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const { employerName, email, phone, designation, companyName, industry, companySize, website, location, aboutCompany, isActive } = req.body;
+
+    const [employer] = await db.update(employersTable)
+      .set({
+        ...(employerName !== undefined && { employerName }),
+        ...(email !== undefined && { email }),
+        ...(phone !== undefined && { phone }),
+        ...(designation !== undefined && { designation }),
+        ...(companyName !== undefined && { companyName }),
+        ...(industry !== undefined && { industry }),
+        ...(companySize !== undefined && { companySize }),
+        ...(website !== undefined && { website }),
+        ...(location !== undefined && { location }),
+        ...(aboutCompany !== undefined && { aboutCompany }),
+        ...(isActive !== undefined && { isActive }),
+        updatedAt: new Date(),
+      })
+      .where(eq(employersTable.id, id))
+      .returning();
+    if (!employer) return res.status(404).json({ error: "Employer not found" });
+    res.json(employer);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.delete("/employers/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    await db.update(publishedJobsTable).set({ employerId: null }).where(eq(publishedJobsTable.employerId, id));
+    await db.delete(employersTable).where(eq(employersTable.id, id));
+    res.json({ success: true });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
 
