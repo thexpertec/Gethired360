@@ -264,30 +264,44 @@ export default function InterviewEvaluation() {
         <CardContent className="px-5 pb-4 pt-0">
           <SectionHeader icon={User} title="Candidate Profile Insights" sectionKey="insights" badge="Prefilled from profile" />
           {expandedSections.insights && (
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-              <div>
-                <label className="text-xs font-medium text-slate-500 mb-1 block">Current Job Status</label>
-                <Input value={insights.currentJobStatus} onChange={e => setInsights(p => ({ ...p, currentJobStatus: e.target.value }))} className="h-9 text-sm" />
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="text-xs font-medium text-slate-500 mb-1 block">Current Job Status</label>
+                  <Input value={insights.currentJobStatus} onChange={e => setInsights(p => ({ ...p, currentJobStatus: e.target.value }))} className="h-9 text-sm" />
+                </div>
+                <div>
+                  <label className="text-xs font-medium text-slate-500 mb-1 block">Last Drawn Salary</label>
+                  <Input value={insights.lastDrawnSalary} onChange={e => setInsights(p => ({ ...p, lastDrawnSalary: e.target.value }))} className="h-9 text-sm" />
+                </div>
+                <div>
+                  <label className="text-xs font-medium text-slate-500 mb-1 block">Salary Expectation</label>
+                  <Input value={insights.salaryExpectation} onChange={e => setInsights(p => ({ ...p, salaryExpectation: e.target.value }))} className="h-9 text-sm" />
+                </div>
+                <div>
+                  <label className="text-xs font-medium text-slate-500 mb-1 block">When Can Join</label>
+                  <Input value={insights.whenCanJoin} onChange={e => setInsights(p => ({ ...p, whenCanJoin: e.target.value }))} className="h-9 text-sm" />
+                </div>
               </div>
-              <div>
-                <label className="text-xs font-medium text-slate-500 mb-1 block">Last Drawn Salary</label>
-                <Input value={insights.lastDrawnSalary} onChange={e => setInsights(p => ({ ...p, lastDrawnSalary: e.target.value }))} className="h-9 text-sm" />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-slate-500 mb-1 block">Salary Expectation</label>
-                <Input value={insights.salaryExpectation} onChange={e => setInsights(p => ({ ...p, salaryExpectation: e.target.value }))} className="h-9 text-sm" />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-slate-500 mb-1 block">When Can Join</label>
-                <Input value={insights.whenCanJoin} onChange={e => setInsights(p => ({ ...p, whenCanJoin: e.target.value }))} className="h-9 text-sm" />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-slate-500 mb-1 block">Areas of Strength</label>
-                <Input value={insights.areasOfStrength} onChange={e => setInsights(p => ({ ...p, areasOfStrength: e.target.value }))} className="h-9 text-sm" />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-slate-500 mb-1 block">Areas of Improvement</label>
-                <Input value={insights.areasOfImprovement} onChange={e => setInsights(p => ({ ...p, areasOfImprovement: e.target.value }))} className="h-9 text-sm" />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-xs font-medium text-slate-500 mb-1 block">Areas of Strength</label>
+                  <textarea
+                    value={insights.areasOfStrength}
+                    onChange={e => setInsights(p => ({ ...p, areasOfStrength: e.target.value }))}
+                    placeholder="Candidate's key strengths..."
+                    className="w-full border rounded-md px-3 py-2 text-sm resize-none h-20 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-medium text-slate-500 mb-1 block">Areas of Improvement</label>
+                  <textarea
+                    value={insights.areasOfImprovement}
+                    onChange={e => setInsights(p => ({ ...p, areasOfImprovement: e.target.value }))}
+                    placeholder="Areas where candidate can improve..."
+                    className="w-full border rounded-md px-3 py-2 text-sm resize-none h-20 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  />
+                </div>
               </div>
             </div>
           )}
