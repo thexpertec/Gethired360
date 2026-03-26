@@ -69,6 +69,7 @@ const TITLE_SUGGESTIONS = [
 interface JobFormData {
   title: string;
   company: string;
+  employerId: number;
   location: string;
   jobType: string;
   workMode: string;
@@ -100,7 +101,7 @@ interface JobFormData {
 }
 
 const DEFAULT_FORM: JobFormData = {
-  title: "", company: "GetHired360", location: "", jobType: "Full-time", workMode: "On-site",
+  title: "", company: "", employerId: 0, location: "", jobType: "Full-time", workMode: "On-site",
   jobCategory: "", jobSubcategory: "", numberOfPositions: 1,
   salaryMin: 0, salaryMax: 0, salaryNegotiable: false, assignedRecruiterId: 0,
   requiredSkills: [], experienceMin: 0, experienceMax: 0,
@@ -149,10 +150,15 @@ export default function JobForm() {
     queryFn: api.getRecruiters,
   });
 
+  const { data: employersList } = useQuery({
+    queryKey: ["employersList"],
+    queryFn: api.getEmployersList,
+  });
+
   useEffect(() => {
     if (isEdit && job && !initialized) {
       setForm({
-        title: job.title || "", company: job.company || "", location: job.location || "",
+        title: job.title || "", company: job.company || "", employerId: job.employerId || 0, location: job.location || "",
         jobType: job.jobType || "Full-time", workMode: job.workMode || "On-site",
         jobCategory: job.jobCategory || "", jobSubcategory: job.jobSubcategory || "",
         numberOfPositions: job.numberOfPositions || 1,
@@ -261,7 +267,7 @@ export default function JobForm() {
     const newErrors: Record<string, string> = {};
     if (section === "basicInfo") {
       if (!form.title.trim()) newErrors.title = "Job title is required";
-      if (!form.company.trim()) newErrors.company = "Company is required";
+      if (!form.employerId && !form.company.trim()) newErrors.company = "Company is required";
       if ((form.workMode === "On-site" || form.workMode === "Hybrid") && !form.location.trim()) newErrors.location = "Location is required for On-site/Hybrid";
     }
     if (section === "description") {
@@ -334,7 +340,7 @@ export default function JobForm() {
     switch (section) {
       case "basicInfo":
         Object.assign(sectionData, {
-          title: form.title, company: form.company, location: form.location,
+          title: form.title, company: form.company, employerId: form.employerId || null, location: form.location,
           jobType: form.jobType, workMode: form.workMode, jobCategory: form.jobCategory,
           jobSubcategory: form.jobSubcategory, numberOfPositions: form.numberOfPositions,
           salaryMin: form.salaryMin || null, salaryMax: form.salaryMax || null,
@@ -389,6 +395,7 @@ export default function JobForm() {
       createMutation.mutate({
         ...form,
         status: action === "draft" ? "draft" : "open",
+        employerId: form.employerId || null,
         salaryMin: form.salaryMin || null, salaryMax: form.salaryMax || null,
         assignedRecruiterId: form.assignedRecruiterId || null,
         applicationDeadline: form.applicationDeadline || null,
@@ -529,7 +536,21 @@ export default function JobForm() {
 
                 <div className="space-y-1.5">
                   <Label>Company <span className="text-destructive">*</span></Label>
-                  <Input value={form.company} onChange={e => set("company", e.target.value)} className={errors.company ? "border-destructive" : ""} />
+                  <select
+                    value={form.employerId || ""}
+                    onChange={e => {
+                      const empId = parseInt(e.target.value) || 0;
+                      const emp = employersList?.find((em: any) => em.id === empId);
+                      set("employerId", empId);
+                      set("company", emp ? emp.companyName : "");
+                    }}
+                    className={`w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/30 bg-white ${errors.company ? "border-destructive" : ""}`}
+                  >
+                    <option value="">Select Employer</option>
+                    {employersList?.map((emp: any) => (
+                      <option key={emp.id} value={emp.id}>{emp.id} | {emp.companyName}</option>
+                    ))}
+                  </select>
                   <FieldError field="company" />
                 </div>
 

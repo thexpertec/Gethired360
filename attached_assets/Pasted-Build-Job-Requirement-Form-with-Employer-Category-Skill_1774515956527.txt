@@ -1,0 +1,94 @@
+Build Job Requirement Form with Employer & Category–Skill Linking
+Create a fully functional Job Requirement Form that is properly linked with the Employer and dynamically connected to Categories → Subcategories → Skills. The implementation should cover database structure, backend APIs, and frontend UI.
+________________________________________
+1. Database Structure
+Create the following tables:
+•	jobs
+o	id
+o	employer_id (FK → employers.id)
+o	title
+o	department
+o	job_type
+o	positions
+o	location_type (Onsite/Remote/Hybrid)
+o	job_description
+o	salary_min
+o	salary_max
+o	benefits
+o	hiring_deadline
+o	joining_date
+o	created_at
+•	job_skills (pivot table)
+o	id
+o	job_id (FK → jobs.id)
+o	skill_id (FK → skills.id)
+(Ensure skills table is already linked with subcategories, and subcategories with categories)
+________________________________________
+2. Backend (API / Logic)
+•	Fetch all categories with nested subcategories and skills
+•	Endpoint example:
+o	GET /api/categories-with-skills
+•	Create job:
+o	POST /api/jobs
+o	Save job data + attach selected skills in job_skills
+•	Get jobs with skills:
+o	GET /api/jobs/:id (include employer + skills)
+________________________________________
+3. Frontend Form (Employer Side)
+Build a structured form:
+Basic Details
+•	Job Title
+•	Department
+•	Job Type
+•	Number of Positions
+•	Location Type
+Job Description
+•	Full-width textarea
+Compensation
+•	Salary Min / Max
+•	Benefits (textarea)
+Timeline
+•	Hiring Deadline
+•	Joining Date
+________________________________________
+4. Skills Selection (Core Feature)
+•	Show Categories → Subcategories → Skills in expandable UI
+•	Example UI:
+o	Category (checkbox or expandable)
+	Subcategory
+	 Skill 1
+	 Skill 2
+•	Features:
+o	Multi-select across all categories
+o	Search bar to filter skills
+o	चयन persists in state
+o	Selected skills shown as tags
+________________________________________
+5. Linking with Employer
+•	Auto-attach employer_id from logged-in employer
+•	If admin is creating:
+o	Provide employer dropdown
+________________________________________
+6. Admin Panel Support
+•	Admin can:
+o	View submitted jobs
+o	Edit job details
+o	Update selected skills
+•	Display:
+o	Employer info
+o	Selected skills grouped by category
+________________________________________
+7. Data Flow
+1.	Load categories → subcategories → skills
+2.	Employer fills form + selects multiple skills
+3.	Submit form
+4.	Save job → get job_id
+5.	Insert selected skills into job_skills
+6.	Return success
+________________________________________
+8. Expected Outcome
+•	Fully dynamic job requirement form
+•	Clean relational mapping between:
+o	Employer → Job → Skills
+•	Scalable structure for future filtering, search, and matching algorithms
+
