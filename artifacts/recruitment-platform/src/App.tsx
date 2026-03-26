@@ -18,7 +18,6 @@ import TermsOfService from "@/pages/TermsOfService";
 import Jobs from "@/pages/Jobs";
 import AdminLogin from "@/pages/AdminLogin";
 import NotFound from "@/pages/not-found";
-import { ChatWidget } from "@/components/ChatWidget";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 
 const queryClient = new QueryClient({
@@ -59,7 +58,6 @@ function App() {
         <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
           <Router />
         </WouterRouter>
-        <ChatWidget />
         <WhatsAppButton />
         <Toaster />
       </TooltipProvider>
