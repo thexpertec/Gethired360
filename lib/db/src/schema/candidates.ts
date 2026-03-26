@@ -233,6 +233,8 @@ export const publishedJobsTable = pgTable("published_jobs", {
   applicationDeadline: timestamp("application_deadline"),
   postedBy: text("posted_by"),
   assignedRecruiterId: integer("assigned_recruiter_id"),
+  department: text("department"),
+  joiningDate: timestamp("joining_date"),
   employerId: integer("employer_id"),
   createdById: integer("created_by_id"),
   lastUpdatedById: integer("last_updated_by_id"),
@@ -257,6 +259,16 @@ export const savedJobsTable = pgTable("saved_jobs", {
   candidateId: integer("candidate_id").notNull().references(() => candidateProfilesTable.id, { onDelete: "cascade" }),
   jobId: integer("job_id").notNull().references(() => publishedJobsTable.id, { onDelete: "cascade" }),
   savedAt: timestamp("saved_at").notNull().defaultNow(),
+});
+
+export const jobSkillsTable = pgTable("job_skills", {
+  id: serial("id").primaryKey(),
+  jobId: integer("job_id").notNull().references(() => publishedJobsTable.id, { onDelete: "cascade" }),
+  skillId: integer("skill_id").notNull().references(() => masterSkillsTable.id, { onDelete: "cascade" }),
+  skillName: text("skill_name").notNull(),
+  categoryName: text("category_name"),
+  subcategoryName: text("subcategory_name"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
 export const notificationsTable = pgTable("notifications", {

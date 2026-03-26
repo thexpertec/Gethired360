@@ -81,6 +81,7 @@ interface JobFormData {
   salaryNegotiable: boolean;
   assignedRecruiterId: number;
   requiredSkills: string[];
+  skillIds: number[];
   experienceMin: number;
   experienceMax: number;
   requiredEducation: string;
@@ -96,6 +97,8 @@ interface JobFormData {
   benefits: string;
   status: string;
   visibility: string;
+  department: string;
+  joiningDate: string;
   autoCloseOnDeadline: boolean;
   notes: string;
 }
@@ -104,10 +107,11 @@ const DEFAULT_FORM: JobFormData = {
   title: "", company: "", employerId: 0, location: "", jobType: "Full-time", workMode: "On-site",
   jobCategory: "", jobSubcategory: "", numberOfPositions: 1,
   salaryMin: 0, salaryMax: 0, salaryNegotiable: false, assignedRecruiterId: 0,
-  requiredSkills: [], experienceMin: 0, experienceMax: 0,
+  requiredSkills: [], skillIds: [], experienceMin: 0, experienceMax: 0,
   requiredEducation: "", requiredDegree: "", requiredSubjects: [], requiredCertifications: [], optionalCertifications: [],
   applicationDeadline: "",
   jobOverview: "", description: "", responsibilities: "", requirements: "", benefits: "",
+  department: "", joiningDate: "",
   status: "draft", visibility: "public", autoCloseOnDeadline: false, notes: "",
 };
 
@@ -166,6 +170,7 @@ export default function JobForm() {
         salaryNegotiable: job.salaryNegotiable || false,
         assignedRecruiterId: job.assignedRecruiterId || 0,
         requiredSkills: (job.requiredSkills as string[]) || [],
+        skillIds: job.jobSkills?.map((s: any) => s.skillId) || [],
         experienceMin: job.experienceMin || 0, experienceMax: job.experienceMax || 0,
         requiredEducation: job.requiredEducation || "", requiredDegree: job.requiredDegree || "",
         requiredSubjects: (job.requiredSubjects as string[]) || [],
@@ -176,6 +181,8 @@ export default function JobForm() {
         responsibilities: job.responsibilities || "", requirements: job.requirements || "",
         benefits: job.benefits || "",
         status: job.status || "draft", visibility: job.visibility || "public",
+        department: job.department || "",
+        joiningDate: job.joiningDate ? new Date(job.joiningDate).toISOString().split("T")[0] : "",
         autoCloseOnDeadline: job.autoCloseOnDeadline || false, notes: job.notes || "",
       });
       setSavedSections({ basicInfo: true, requirements: true, description: true, settings: true });
@@ -340,7 +347,7 @@ export default function JobForm() {
     switch (section) {
       case "basicInfo":
         Object.assign(sectionData, {
-          title: form.title, company: form.company, employerId: form.employerId || null, location: form.location,
+          title: form.title, company: form.company, employerId: form.employerId || null, department: form.department || null, joiningDate: form.joiningDate || null, location: form.location,
           jobType: form.jobType, workMode: form.workMode, jobCategory: form.jobCategory,
           jobSubcategory: form.jobSubcategory, numberOfPositions: form.numberOfPositions,
           salaryMin: form.salaryMin || null, salaryMax: form.salaryMax || null,
@@ -349,7 +356,7 @@ export default function JobForm() {
         break;
       case "requirements":
         Object.assign(sectionData, {
-          requiredSkills: form.requiredSkills, experienceMin: form.experienceMin || null,
+          requiredSkills: form.requiredSkills, skillIds: form.skillIds, experienceMin: form.experienceMin || null,
           experienceMax: form.experienceMax || null, requiredEducation: form.requiredEducation || null,
           requiredDegree: form.requiredDegree || null, requiredSubjects: form.requiredSubjects,
           requiredCertifications: form.requiredCertifications, optionalCertifications: form.optionalCertifications,
@@ -396,6 +403,9 @@ export default function JobForm() {
         ...form,
         status: action === "draft" ? "draft" : "open",
         employerId: form.employerId || null,
+        department: form.department || null,
+        joiningDate: form.joiningDate || null,
+        skillIds: form.skillIds,
         salaryMin: form.salaryMin || null, salaryMax: form.salaryMax || null,
         assignedRecruiterId: form.assignedRecruiterId || null,
         applicationDeadline: form.applicationDeadline || null,
@@ -656,6 +666,8 @@ export default function JobForm() {
               <div className="space-y-1.5">
                 <Label>Required Skills</Label>
                 <SkillCategoryPicker
+                  selectedSkillIds={form.skillIds}
+                  onChangeIds={(ids) => set("skillIds", ids)}
                   selectedSkills={form.requiredSkills}
                   onChange={(skills) => set("requiredSkills", skills)}
                 />

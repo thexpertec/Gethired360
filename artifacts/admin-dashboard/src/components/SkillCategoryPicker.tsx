@@ -1,8 +1,11 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { X, AlertCircle, Plus } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import {
+  X, AlertCircle, Search, ChevronRight, ChevronDown, Check,
+  FolderOpen, Folder, Layers,
+} from "lucide-react";
 
 type SkillTreeCategory = {
   id: number;
@@ -27,172 +30,285 @@ function useSkillTree() {
 }
 
 interface SkillCategoryPickerProps {
+  selectedSkillIds: number[];
+  onChangeIds: (ids: number[]) => void;
   selectedSkills: string[];
   onChange: (skills: string[]) => void;
 }
 
-export default function SkillCategoryPicker({ selectedSkills, onChange }: SkillCategoryPickerProps) {
+export default function SkillCategoryPicker({ selectedSkillIds, onChangeIds, selectedSkills, onChange }: SkillCategoryPickerProps) {
   const { data: skillTree = [], isLoading, isError } = useSkillTree();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [expandedCategories, setExpandedCategories] = useState<Set<number>>(new Set());
+  const [expandedSubcategories, setExpandedSubcategories] = useState<Set<string>>(new Set());
 
-  const [selectedCategoryPath, setSelectedCategoryPath] = useState("");
-  const [categoryQuery, setCategoryQuery] = useState("");
-  const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
-  const categoryRef = useRef<HTMLDivElement>(null);
+  const allSkillsFlat = useMemo(() => {
+    return skillTree.flatMap(cat =>
+      cat.subcategories.flatMap(sub =>
+        sub.skills.map(sk => ({
+          ...sk,
+          categoryId: cat.id,
+          categoryName: cat.name,
+          subcategoryId: sub.id,
+          subcategoryName: sub.name,
+        }))
+      )
+    );
+  }, [skillTree]);
 
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (categoryRef.current && !categoryRef.current.contains(e.target as Node)) setCategoryDropdownOpen(false);
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
+  const filteredTree = useMemo(() => {
+    if (!searchQuery.trim()) return skillTree;
+    const q = searchQuery.toLowerCase();
+    return skillTree
+      .map(cat => ({
+        ...cat,
+        subcategories: cat.subcategories
+          .map(sub => ({
+            ...sub,
+            skills: sub.skills.filter(sk =>
+              sk.name.toLowerCase().includes(q) ||
+              sub.name.toLowerCase().includes(q) ||
+              cat.name.toLowerCase().includes(q)
+            ),
+          }))
+          .filter(sub => sub.skills.length > 0),
+      }))
+      .filter(cat => cat.subcategories.length > 0);
+  }, [skillTree, searchQuery]);
 
-  const allPaths = skillTree.flatMap(cat =>
-    cat.subcategories.map(sub => ({
-      catName: cat.name,
-      subName: sub.name,
-      displayPath: `${cat.name} > ${sub.name}`,
-      skills: sub.skills,
-    }))
-  );
-
-  const filteredPaths = categoryQuery.trim()
-    ? allPaths.filter(p => p.displayPath.toLowerCase().includes(categoryQuery.toLowerCase()))
-    : allPaths;
-
-  const currentPathData = allPaths.find(p => p.displayPath === selectedCategoryPath);
-  const categorySkills = currentPathData ? currentPathData.skills : [];
-
-  const switchCategory = () => {
-    setSelectedCategoryPath("");
-    setCategoryQuery("");
+  const toggleCategory = (catId: number) => {
+    setExpandedCategories(prev => {
+      const next = new Set(prev);
+      if (next.has(catId)) next.delete(catId);
+      else next.add(catId);
+      return next;
+    });
   };
 
-  const toggleSkill = (name: string) => {
-    if (selectedSkills.includes(name)) {
-      onChange(selectedSkills.filter(s => s !== name));
+  const toggleSubcategory = (key: string) => {
+    setExpandedSubcategories(prev => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const toggleSkill = (skillId: number, skillName: string) => {
+    if (selectedSkillIds.includes(skillId)) {
+      onChangeIds(selectedSkillIds.filter(id => id !== skillId));
+      onChange(selectedSkills.filter(n => n !== skillName));
     } else {
-      onChange([...selectedSkills, name]);
+      onChangeIds([...selectedSkillIds, skillId]);
+      onChange([...selectedSkills, skillName]);
     }
   };
 
-  const removeSkill = (name: string) => {
-    onChange(selectedSkills.filter(s => s !== name));
+  const toggleAllSubcategorySkills = (sub: { skills: { id: number; name: string }[] }) => {
+    const allSelected = sub.skills.every(sk => selectedSkillIds.includes(sk.id));
+    if (allSelected) {
+      const removeIds = new Set(sub.skills.map(s => s.id));
+      const removeNames = new Set(sub.skills.map(s => s.name));
+      onChangeIds(selectedSkillIds.filter(id => !removeIds.has(id)));
+      onChange(selectedSkills.filter(n => !removeNames.has(n)));
+    } else {
+      const newIds = [...selectedSkillIds];
+      const newNames = [...selectedSkills];
+      sub.skills.forEach(sk => {
+        if (!newIds.includes(sk.id)) {
+          newIds.push(sk.id);
+          newNames.push(sk.name);
+        }
+      });
+      onChangeIds(newIds);
+      onChange(newNames);
+    }
   };
 
-  if (isLoading) {
-    return <div className="h-20 bg-muted rounded animate-pulse" />;
-  }
+  const removeSkill = (skillId: number, skillName: string) => {
+    onChangeIds(selectedSkillIds.filter(id => id !== skillId));
+    onChange(selectedSkills.filter(n => n !== skillName));
+  };
 
-  if (isError) {
-    return (
-      <div className="flex items-center gap-2 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
-        <AlertCircle className="w-4 h-4 shrink-0" />
-        Failed to load skill categories. Please try refreshing the page.
-      </div>
-    );
-  }
+  const selectedSkillDetails = allSkillsFlat.filter(sk => selectedSkillIds.includes(sk.id));
+  const groupedSelected = useMemo(() => {
+    const groups: Record<string, typeof selectedSkillDetails> = {};
+    selectedSkillDetails.forEach(sk => {
+      const key = sk.categoryName;
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(sk);
+    });
+    return groups;
+  }, [selectedSkillDetails]);
+
+  if (isLoading) return <div className="h-20 bg-muted rounded animate-pulse" />;
+  if (isError) return (
+    <div className="flex items-center gap-2 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
+      <AlertCircle className="w-4 h-4 shrink-0" /> Failed to load skill categories.
+    </div>
+  );
+
+  const isSearching = searchQuery.trim().length > 0;
 
   return (
     <div className="space-y-3">
-      <div ref={categoryRef}>
-        <Label className="text-sm font-medium">Skill Category</Label>
-        {selectedCategoryPath ? (
-          <div className="flex items-center gap-2 mt-1.5">
-            <span className="inline-flex items-center gap-2 px-3 py-2 bg-primary/10 text-primary text-sm font-medium rounded-lg border border-primary/20">
-              {selectedCategoryPath}
-              <button type="button" onClick={switchCategory} className="hover:text-destructive transition-colors">
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </span>
-            <button
-              type="button"
-              onClick={switchCategory}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-muted-foreground hover:text-primary border border-dashed border-border hover:border-primary/50 rounded-lg transition-colors"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Add from another category
-            </button>
-          </div>
-        ) : (
-          <div className="relative mt-1.5">
-            <input
-              type="text"
-              value={categoryQuery}
-              onChange={e => { setCategoryQuery(e.target.value); setCategoryDropdownOpen(true); }}
-              onFocus={() => setCategoryDropdownOpen(true)}
-              placeholder="Search category... e.g. Frontend, Accounting, Marketing"
-              className="w-full px-3 py-2 rounded-md border border-input bg-background text-sm outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1 transition"
-            />
-            {categoryDropdownOpen && filteredPaths.length > 0 && (
-              <div className="absolute z-50 mt-1 w-full max-h-56 overflow-y-auto bg-popover border border-border rounded-lg shadow-lg">
-                {filteredPaths.map(cp => (
-                  <button
-                    key={cp.displayPath}
-                    type="button"
-                    onClick={() => {
-                      setSelectedCategoryPath(cp.displayPath);
-                      setCategoryQuery("");
-                      setCategoryDropdownOpen(false);
-                    }}
-                    className="w-full text-left px-3 py-2.5 text-sm hover:bg-accent hover:text-accent-foreground transition-colors border-b border-border/50 last:border-b-0"
-                  >
-                    <span className="text-muted-foreground font-medium">{cp.catName}</span>
-                    <span className="text-muted-foreground/50 mx-1.5">›</span>
-                    <span className="font-medium">{cp.subName}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-            {categoryDropdownOpen && categoryQuery && filteredPaths.length === 0 && (
-              <div className="absolute z-50 mt-1 w-full bg-popover border border-border rounded-lg shadow-lg px-3 py-3 text-sm text-muted-foreground">
-                No matching categories found
-              </div>
-            )}
-          </div>
+      <div className="relative">
+        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+        <Input
+          value={searchQuery}
+          onChange={e => setSearchQuery(e.target.value)}
+          placeholder="Search skills, categories, or subcategories..."
+          className="pl-9 text-sm"
+        />
+        {searchQuery && (
+          <button
+            type="button"
+            onClick={() => setSearchQuery("")}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         )}
       </div>
 
-      {selectedCategoryPath && categorySkills.length > 0 && (
-        <div>
-          <Label className="text-sm font-medium">Select Skills <span className="text-muted-foreground font-normal">(choose multiple)</span></Label>
-          <div className="flex flex-wrap gap-2 mt-1.5 max-h-40 overflow-y-auto p-2.5 border border-border rounded-lg bg-background">
-            {categorySkills.map(skill => {
-              const isSelected = selectedSkills.includes(skill.name);
-              return (
-                <button
-                  key={skill.id}
-                  type="button"
-                  onClick={() => toggleSkill(skill.name)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all border ${
-                    isSelected
-                      ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                      : "bg-background text-foreground border-border hover:border-primary/50 hover:text-primary hover:bg-primary/5"
-                  }`}
-                >
-                  {isSelected && <span className="mr-1">✓</span>}{skill.name}
-                </button>
-              );
-            })}
+      <div className="border rounded-lg max-h-72 overflow-y-auto bg-white">
+        {filteredTree.length === 0 ? (
+          <div className="px-4 py-6 text-center text-sm text-slate-400">
+            {isSearching ? "No skills match your search" : "No skill categories available"}
           </div>
-        </div>
-      )}
+        ) : (
+          filteredTree.map(cat => {
+            const isCatExpanded = expandedCategories.has(cat.id) || isSearching;
+            const catSkillCount = cat.subcategories.reduce((sum, sub) => sum + sub.skills.length, 0);
+            const catSelectedCount = cat.subcategories.reduce(
+              (sum, sub) => sum + sub.skills.filter(sk => selectedSkillIds.includes(sk.id)).length,
+              0
+            );
 
-      {selectedCategoryPath && categorySkills.length === 0 && (
-        <p className="text-xs text-muted-foreground italic">No skills available in this category.</p>
-      )}
-
-      {selectedSkills.length > 0 && (
-        <div>
-          <Label className="text-sm font-medium">Selected Skills <span className="text-muted-foreground font-normal">({selectedSkills.length})</span></Label>
-          <div className="flex flex-wrap gap-1.5 mt-1.5">
-            {selectedSkills.map(s => (
-              <Badge key={s} variant="secondary" className="gap-1 pr-1">
-                {s}
-                <button type="button" onClick={() => removeSkill(s)} className="hover:text-destructive ml-1">
-                  <X className="w-3 h-3" />
+            return (
+              <div key={cat.id} className="border-b last:border-b-0">
+                <button
+                  type="button"
+                  onClick={() => toggleCategory(cat.id)}
+                  className="w-full flex items-center gap-2 px-3 py-2.5 hover:bg-slate-50 transition-colors text-left"
+                >
+                  {isCatExpanded ? (
+                    <ChevronDown className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                  ) : (
+                    <ChevronRight className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                  )}
+                  {isCatExpanded ? (
+                    <FolderOpen className="w-4 h-4 text-primary flex-shrink-0" />
+                  ) : (
+                    <Folder className="w-4 h-4 text-slate-500 flex-shrink-0" />
+                  )}
+                  <span className="text-sm font-medium text-slate-800 flex-1">{cat.name}</span>
+                  <span className="text-[10px] text-slate-400">{catSkillCount} skills</span>
+                  {catSelectedCount > 0 && (
+                    <Badge variant="default" className="text-[10px] px-1.5 py-0 h-4">{catSelectedCount}</Badge>
+                  )}
                 </button>
-              </Badge>
+
+                {isCatExpanded && (
+                  <div className="pl-5 border-l-2 border-slate-100 ml-5">
+                    {cat.subcategories.map(sub => {
+                      const subKey = `${cat.id}-${sub.id}`;
+                      const isSubExpanded = expandedSubcategories.has(subKey) || isSearching;
+                      const subSelectedCount = sub.skills.filter(sk => selectedSkillIds.includes(sk.id)).length;
+                      const allSubSelected = sub.skills.length > 0 && subSelectedCount === sub.skills.length;
+
+                      return (
+                        <div key={sub.id}>
+                          <div className="flex items-center gap-1.5 px-2 py-1.5 hover:bg-slate-50/80">
+                            <button
+                              type="button"
+                              onClick={() => toggleSubcategory(subKey)}
+                              className="flex items-center gap-1.5 flex-1 text-left"
+                            >
+                              {isSubExpanded ? (
+                                <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                              ) : (
+                                <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                              )}
+                              <Layers className="w-3.5 h-3.5 text-slate-500" />
+                              <span className="text-xs font-medium text-slate-700">{sub.name}</span>
+                              <span className="text-[10px] text-slate-400">({sub.skills.length})</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => toggleAllSubcategorySkills(sub)}
+                              className={`text-[10px] px-2 py-0.5 rounded-full font-medium transition-colors ${
+                                allSubSelected
+                                  ? "bg-primary/10 text-primary hover:bg-primary/20"
+                                  : "bg-slate-100 text-slate-500 hover:bg-slate-200"
+                              }`}
+                            >
+                              {allSubSelected ? "Deselect All" : "Select All"}
+                            </button>
+                          </div>
+
+                          {isSubExpanded && (
+                            <div className="pl-6 pb-1.5">
+                              <div className="flex flex-wrap gap-1.5 py-1">
+                                {sub.skills.map(sk => {
+                                  const isSelected = selectedSkillIds.includes(sk.id);
+                                  return (
+                                    <button
+                                      key={sk.id}
+                                      type="button"
+                                      onClick={() => toggleSkill(sk.id, sk.name)}
+                                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-all border ${
+                                        isSelected
+                                          ? "bg-primary text-primary-foreground border-primary shadow-sm"
+                                          : "bg-white text-slate-600 border-slate-200 hover:border-primary/50 hover:text-primary hover:bg-primary/5"
+                                      }`}
+                                    >
+                                      {isSelected && <Check className="w-3 h-3" />}
+                                      {sk.name}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {selectedSkillIds.length > 0 && (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium text-slate-700">Selected Skills ({selectedSkillIds.length})</span>
+            <button
+              type="button"
+              onClick={() => { onChangeIds([]); onChange([]); }}
+              className="text-xs text-slate-400 hover:text-destructive transition-colors"
+            >
+              Clear All
+            </button>
+          </div>
+          <div className="space-y-2">
+            {Object.entries(groupedSelected).map(([catName, skills]) => (
+              <div key={catName}>
+                <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">{catName}</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {skills.map(sk => (
+                    <Badge key={sk.id} variant="secondary" className="gap-1 pr-1 text-xs">
+                      {sk.name}
+                      <button type="button" onClick={() => removeSkill(sk.id, sk.name)} className="hover:text-destructive ml-0.5">
+                        <X className="w-3 h-3" />
+                      </button>
+                    </Badge>
+                  ))}
+                </div>
+              </div>
             ))}
           </div>
         </div>

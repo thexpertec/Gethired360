@@ -19,6 +19,7 @@ import {
   candidateSecuritySettingsTable,
   jobCategoriesTable,
   employersTable,
+  jobSkillsTable,
   masterSkillCategoriesTable,
   masterSkillSubcategoriesTable,
   masterSkillsTable,
@@ -234,9 +235,33 @@ router.post("/jobs", async (req, res) => {
       applicationDeadline: data.applicationDeadline ? new Date(data.applicationDeadline) : null,
       postedBy: data.postedBy || null,
       assignedRecruiterId: data.assignedRecruiterId || null,
+      employerId: data.employerId || null,
+      department: data.department || null,
+      joiningDate: data.joiningDate ? new Date(data.joiningDate) : null,
       createdById: data.createdById || null,
       lastUpdatedById: data.createdById || null,
     }).returning();
+
+    if (data.skillIds?.length > 0) {
+      const skillRows = await db.select({
+        id: masterSkillsTable.id,
+        name: masterSkillsTable.name,
+        catName: masterSkillCategoriesTable.name,
+        subName: masterSkillSubcategoriesTable.name,
+      }).from(masterSkillsTable)
+        .innerJoin(masterSkillCategoriesTable, eq(masterSkillsTable.categoryId, masterSkillCategoriesTable.id))
+        .innerJoin(masterSkillSubcategoriesTable, eq(masterSkillsTable.subcategoryId, masterSkillSubcategoriesTable.id))
+        .where(inArray(masterSkillsTable.id, data.skillIds));
+      if (skillRows.length > 0) {
+        await db.insert(jobSkillsTable).values(skillRows.map((s: any) => ({
+          jobId: job.id,
+          skillId: s.id,
+          skillName: s.name,
+          categoryName: s.catName,
+          subcategoryName: s.subName,
+        })));
+      }
+    }
 
     logActivity("job", job.id, "created", `Job "${job.title}" created`, data.createdById, data.createdByName);
     res.status(201).json(job);
@@ -273,9 +298,19 @@ router.get("/jobs/:id", async (req, res) => {
     const recruiterMap: Record<number, string> = {};
     recruiters.forEach(r => { recruiterMap[r.id] = r.fullName; });
 
+    const jobSkills = await db.select().from(jobSkillsTable).where(eq(jobSkillsTable.jobId, id));
+
+    let employer = null;
+    if (job.employerId) {
+      const [emp] = await db.select().from(employersTable).where(eq(employersTable.id, job.employerId));
+      employer = emp || null;
+    }
+
     res.json({
       ...job,
       assignedRecruiterName: job.assignedRecruiterId ? recruiterMap[job.assignedRecruiterId] ?? null : null,
+      jobSkills,
+      employer,
     });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
@@ -290,7 +325,7 @@ router.patch("/jobs/:id/section", async (req, res) => {
     if (data.lastUpdatedById) updateData.lastUpdatedById = data.lastUpdatedById;
 
     const allowedFields: Record<string, string[]> = {
-      basicInfo: ["title", "company", "location", "jobType", "workMode", "jobCategory", "jobSubcategory", "numberOfPositions", "salaryMin", "salaryMax", "salaryNegotiable", "assignedRecruiterId"],
+      basicInfo: ["title", "company", "employerId", "department", "location", "jobType", "workMode", "jobCategory", "jobSubcategory", "numberOfPositions", "salaryMin", "salaryMax", "salaryNegotiable", "assignedRecruiterId"],
       requirements: ["requiredSkills", "experienceMin", "experienceMax", "requiredEducation", "requiredDegree", "requiredSubjects", "requiredCertifications", "optionalCertifications", "applicationDeadline"],
       description: ["jobOverview", "description", "responsibilities", "requirements", "benefits"],
       settings: ["applicationDeadline", "status", "visibility", "autoCloseOnDeadline", "notes"],
@@ -309,8 +344,37 @@ router.patch("/jobs/:id/section", async (req, res) => {
       }
     }
 
+    if (data.joiningDate !== undefined) {
+      updateData.joiningDate = data.joiningDate ? new Date(data.joiningDate) : null;
+    }
+
     const [job] = await db.update(publishedJobsTable).set(updateData).where(eq(publishedJobsTable.id, id)).returning();
     if (!job) return res.status(404).json({ error: "Job not found" });
+
+    if (section === "requirements" && data.skillIds !== undefined) {
+      await db.delete(jobSkillsTable).where(eq(jobSkillsTable.jobId, id));
+      if (data.skillIds.length > 0) {
+        const skillRows = await db.select({
+          id: masterSkillsTable.id,
+          name: masterSkillsTable.name,
+          catName: masterSkillCategoriesTable.name,
+          subName: masterSkillSubcategoriesTable.name,
+        }).from(masterSkillsTable)
+          .innerJoin(masterSkillCategoriesTable, eq(masterSkillsTable.categoryId, masterSkillCategoriesTable.id))
+          .innerJoin(masterSkillSubcategoriesTable, eq(masterSkillsTable.subcategoryId, masterSkillSubcategoriesTable.id))
+          .where(inArray(masterSkillsTable.id, data.skillIds));
+        if (skillRows.length > 0) {
+          await db.insert(jobSkillsTable).values(skillRows.map((s: any) => ({
+            jobId: id,
+            skillId: s.id,
+            skillName: s.name,
+            categoryName: s.catName,
+            subcategoryName: s.subName,
+          })));
+        }
+      }
+    }
+
     logActivity("job", job.id, "updated", `Job "${job.title}" section "${section}" updated`, data.lastUpdatedById);
     res.json(job);
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
@@ -319,11 +383,37 @@ router.patch("/jobs/:id/section", async (req, res) => {
 router.put("/jobs/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
-    const data = req.body;
+    const { skillIds, ...data } = req.body;
     if (data.applicationDeadline) data.applicationDeadline = new Date(data.applicationDeadline);
+    if (data.joiningDate) data.joiningDate = new Date(data.joiningDate);
     data.updatedAt = new Date();
     const [job] = await db.update(publishedJobsTable).set(data).where(eq(publishedJobsTable.id, id)).returning();
     if (!job) return res.status(404).json({ error: "Job not found" });
+
+    if (skillIds !== undefined) {
+      await db.delete(jobSkillsTable).where(eq(jobSkillsTable.jobId, id));
+      if (skillIds.length > 0) {
+        const skillRows = await db.select({
+          id: masterSkillsTable.id,
+          name: masterSkillsTable.name,
+          catName: masterSkillCategoriesTable.name,
+          subName: masterSkillSubcategoriesTable.name,
+        }).from(masterSkillsTable)
+          .innerJoin(masterSkillCategoriesTable, eq(masterSkillsTable.categoryId, masterSkillCategoriesTable.id))
+          .innerJoin(masterSkillSubcategoriesTable, eq(masterSkillsTable.subcategoryId, masterSkillSubcategoriesTable.id))
+          .where(inArray(masterSkillsTable.id, skillIds));
+        if (skillRows.length > 0) {
+          await db.insert(jobSkillsTable).values(skillRows.map((s: any) => ({
+            jobId: id,
+            skillId: s.id,
+            skillName: s.name,
+            categoryName: s.catName,
+            subcategoryName: s.subName,
+          })));
+        }
+      }
+    }
+
     logActivity("job", job.id, "updated", `Job "${job.title}" updated`, data.lastUpdatedById);
     res.json(job);
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
