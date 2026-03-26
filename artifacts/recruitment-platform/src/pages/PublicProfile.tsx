@@ -73,8 +73,13 @@ export default function PublicProfile() {
   };
 
   const totalYears = experience.reduce((acc: number, exp: any) => {
-    const start = new Date(exp.startDate || exp.start_date || "");
-    const end = exp.endDate || exp.end_date ? new Date(exp.endDate || exp.end_date) : new Date();
+    const startStr = exp.startDate || exp.start_date || "";
+    if (!startStr) return acc;
+    const start = new Date(startStr);
+    if (isNaN(start.getTime())) return acc;
+    const endStr = exp.endDate || exp.end_date || "";
+    const end = endStr ? new Date(endStr) : new Date();
+    if (isNaN(end.getTime())) return acc;
     return acc + Math.max(0, (end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24 * 365));
   }, 0);
 
@@ -270,8 +275,8 @@ export default function PublicProfile() {
                 <Briefcase className="w-6 h-6 text-primary" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-slate-900">{Math.round(totalYears)}+</p>
-                <p className="text-xs text-slate-500 font-medium">Years Experience</p>
+                <p className="text-2xl font-bold text-slate-900">{Math.round(totalYears) > 0 ? `${Math.round(totalYears)}+` : experience.length > 0 ? `${experience.length}` : "—"}</p>
+                <p className="text-xs text-slate-500 font-medium">{Math.round(totalYears) > 0 ? "Years Experience" : experience.length > 0 ? `Role${experience.length > 1 ? "s" : ""}` : "Experience"}</p>
               </div>
             </div>
             <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center gap-4">
