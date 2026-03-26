@@ -25,7 +25,7 @@ The backend API is built with Express 5. PostgreSQL is used as the database, man
 - **Candidate Profile:** Comprehensive 12-section profile including AI insights, education, experience, skills, certifications, projects, job preferences, and privacy settings.
 - **Job Portal:** ATS-style job listings with match scoring, application tracking, saved jobs, notifications, and a cover letter generator.
 - **Smart Match Scoring:** A 2-level algorithm (65% Core Matching: subcategory, skills, degree, subjects; 25% Preference Matching: location, job type, work mode; 10% Experience Matching) provides match scores (5-99%) for jobs based on candidate profiles.
-- **Admin ATS:** Features include job CRUD, applicant pipeline management (applied to rejected), activity logging, detailed candidate views, and a skill categorization module with CRUD operations and bulk import.
+- **Admin ATS:** Features include job CRUD, applicant pipeline management (applied to rejected), activity logging, detailed candidate views, a skill categorization module with CRUD operations and bulk import, and an employers management module with full CRUD, search, and job-employer linking.
 - **Authentication:** Candidate authentication uses email-based login with localStorage for session management. Admin authentication uses server-side token-based JWT-like tokens with a 24-hour expiry, requiring a bearer token for all protected routes.
 
 **System Design Choices:**
