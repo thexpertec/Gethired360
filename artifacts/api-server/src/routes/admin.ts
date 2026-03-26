@@ -1524,7 +1524,8 @@ router.post("/requirements", async (req, res) => {
       requiredEducation, requiredDegree, requiredSkills, skillIds,
       preferredCertifications, salaryMin, salaryMax, salaryNegotiable,
       joiningDate, jobDescription, responsibilities, additionalRequirements,
-      benefits, priority, adminNotes, submittedBy,
+      benefits, priority, termsAndConditions, proposedCharges, chargesType,
+      chargesNotes, paymentStatus, payments, adminNotes, submittedBy,
     } = req.body;
 
     if (!jobTitle || !companyName) {
@@ -1552,6 +1553,12 @@ router.post("/requirements", async (req, res) => {
       additionalRequirements: additionalRequirements || null,
       benefits: benefits || null,
       priority: priority || "normal",
+      termsAndConditions: termsAndConditions || null,
+      proposedCharges: proposedCharges || null,
+      chargesType: chargesType || "per_hire",
+      chargesNotes: chargesNotes || null,
+      paymentStatus: paymentStatus || "unpaid",
+      payments: payments || [],
       adminNotes: adminNotes || null,
       submittedBy: submittedBy || null,
     }).returning();
@@ -1572,7 +1579,8 @@ router.put("/requirements/:id", async (req, res) => {
       "requiredEducation", "requiredDegree", "requiredSkills", "skillIds",
       "preferredCertifications", "salaryMin", "salaryMax", "salaryNegotiable",
       "joiningDate", "jobDescription", "responsibilities", "additionalRequirements",
-      "benefits", "status", "priority", "adminNotes", "submittedBy",
+      "benefits", "status", "priority", "termsAndConditions", "proposedCharges",
+      "chargesType", "chargesNotes", "paymentStatus", "payments", "adminNotes", "submittedBy",
     ];
     fields.forEach(f => { if (req.body[f] !== undefined) updates[f] = req.body[f]; });
 

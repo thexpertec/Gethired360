@@ -69,3 +69,12 @@ Database schema includes tables for candidate profiles, education, experience, s
 - DB table: `interview_evaluations` with skills evaluation, other evaluation, red flags, overall rating, final decision
 - API: CRUD endpoints under `/api/admin/evaluations` plus prefill from candidate profile
 - JobDetail applicants table shows evaluation summary columns (Round, Rating, Decision, Interviewer, Evaluated) with Evaluate/Re-evaluate action button
+
+### Requirements Payment & T&C Module
+- 6 new columns on `employer_requirements` table: `termsAndConditions` (text), `proposedCharges` (numeric for decimal support), `chargesType` (text, default "per_hire"), `chargesNotes` (text), `paymentStatus` (text, default "unpaid"), `payments` (jsonb array)
+- Charges types: per_hire, percentage (% of CTC), fixed, retainer
+- Payment statuses: unpaid, partial, paid, refunded, waived
+- Payment records: array of {amount, date, method, reference, notes} stored as JSONB
+- Payment methods: bank_transfer, cheque, cash, online, other
+- Form has two new collapsible sections: "Terms & Charges" and "Payment Tracking"
+- Detail view shows Terms & Charges card and Payment Status card with payment history table

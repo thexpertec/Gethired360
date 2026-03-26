@@ -15,6 +15,7 @@ import {
   Plus, Search, X, ChevronDown, ChevronRight, ChevronLeft, ChevronLeftIcon, ChevronRightIcon,
   Briefcase, Building2, User, MapPin, GraduationCap, DollarSign, Calendar,
   FileText, AlertCircle, ArrowRight, Trash2, Edit, Eye, MoreVertical,
+  Shield, CreditCard, Receipt,
 } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator,
@@ -53,6 +54,19 @@ const STATUSES = [
   { value: "rejected", label: "Rejected", color: "bg-red-100 text-red-700" },
   { value: "on_hold", label: "On Hold", color: "bg-slate-100 text-slate-600" },
 ];
+const CHARGES_TYPES = [
+  { value: "per_hire", label: "Per Hire" },
+  { value: "percentage", label: "% of Annual CTC" },
+  { value: "fixed", label: "Fixed Fee" },
+  { value: "retainer", label: "Monthly Retainer" },
+];
+const PAYMENT_STATUSES = [
+  { value: "unpaid", label: "Unpaid", color: "bg-red-100 text-red-700" },
+  { value: "partial", label: "Partially Paid", color: "bg-amber-100 text-amber-700" },
+  { value: "paid", label: "Paid", color: "bg-green-100 text-green-700" },
+  { value: "refunded", label: "Refunded", color: "bg-slate-100 text-slate-600" },
+  { value: "waived", label: "Waived", color: "bg-purple-100 text-purple-700" },
+];
 
 interface FormData {
   employerId: number;
@@ -84,6 +98,12 @@ interface FormData {
   additionalRequirements: string;
   benefits: string;
   priority: string;
+  termsAndConditions: string;
+  proposedCharges: number;
+  chargesType: string;
+  chargesNotes: string;
+  paymentStatus: string;
+  payments: { amount: number; date: string; method: string; reference: string; notes: string }[];
   adminNotes: string;
 }
 
@@ -95,7 +115,8 @@ const DEFAULT_FORM: FormData = {
   requiredSkills: [], skillIds: [], preferredCertifications: [],
   salaryMin: 0, salaryMax: 0, salaryNegotiable: false, joiningDate: "",
   jobDescription: "", responsibilities: "", additionalRequirements: "", benefits: "",
-  priority: "normal", adminNotes: "",
+  priority: "normal", termsAndConditions: "", proposedCharges: 0, chargesType: "per_hire",
+  chargesNotes: "", paymentStatus: "unpaid", payments: [], adminNotes: "",
 };
 
 export default function Requirements() {
@@ -108,7 +129,7 @@ export default function Requirements() {
   const [priorityFilter, setPriorityFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(
-    new Set(["employer", "job", "requirements", "compensation", "description"])
+    new Set(["employer", "job", "requirements", "compensation", "terms", "payments", "description"])
   );
   const [certInput, setCertInput] = useState("");
 
@@ -161,6 +182,7 @@ export default function Requirements() {
       queryClient.invalidateQueries({ queryKey: ["requirements"] });
       toast({ title: "Requirement deleted" });
     },
+    onError: (e: any) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
   });
 
   const convertMutation = useMutation({
@@ -180,6 +202,7 @@ export default function Requirements() {
       queryClient.invalidateQueries({ queryKey: ["requirement"] });
       toast({ title: "Status updated" });
     },
+    onError: (e: any) => toast({ title: "Status update failed", description: e.message, variant: "destructive" }),
   });
 
   const resetForm = () => {
@@ -219,6 +242,12 @@ export default function Requirements() {
       additionalRequirements: req.additionalRequirements || "",
       benefits: req.benefits || "",
       priority: req.priority || "normal",
+      termsAndConditions: req.termsAndConditions || "",
+      proposedCharges: Number(req.proposedCharges) || 0,
+      chargesType: req.chargesType || "per_hire",
+      chargesNotes: req.chargesNotes || "",
+      paymentStatus: req.paymentStatus || "unpaid",
+      payments: req.payments || [],
       adminNotes: req.adminNotes || "",
     });
     setEditingId(req.id);
@@ -460,6 +489,128 @@ export default function Requirements() {
               <Label>Expected Joining Date</Label>
               <Input type="date" value={form.joiningDate} onChange={e => set("joiningDate", e.target.value)} />
             </div>
+          </div>
+        </SectionCard>
+
+        <SectionCard title="Terms & Charges" icon={Shield} sectionKey="terms" expanded={expandedSections.has("terms")} onToggle={toggleSection}>
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <Label>Terms & Conditions</Label>
+              <Textarea value={form.termsAndConditions} onChange={e => set("termsAndConditions", e.target.value)} placeholder="Terms and conditions agreed with the employer..." rows={4} />
+            </div>
+            <Separator />
+            <h4 className="text-xs font-semibold text-slate-500 uppercase">Proposed Recruitment Charges</h4>
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label>Charges Type</Label>
+                <Select value={form.chargesType} onValueChange={v => set("chargesType", v)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>{CHARGES_TYPES.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>{form.chargesType === "percentage" ? "Percentage (%)" : "Amount (PKR)"}</Label>
+                <Input type="number" min={0} step={form.chargesType === "percentage" ? "0.01" : "1"} value={form.proposedCharges || ""} onChange={e => set("proposedCharges", parseFloat(e.target.value) || 0)} placeholder={form.chargesType === "percentage" ? "e.g. 8.33" : "e.g. 50000"} />
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Charges Notes</Label>
+              <Input value={form.chargesNotes} onChange={e => set("chargesNotes", e.target.value)} placeholder="e.g. 1-month salary equivalent, payable on joining" />
+            </div>
+          </div>
+        </SectionCard>
+
+        <SectionCard title="Payment Tracking" icon={CreditCard} sectionKey="payments" expanded={expandedSections.has("payments")} onToggle={toggleSection}>
+          <div className="space-y-4">
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label>Payment Status</Label>
+                <Select value={form.paymentStatus} onValueChange={v => set("paymentStatus", v)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>{PAYMENT_STATUSES.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Total Received</Label>
+                <p className="text-sm font-semibold text-slate-700 pt-2">
+                  PKR {form.payments.reduce((sum, p) => sum + (p.amount || 0), 0).toLocaleString()}
+                </p>
+              </div>
+            </div>
+            <Separator />
+            <div className="flex items-center justify-between">
+              <h4 className="text-xs font-semibold text-slate-500 uppercase">Payment Records</h4>
+              <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={() => set("payments", [...form.payments, { amount: 0, date: new Date().toISOString().split("T")[0], method: "bank_transfer", reference: "", notes: "" }])}>
+                <Plus className="w-3.5 h-3.5" /> Add Payment
+              </Button>
+            </div>
+            {form.payments.length === 0 ? (
+              <p className="text-xs text-muted-foreground text-center py-4">No payments recorded yet.</p>
+            ) : (
+              <div className="space-y-3">
+                {form.payments.map((p, i) => (
+                  <div key={i} className="border rounded-lg p-3 space-y-3 bg-slate-50/50 relative">
+                    <button
+                      type="button"
+                      className="absolute top-2 right-2 text-slate-400 hover:text-red-500"
+                      onClick={() => set("payments", form.payments.filter((_, idx) => idx !== i))}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                    <div className="grid sm:grid-cols-3 gap-3 pr-6">
+                      <div className="space-y-1">
+                        <label className="text-[11px] text-slate-500 font-medium">Amount (PKR)</label>
+                        <Input type="number" min={0} value={p.amount || ""} onChange={e => {
+                          const updated = [...form.payments];
+                          updated[i] = { ...updated[i], amount: parseInt(e.target.value) || 0 };
+                          set("payments", updated);
+                        }} placeholder="e.g. 25000" />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] text-slate-500 font-medium">Date</label>
+                        <Input type="date" value={p.date} onChange={e => {
+                          const updated = [...form.payments];
+                          updated[i] = { ...updated[i], date: e.target.value };
+                          set("payments", updated);
+                        }} />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] text-slate-500 font-medium">Method</label>
+                        <select value={p.method} onChange={e => {
+                          const updated = [...form.payments];
+                          updated[i] = { ...updated[i], method: e.target.value };
+                          set("payments", updated);
+                        }} className="w-full border rounded-md px-2 h-9 text-sm bg-white">
+                          <option value="bank_transfer">Bank Transfer</option>
+                          <option value="cheque">Cheque</option>
+                          <option value="cash">Cash</option>
+                          <option value="online">Online Payment</option>
+                          <option value="other">Other</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div className="grid sm:grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <label className="text-[11px] text-slate-500 font-medium">Reference / Receipt No.</label>
+                        <Input value={p.reference} onChange={e => {
+                          const updated = [...form.payments];
+                          updated[i] = { ...updated[i], reference: e.target.value };
+                          set("payments", updated);
+                        }} placeholder="Transaction or receipt number" />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] text-slate-500 font-medium">Notes</label>
+                        <Input value={p.notes} onChange={e => {
+                          const updated = [...form.payments];
+                          updated[i] = { ...updated[i], notes: e.target.value };
+                          set("payments", updated);
+                        }} placeholder="Payment notes" />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </SectionCard>
 
@@ -737,6 +888,87 @@ function DetailView({ data, onBack, onEdit, onConvert, onStatusChange, isConvert
           </CardContent>
         </Card>
       </div>
+
+      {(data.termsAndConditions || data.proposedCharges || data.chargesNotes) && (
+        <Card>
+          <CardContent className="p-5 space-y-3">
+            <h3 className="text-sm font-semibold flex items-center gap-2"><Shield className="w-4 h-4 text-primary" /> Terms & Charges</h3>
+            {data.termsAndConditions && (
+              <div>
+                <p className="text-xs text-muted-foreground mb-1">Terms & Conditions</p>
+                <p className="text-sm whitespace-pre-wrap">{data.termsAndConditions}</p>
+              </div>
+            )}
+            {(Number(data.proposedCharges) > 0 || data.chargesNotes) && (
+              <div className="flex flex-wrap gap-4 pt-1">
+                {Number(data.proposedCharges) > 0 && (
+                  <div>
+                    <p className="text-xs text-muted-foreground">Charges</p>
+                    <p className="text-sm font-semibold">
+                      {data.chargesType === "percentage" ? `${data.proposedCharges}%` : `PKR ${Number(data.proposedCharges)?.toLocaleString()}`}
+                      <span className="text-xs text-muted-foreground ml-1">({CHARGES_TYPES.find((t: any) => t.value === data.chargesType)?.label || data.chargesType})</span>
+                    </p>
+                  </div>
+                )}
+                {data.chargesNotes && (
+                  <div className="flex-1 min-w-[200px]">
+                    <p className="text-xs text-muted-foreground">Notes</p>
+                    <p className="text-sm">{data.chargesNotes}</p>
+                  </div>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      <Card className={data.paymentStatus === "paid" ? "border-green-200 bg-green-50/30" : data.paymentStatus === "partial" ? "border-amber-200 bg-amber-50/30" : ""}>
+        <CardContent className="p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold flex items-center gap-2"><CreditCard className="w-4 h-4 text-primary" /> Payment Status</h3>
+            <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${PAYMENT_STATUSES.find((s: any) => s.value === data.paymentStatus)?.color || "bg-slate-100 text-slate-600"}`}>
+              {PAYMENT_STATUSES.find((s: any) => s.value === data.paymentStatus)?.label || data.paymentStatus || "Unpaid"}
+            </span>
+          </div>
+          {data.payments && data.payments.length > 0 ? (
+            <>
+              <div className="border rounded-lg overflow-hidden">
+                <table className="w-full text-sm">
+                  <thead className="bg-slate-50">
+                    <tr>
+                      <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">Date</th>
+                      <th className="px-3 py-2 text-right text-xs font-medium text-muted-foreground">Amount</th>
+                      <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">Method</th>
+                      <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">Reference</th>
+                      <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">Notes</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {data.payments.map((p: any, i: number) => (
+                      <tr key={i}>
+                        <td className="px-3 py-2 text-xs">{p.date}</td>
+                        <td className="px-3 py-2 text-xs text-right font-medium">PKR {(p.amount || 0).toLocaleString()}</td>
+                        <td className="px-3 py-2 text-xs capitalize">{(p.method || "").replace("_", " ")}</td>
+                        <td className="px-3 py-2 text-xs text-muted-foreground">{p.reference || "—"}</td>
+                        <td className="px-3 py-2 text-xs text-muted-foreground">{p.notes || "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot className="bg-slate-50">
+                    <tr>
+                      <td className="px-3 py-2 text-xs font-semibold">Total</td>
+                      <td className="px-3 py-2 text-xs text-right font-bold">PKR {data.payments.reduce((s: number, p: any) => s + (p.amount || 0), 0).toLocaleString()}</td>
+                      <td colSpan={3}></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </>
+          ) : (
+            <p className="text-xs text-muted-foreground text-center py-2">No payments recorded.</p>
+          )}
+        </CardContent>
+      </Card>
 
       {(data.jobDescription || data.responsibilities || data.additionalRequirements || data.benefits) && (
         <Card>

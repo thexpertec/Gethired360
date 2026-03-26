@@ -1,4 +1,4 @@
-import { pgTable, text, serial, boolean, integer, timestamp, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, boolean, integer, timestamp, jsonb, numeric } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { candidateProfilesTable, publishedJobsTable } from "./candidates";
@@ -112,6 +112,12 @@ export const employerRequirementsTable = pgTable("employer_requirements", {
   status: text("status").notNull().default("submitted"),
   priority: text("priority").notNull().default("normal"),
   convertedJobId: integer("converted_job_id").references(() => publishedJobsTable.id, { onDelete: "set null" }),
+  termsAndConditions: text("terms_and_conditions"),
+  proposedCharges: numeric("proposed_charges"),
+  chargesType: text("charges_type").default("per_hire"),
+  chargesNotes: text("charges_notes"),
+  paymentStatus: text("payment_status").notNull().default("unpaid"),
+  payments: jsonb("payments").notNull().default([]),
   adminNotes: text("admin_notes"),
   submittedBy: text("submitted_by"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
