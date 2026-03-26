@@ -792,4 +792,64 @@ function formatDocument(d: any) {
   };
 }
 
+const otpStore = new Map<string, { code: string; expiresAt: number }>();
+
+router.post("/verification/send-otp", async (req, res) => {
+  try {
+    const { candidateId, type } = req.body;
+    if (!candidateId || !["email", "phone"].includes(type)) {
+      return res.status(400).json({ error: "candidateId and type (email/phone) are required" });
+    }
+    const [candidate] = await db.select().from(candidateProfilesTable).where(eq(candidateProfilesTable.id, candidateId));
+    if (!candidate) return res.status(404).json({ error: "Candidate not found" });
+
+    if (type === "email" && candidate.emailVerified) return res.status(400).json({ error: "Email already verified" });
+    if (type === "phone" && candidate.phoneVerified) return res.status(400).json({ error: "Phone already verified" });
+
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    const key = `${candidateId}_${type}`;
+    otpStore.set(key, { code, expiresAt: Date.now() + 5 * 60 * 1000 });
+
+    const destination = type === "email" ? candidate.email : candidate.phone;
+    console.log(`[OTP] Verification code for ${type} (${destination}): ${code}`);
+
+    res.json({
+      success: true,
+      message: `Verification code sent to your ${type}`,
+      hint: code,
+    });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/verification/verify-otp", async (req, res) => {
+  try {
+    const { candidateId, type, code } = req.body;
+    if (!candidateId || !["email", "phone"].includes(type) || !code) {
+      return res.status(400).json({ error: "candidateId, type, and code are required" });
+    }
+
+    const key = `${candidateId}_${type}`;
+    const stored = otpStore.get(key);
+
+    if (!stored) return res.status(400).json({ error: "No verification code found. Please request a new one." });
+    if (Date.now() > stored.expiresAt) {
+      otpStore.delete(key);
+      return res.status(400).json({ error: "Verification code expired. Please request a new one." });
+    }
+    if (stored.code !== code) return res.status(400).json({ error: "Invalid verification code" });
+
+    otpStore.delete(key);
+
+    const updateData = type === "email"
+      ? { emailVerified: true }
+      : { phoneVerified: true };
+
+    await db.update(candidateProfilesTable)
+      .set(updateData)
+      .where(eq(candidateProfilesTable.id, candidateId));
+
+    res.json({ success: true, message: `${type === "email" ? "Email" : "Phone"} verified successfully` });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
 export default router;

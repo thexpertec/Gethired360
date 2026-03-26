@@ -55,3 +55,17 @@ Database schema includes tables for candidate profiles, education, experience, s
 - **Skill Based** (global): Blue Collar, Grey Collar, White Collar, New Collar — inline dropdown with unassign, stored in `candidate_profiles.skill_based`
 - All three editable directly in table with auto-save and toast feedback
 - Filter panel includes Profile Status, Hiring Stage, and Skill Based dropdowns (combination filtering supported)
+- Actions dropdown includes "Login" button to impersonate candidate in their portal (opens new tab via `/admin-login?id=&name=`)
+
+### Email & Phone Verification
+- OTP-based verification flow for candidate email and phone
+- API: POST `/api/candidates/verification/send-otp` and POST `/api/candidates/verification/verify-otp`
+- OTPs stored in-memory with 5-minute expiry; demo mode shows code in UI
+- Clickable "Unverified" badges on candidate dashboard header trigger verification modal
+- DB columns: `candidate_profiles.email_verified`, `candidate_profiles.phone_verified`
+
+### Interview Evaluation System
+- Full evaluation form at `/admin/jobs/:jobId/evaluate/:candidateId` with 6 sections
+- DB table: `interview_evaluations` with skills evaluation, other evaluation, red flags, overall rating, final decision
+- API: CRUD endpoints under `/api/admin/evaluations` plus prefill from candidate profile
+- JobDetail applicants table shows evaluation summary columns (Round, Rating, Decision, Interviewer, Evaluated) with Evaluate/Re-evaluate action button

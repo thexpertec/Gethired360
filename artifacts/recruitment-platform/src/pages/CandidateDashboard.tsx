@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRoute, Link } from "wouter";
 import { Navbar } from "@/components/layout/Navbar";
@@ -19,9 +19,10 @@ import {
   Settings, Shield, PieChart, FileDown,
   AlertCircle, CheckCircle2, UserPlus,
   Sparkles, Send, Bookmark, KeyRound, MapPin, Camera,
-  Share2, Copy, Check, X,
+  Share2, Copy, Check, X, Mail, Phone, Loader2,
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
+import { useToast } from "@/hooks/use-toast";
 
 const PROFILE_SECTIONS = [
   { id: "insights",       label: "Profile Insights",         icon: PieChart },
@@ -54,7 +55,12 @@ export default function CandidateDashboard() {
   const [activeSection, setActiveSection] = useState("insights");
   const [shareOpen, setShareOpen] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
+  const [verifyModal, setVerifyModal] = useState<{ type: "email" | "phone"; step: "send" | "verify" } | null>(null);
+  const [otpCode, setOtpCode] = useState("");
+  const [otpHint, setOtpHint] = useState("");
+  const [otpLoading, setOtpLoading] = useState(false);
   const qc = useQueryClient();
+  const { toast } = useToast();
 
   const loggedInId = localStorage.getItem("candidateId");
   const isAuthed = loggedInId && parseInt(loggedInId, 10) === id;
@@ -90,6 +96,58 @@ export default function CandidateDashboard() {
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  const handleSendOtp = async (type: "email" | "phone") => {
+    setOtpLoading(true);
+    setOtpCode("");
+    setOtpHint("");
+    try {
+      const res = await fetch("/api/candidates/verification/send-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ candidateId: id, type }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast({ title: data.error || "Failed to send code", variant: "destructive" });
+        setVerifyModal(null);
+        return;
+      }
+      setOtpHint(data.hint || "");
+      setVerifyModal({ type, step: "verify" });
+      toast({ title: data.message });
+    } catch {
+      toast({ title: "Failed to send verification code", variant: "destructive" });
+    } finally {
+      setOtpLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (!verifyModal || !otpCode.trim()) return;
+    setOtpLoading(true);
+    try {
+      const res = await fetch("/api/candidates/verification/verify-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ candidateId: id, type: verifyModal.type, code: otpCode.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast({ title: data.error || "Verification failed", variant: "destructive" });
+        return;
+      }
+      toast({ title: data.message });
+      setVerifyModal(null);
+      setOtpCode("");
+      setOtpHint("");
+      qc.invalidateQueries({ queryKey: [`/api/candidates/${id}`] });
+    } catch {
+      toast({ title: "Verification failed", variant: "destructive" });
+    } finally {
+      setOtpLoading(false);
+    }
+  };
 
   if (isNaN(id)) {
     return (
@@ -294,12 +352,30 @@ export default function CandidateDashboard() {
                 <h1 className="text-2xl font-bold text-slate-900">{profile.fullName}</h1>
                 <p className="text-slate-500 text-sm">{profile.email}</p>
                 <div className="flex flex-wrap items-center gap-2 mt-2">
-                  <span className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full ${profile.emailVerified ? "bg-emerald-50 text-emerald-600" : "bg-slate-100 text-slate-500"}`}>
-                    <CheckCircle2 className="w-3 h-3" /> Email {profile.emailVerified ? "Verified" : "Unverified"}
-                  </span>
-                  <span className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full ${profile.phoneVerified ? "bg-emerald-50 text-emerald-600" : "bg-slate-100 text-slate-500"}`}>
-                    <CheckCircle2 className="w-3 h-3" /> Phone {profile.phoneVerified ? "Verified" : "Unverified"}
-                  </span>
+                  {profile.emailVerified ? (
+                    <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600">
+                      <CheckCircle2 className="w-3 h-3" /> Email Verified
+                    </span>
+                  ) : (
+                    <button
+                      onClick={() => { setVerifyModal({ type: "email", step: "send" }); handleSendOtp("email"); }}
+                      className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 hover:bg-amber-50 hover:text-amber-600 transition-colors cursor-pointer"
+                    >
+                      <CheckCircle2 className="w-3 h-3" /> Email Unverified
+                    </button>
+                  )}
+                  {profile.phoneVerified ? (
+                    <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600">
+                      <CheckCircle2 className="w-3 h-3" /> Phone Verified
+                    </span>
+                  ) : (
+                    <button
+                      onClick={() => { setVerifyModal({ type: "phone", step: "send" }); handleSendOtp("phone"); }}
+                      className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 hover:bg-amber-50 hover:text-amber-600 transition-colors cursor-pointer"
+                    >
+                      <CheckCircle2 className="w-3 h-3" /> Phone Unverified
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -530,6 +606,74 @@ export default function CandidateDashboard() {
           </div>
         )}
       </div>
+
+      {verifyModal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => { setVerifyModal(null); setOtpCode(""); setOtpHint(""); }}>
+          <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                {verifyModal.type === "email" ? <Mail className="w-5 h-5 text-primary" /> : <Phone className="w-5 h-5 text-primary" />}
+                <h3 className="text-lg font-bold">Verify {verifyModal.type === "email" ? "Email" : "Phone"}</h3>
+              </div>
+              <button onClick={() => { setVerifyModal(null); setOtpCode(""); setOtpHint(""); }} className="p-1 hover:bg-slate-100 rounded-lg">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {verifyModal.step === "send" && otpLoading && (
+              <div className="flex flex-col items-center gap-3 py-8">
+                <Loader2 className="w-8 h-8 text-primary animate-spin" />
+                <p className="text-sm text-slate-500">Sending verification code...</p>
+              </div>
+            )}
+
+            {verifyModal.step === "verify" && (
+              <div className="space-y-4">
+                <p className="text-sm text-slate-600">
+                  Enter the 6-digit verification code sent to your {verifyModal.type}.
+                </p>
+
+                {otpHint && (
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                    <p className="text-xs text-blue-600 font-medium">Demo Mode - Your verification code is:</p>
+                    <p className="text-2xl font-bold text-blue-800 tracking-widest text-center mt-1">{otpHint}</p>
+                  </div>
+                )}
+
+                <div>
+                  <label className="text-xs font-medium text-slate-500 mb-1.5 block">Verification Code</label>
+                  <input
+                    type="text"
+                    maxLength={6}
+                    value={otpCode}
+                    onChange={e => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    placeholder="Enter 6-digit code"
+                    className="w-full h-12 text-center text-xl font-bold tracking-[0.5em] border-2 rounded-xl px-4 focus:outline-none focus:border-primary transition-colors"
+                    autoFocus
+                  />
+                </div>
+
+                <button
+                  onClick={handleVerifyOtp}
+                  disabled={otpCode.length !== 6 || otpLoading}
+                  className="w-full py-3 bg-primary text-white font-semibold rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                >
+                  {otpLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+                  {otpLoading ? "Verifying..." : "Verify"}
+                </button>
+
+                <button
+                  onClick={() => handleSendOtp(verifyModal.type)}
+                  disabled={otpLoading}
+                  className="w-full text-sm text-slate-500 hover:text-primary transition-colors"
+                >
+                  Didn't receive the code? Resend
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       <WhatsAppButton />
     </div>
