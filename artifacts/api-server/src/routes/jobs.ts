@@ -9,12 +9,11 @@ import {
   candidateExperienceTable,
   candidateEducationTable,
   candidateJobPreferencesTable,
+  candidateProfilesTable,
 } from "@workspace/db";
 import { eq, and, or, sql } from "drizzle-orm";
 
 const router: IRouter = Router();
-
-// ─── 2-Level Smart Match Score Calculation ──────────────────────────────────
 
 interface CandidateMatchProfile {
   skillNames: string[];
@@ -24,43 +23,62 @@ interface CandidateMatchProfile {
   eduLevel: string;
   degreeTitles: string[];
   majorSubjects: string[];
+  jobTitles: string[];
+  industries: string[];
   prefs: any;
 }
 
 function calcMatchScore(job: any, candidate: CandidateMatchProfile) {
-  // ═══ LEVEL 1: Core Matching (65% total weight) ═══
-
-  // --- Subcategory Match (15%) ---
-  let subcatScore = 0;
-  const jobSubcat = (job.jobSubcategory ?? "").toLowerCase().trim();
+  const jobTitle = (job.title ?? "").toLowerCase();
+  const jobDesc = (job.description ?? "").toLowerCase();
   const jobCat = (job.jobCategory ?? "").toLowerCase().trim();
-  if (jobSubcat || jobCat) {
-    const candCats = candidate.skillCategories.map(c => c.toLowerCase());
-    if (jobSubcat && candCats.some(c => c.includes(jobSubcat) || jobSubcat.includes(c))) {
-      subcatScore = 1;
-    } else if (jobCat && candCats.some(c => c.includes(jobCat) || jobCat.includes(c))) {
-      subcatScore = 0.6;
-    }
-  } else {
-    subcatScore = 0.3;
-  }
+  const jobSubcat = (job.jobSubcategory ?? "").toLowerCase().trim();
 
-  // --- Skills Overlap (25%) ---
+  // ═══ 1. SKILLS MATCH (35% weight — the most important signal) ═══
   let skillScore = 0;
   const jobSkills: string[] = job.requiredSkills ?? [];
+  let matchedSkillCount = 0;
   if (jobSkills.length > 0) {
     const jobSkillsLower = jobSkills.map(s => s.toLowerCase().trim());
     const candSkillsLower = candidate.skillNames.map(s => s.toLowerCase().trim());
-
-    const matched = jobSkillsLower.filter(js =>
+    matchedSkillCount = jobSkillsLower.filter(js =>
       candSkillsLower.some(cs => cs === js || cs.includes(js) || js.includes(cs))
     ).length;
-    skillScore = Math.min(1, matched / jobSkills.length);
-  } else {
-    skillScore = 0.3;
+    skillScore = matchedSkillCount / jobSkills.length;
   }
 
-  // --- Degree Match (15%) ---
+  // ═══ 2. JOB TITLE & FIELD RELEVANCE (20% weight) ═══
+  let fieldScore = 0;
+  const candTitlesLower = candidate.jobTitles.map(t => t.toLowerCase());
+  const candIndustriesLower = candidate.industries.map(i => i.toLowerCase());
+  const candSkillCatsLower = candidate.skillCategories.map(c => c.toLowerCase());
+
+  const titleWords = jobTitle.split(/[\s\-\/,()]+/).filter(w => w.length > 2);
+  const techTerms = ["developer", "engineer", "architect", "programmer", "frontend", "backend", "fullstack", "full-stack",
+    "devops", "data", "software", "web", "mobile", "cloud", "qa", "tester", "designer", "analyst",
+    "marketing", "hr", "manager", "accountant", "finance", "sales", "admin", "operations", "support"];
+
+  const titleMatchCount = candTitlesLower.filter(ct =>
+    titleWords.some(w => ct.includes(w)) || titleWords.some(w => w.length > 3 && ct.split(/\s+/).some(tw => tw.includes(w) || w.includes(tw)))
+  ).length;
+  if (titleMatchCount > 0) fieldScore += 0.5;
+
+  if (jobCat || jobSubcat) {
+    const catMatch = candSkillCatsLower.some(c => {
+      if (jobSubcat && (c.includes(jobSubcat) || jobSubcat.includes(c))) return true;
+      if (jobCat && (c.includes(jobCat) || jobCat.includes(c))) return true;
+      return false;
+    });
+    if (catMatch) fieldScore += 0.3;
+  }
+
+  const industryMatch = candIndustriesLower.some(ci =>
+    titleWords.some(w => ci.includes(w) || w.includes(ci)) ||
+    (jobCat && (ci.includes(jobCat) || jobCat.includes(ci)))
+  );
+  if (industryMatch) fieldScore += 0.2;
+
+  // ═══ 3. DEGREE & EDUCATION MATCH (15% weight) ═══
   let degreeScore = 0;
   const eduOrder = ["matric", "intermediate", "bachelor", "master", "phd", "doctorate"];
   const reqEdu = (job.requiredEducation ?? "").toLowerCase();
@@ -68,7 +86,7 @@ function calcMatchScore(job: any, candidate: CandidateMatchProfile) {
   const reqEduStr = reqDegree || reqEdu;
 
   if (!reqEduStr) {
-    degreeScore = 0.5;
+    degreeScore = 0.4;
   } else {
     const candEdu = candidate.eduLevel.toLowerCase();
     const reqIdx = eduOrder.findIndex(e => reqEduStr.includes(e));
@@ -78,17 +96,16 @@ function calcMatchScore(job: any, candidate: CandidateMatchProfile) {
       const titleMatch = candidate.degreeTitles.some(d =>
         d.toLowerCase().includes(reqEduStr) || reqEduStr.includes(d.toLowerCase())
       );
-      degreeScore = titleMatch ? 1 : 0.3;
+      degreeScore = titleMatch ? 1 : 0.2;
     } else if (candIdx >= reqIdx) {
       degreeScore = 1;
     } else if (candIdx === reqIdx - 1) {
-      degreeScore = 0.5;
+      degreeScore = 0.4;
     } else {
-      degreeScore = 0.2;
+      degreeScore = 0.1;
     }
   }
 
-  // --- Subjects Match (10%) ---
   let subjectScore = 0;
   const jobSubjects: string[] = job.requiredSubjects ?? [];
   if (jobSubjects.length > 0) {
@@ -97,76 +114,77 @@ function calcMatchScore(job: any, candidate: CandidateMatchProfile) {
     const matched = jobSubLower.filter(js =>
       candSubLower.some(cs => cs.includes(js) || js.includes(cs))
     ).length;
-    subjectScore = Math.min(1, matched / jobSubjects.length);
-  } else {
-    subjectScore = 0.5;
+    subjectScore = matched / jobSubjects.length;
   }
 
-  // ═══ LEVEL 2: Preference Matching (25% total weight) ═══
-
-  // --- Location Match (10%) ---
-  let locationScore = 0;
-  if (candidate.prefs) {
-    const prefLocations: string[] = (candidate.prefs.preferredLocations ?? []).map((l: string) => l.toLowerCase().trim());
-    const jobLoc = (job.location ?? "").toLowerCase().trim();
-    if (prefLocations.length === 0) {
-      locationScore = 0.3;
-    } else if (prefLocations.some((l: string) => jobLoc.includes(l) || l.includes(jobLoc))) {
-      locationScore = 1;
-    }
-  }
-
-  // --- Job Type Match (8%) ---
-  let jobTypeScore = 0;
-  if (candidate.prefs) {
-    const prefTypes: string[] = (candidate.prefs.preferredJobTypes ?? []).map((t: string) => t.toLowerCase().trim());
-    const jobT = (job.jobType ?? "").toLowerCase().trim();
-    if (prefTypes.length === 0) {
-      jobTypeScore = 0.3;
-    } else if (prefTypes.some((t: string) => t === jobT)) {
-      jobTypeScore = 1;
-    }
-  }
-
-  // --- Work Mode Match (7%) ---
-  let workModeScore = 0;
-  if (candidate.prefs) {
-    const prefModes: string[] = (candidate.prefs.preferredWorkModes ?? []).map((m: string) => m.toLowerCase().trim());
-    const jobM = (job.workMode ?? "").toLowerCase().trim();
-    if (prefModes.length === 0) {
-      workModeScore = 0.3;
-    } else if (prefModes.some((m: string) => m === jobM)) {
-      workModeScore = 1;
-    }
-  }
-
-  // ═══ Experience Matching (10%) ═══
+  // ═══ 4. EXPERIENCE LEVEL MATCH (10% weight) ═══
   let expScore = 0;
   const reqExpMin = job.experienceMin ?? job.requiredExperienceYears ?? 0;
-  const reqExpMax = job.experienceMax ?? reqExpMin;
-  if (reqExpMin === 0 && reqExpMax === 0) {
-    expScore = 1;
+  if (reqExpMin === 0) {
+    expScore = 0.8;
   } else if (candidate.expYears >= reqExpMin) {
     expScore = 1;
-  } else if (candidate.expYears >= reqExpMin * 0.7) {
-    expScore = 0.7;
-  } else if (candidate.expYears >= reqExpMin * 0.4) {
-    expScore = 0.4;
+  } else if (candidate.expYears >= reqExpMin * 0.6) {
+    expScore = 0.6;
   } else {
     expScore = 0.15;
   }
 
-  // ═══ Final Weighted Score ═══
-  const total = Math.round(
-    (subcatScore * 15) +
-    (skillScore * 25) +
-    (degreeScore * 15) +
-    (subjectScore * 10) +
-    (locationScore * 10) +
-    (jobTypeScore * 8) +
-    (workModeScore * 7) +
-    (expScore * 10)
+  // ═══ 5. PREFERENCE MATCHING (10% weight) ═══
+  let prefScore = 0;
+  let prefCount = 0;
+  if (candidate.prefs) {
+    const prefLocations: string[] = (candidate.prefs.preferredLocations ?? []).map((l: string) => l.toLowerCase().trim());
+    const jobLoc = (job.location ?? "").toLowerCase().trim();
+    if (prefLocations.length > 0) {
+      prefCount++;
+      if (prefLocations.some((l: string) => jobLoc.includes(l) || l.includes(jobLoc))) prefScore += 1;
+    }
+
+    const prefTypes: string[] = (candidate.prefs.preferredJobTypes ?? []).map((t: string) => t.toLowerCase().trim());
+    const jobT = (job.jobType ?? "").toLowerCase().trim();
+    if (prefTypes.length > 0) {
+      prefCount++;
+      if (prefTypes.some((t: string) => t === jobT)) prefScore += 1;
+    }
+
+    const prefModes: string[] = (candidate.prefs.preferredWorkModes ?? []).map((m: string) => m.toLowerCase().trim());
+    const jobM = (job.workMode ?? "").toLowerCase().trim();
+    if (prefModes.length > 0) {
+      prefCount++;
+      if (prefModes.some((m: string) => m === jobM)) prefScore += 1;
+    }
+  }
+  const prefFinal = prefCount > 0 ? prefScore / prefCount : 0.3;
+
+  // ═══ 6. DESCRIPTION KEYWORD MATCH (10% — bonus for keyword overlap) ═══
+  let descScore = 0;
+  if (jobDesc) {
+    const candKeywords = [...candidate.skillNames, ...candidate.jobTitles, ...candidate.industries]
+      .map(k => k.toLowerCase().trim()).filter(k => k.length > 2);
+    if (candKeywords.length > 0) {
+      const hits = candKeywords.filter(k => jobDesc.includes(k)).length;
+      descScore = Math.min(1, hits / Math.max(3, candKeywords.length * 0.3));
+    }
+  }
+
+  // ═══ FINAL WEIGHTED SCORE ═══
+  let total = Math.round(
+    (skillScore * 35) +
+    (fieldScore * 20) +
+    ((degreeScore * 0.7 + subjectScore * 0.3) * 15) +
+    (expScore * 10) +
+    (prefFinal * 10) +
+    (descScore * 10)
   );
+
+  if (jobSkills.length > 0 && matchedSkillCount === 0) {
+    total = Math.min(total, 25);
+  }
+
+  if (jobSkills.length >= 3 && matchedSkillCount === 1) {
+    total = Math.min(total, 40);
+  }
 
   return Math.min(99, Math.max(5, total));
 }
@@ -190,6 +208,9 @@ async function getCandidateProfile(candidateId: number): Promise<CandidateMatchP
     return total + Math.max(0, (end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24 * 365));
   }, 0);
 
+  const jobTitles = experience.map(e => e.jobTitle).filter(Boolean);
+  const industries = [...new Set(experience.map(e => e.industry).filter(Boolean) as string[])];
+
   const sortedEdu = [...education].sort((a, b) => {
     const order = ["matric", "intermediate", "bachelor", "master", "phd", "doctorate"];
     const aIdx = order.findIndex(e => (a.degreeLevel ?? a.degreeTitle ?? "").toLowerCase().includes(e));
@@ -211,6 +232,8 @@ async function getCandidateProfile(candidateId: number): Promise<CandidateMatchP
     eduLevel: highestEdu,
     degreeTitles,
     majorSubjects,
+    jobTitles,
+    industries,
     prefs: prefs[0] ?? null,
   };
 }
@@ -298,12 +321,18 @@ router.get("/", async (req, res) => {
       candProfile = await getCandidateProfile(candidateId);
     }
 
-    const result = jobs.map(job => {
+    let result = jobs.map(job => {
       const matchScore = candProfile ? calcMatchScore(job, candProfile) : undefined;
       return formatJob(job, matchScore, savedSet.has(job.id), appliedMap.get(job.id) ?? null);
     });
 
-    if (candidateId) result.sort((a, b) => (b.matchScore ?? 0) - (a.matchScore ?? 0));
+    if (candidateId) {
+      result.sort((a, b) => (b.matchScore ?? 0) - (a.matchScore ?? 0));
+      const hasFilters = search || location || workMode || jobType || industry;
+      if (!hasFilters) {
+        result = result.filter(j => (j.matchScore ?? 0) >= 30);
+      }
+    }
 
     res.json({ jobs: result, total: result.length });
   } catch (e) {
