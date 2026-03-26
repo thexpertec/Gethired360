@@ -72,6 +72,13 @@ export const api = {
   createEvaluation: (data: any) => request("/evaluations", { method: "POST", body: JSON.stringify(data) }),
   updateEvaluation: (id: number, data: any) => request(`/evaluations/${id}`, { method: "PUT", body: JSON.stringify(data) }),
 
+  getRequirements: (params: Record<string, string>) => request(`/requirements?${new URLSearchParams(params)}`),
+  getRequirement: (id: number) => request(`/requirements/${id}`),
+  createRequirement: (data: any) => request("/requirements", { method: "POST", body: JSON.stringify(data) }),
+  updateRequirement: (id: number, data: any) => request(`/requirements/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  deleteRequirement: (id: number) => request(`/requirements/${id}`, { method: "DELETE" }),
+  convertRequirement: (id: number) => request(`/requirements/${id}/convert`, { method: "POST" }),
+
   getEmployers: (params: Record<string, string>) => request(`/employers?${new URLSearchParams(params)}`),
   getEmployersList: () => request("/employers/list"),
   getEmployer: (id: number) => request(`/employers/${id}`),

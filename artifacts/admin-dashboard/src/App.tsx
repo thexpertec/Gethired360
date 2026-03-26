@@ -13,6 +13,7 @@ import Candidates from "@/pages/Candidates";
 import CandidateDetail from "@/pages/CandidateDetail";
 import Skills from "@/pages/Skills";
 import Employers from "@/pages/Employers";
+import Requirements from "@/pages/Requirements";
 import InterviewEvaluation from "@/pages/InterviewEvaluation";
 import NotFound from "@/pages/not-found";
 
@@ -40,6 +41,7 @@ function Router() {
       <Route path="/candidates"><ProtectedRoute component={Candidates} /></Route>
       <Route path="/skills"><ProtectedRoute component={Skills} /></Route>
       <Route path="/employers"><ProtectedRoute component={Employers} /></Route>
+      <Route path="/requirements"><ProtectedRoute component={Requirements} /></Route>
       <Route component={NotFound} />
     </Switch>
   );

@@ -1,0 +1,792 @@
+import { useState, useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
+import { useToast } from "@/hooks/use-toast";
+import SkillCategoryPicker from "@/components/SkillCategoryPicker";
+import {
+  Plus, Search, X, ChevronDown, ChevronRight, ChevronLeft, ChevronLeftIcon, ChevronRightIcon,
+  Briefcase, Building2, User, MapPin, GraduationCap, DollarSign, Calendar,
+  FileText, AlertCircle, ArrowRight, Trash2, Edit, Eye, MoreVertical,
+} from "lucide-react";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
+
+const CATEGORIES: Record<string, string[]> = {
+  "IT & Software": ["Frontend", "Backend", "Full Stack", "DevOps", "QA", "Mobile", "Data Engineering", "Cybersecurity"],
+  "Design & Creative": ["UI/UX", "Graphic Design", "Motion Graphics", "Product Design"],
+  "Marketing": ["Digital Marketing", "SEO/SEM", "Content Marketing", "Social Media"],
+  "Sales": ["Inside Sales", "Field Sales", "Account Management"],
+  "Finance & Accounting": ["Accounting", "Financial Analysis", "Audit"],
+  "Human Resources": ["Recruitment", "HR Operations", "Training & Development"],
+  "Engineering": ["Mechanical", "Electrical", "Civil", "Chemical"],
+  "Healthcare": ["Doctor", "Nurse", "Pharmacy", "Lab Technician"],
+  "Education": ["Teaching", "Curriculum", "Administration"],
+  "Data & Analytics": ["Data Science", "Business Intelligence", "ML/AI"],
+  "Operations": ["Supply Chain", "Logistics", "Project Management"],
+  "Legal": ["Corporate Law", "Compliance", "Intellectual Property"],
+  "Customer Service": ["Support", "Technical Support", "Customer Success"],
+  "Other": ["General"],
+};
+const JOB_TYPES = ["Full-time", "Part-time", "Contract", "Internship", "Freelance"];
+const WORK_MODES = ["On-site", "Remote", "Hybrid"];
+const EDUCATION_LEVELS = ["Primary", "Middle", "Matric / SSC", "Intermediate / HSSC", "DAE / Diploma", "Certificate", "Associate Degree", "Bachelor's Degree", "Master's Degree", "MPhil", "PhD", "Post Doctorate"];
+const PRIORITIES = [
+  { value: "low", label: "Low", color: "bg-slate-100 text-slate-600" },
+  { value: "normal", label: "Normal", color: "bg-blue-100 text-blue-700" },
+  { value: "high", label: "High", color: "bg-orange-100 text-orange-700" },
+  { value: "urgent", label: "Urgent", color: "bg-red-100 text-red-700" },
+];
+const STATUSES = [
+  { value: "submitted", label: "Submitted", color: "bg-blue-100 text-blue-700" },
+  { value: "in_review", label: "In Review", color: "bg-amber-100 text-amber-700" },
+  { value: "approved", label: "Approved", color: "bg-emerald-100 text-emerald-700" },
+  { value: "converted", label: "Converted", color: "bg-green-100 text-green-800" },
+  { value: "rejected", label: "Rejected", color: "bg-red-100 text-red-700" },
+  { value: "on_hold", label: "On Hold", color: "bg-slate-100 text-slate-600" },
+];
+
+interface FormData {
+  employerId: number;
+  companyName: string;
+  contactPerson: string;
+  contactEmail: string;
+  contactPhone: string;
+  jobTitle: string;
+  department: string;
+  jobCategory: string;
+  jobSubcategory: string;
+  numberOfPositions: number;
+  jobType: string;
+  workMode: string;
+  location: string;
+  experienceMin: number;
+  experienceMax: number;
+  requiredEducation: string;
+  requiredDegree: string;
+  requiredSkills: string[];
+  skillIds: number[];
+  preferredCertifications: string[];
+  salaryMin: number;
+  salaryMax: number;
+  salaryNegotiable: boolean;
+  joiningDate: string;
+  jobDescription: string;
+  responsibilities: string;
+  additionalRequirements: string;
+  benefits: string;
+  priority: string;
+  adminNotes: string;
+}
+
+const DEFAULT_FORM: FormData = {
+  employerId: 0, companyName: "", contactPerson: "", contactEmail: "", contactPhone: "",
+  jobTitle: "", department: "", jobCategory: "", jobSubcategory: "",
+  numberOfPositions: 1, jobType: "Full-time", workMode: "On-site", location: "",
+  experienceMin: 0, experienceMax: 0, requiredEducation: "", requiredDegree: "",
+  requiredSkills: [], skillIds: [], preferredCertifications: [],
+  salaryMin: 0, salaryMax: 0, salaryNegotiable: false, joiningDate: "",
+  jobDescription: "", responsibilities: "", additionalRequirements: "", benefits: "",
+  priority: "normal", adminNotes: "",
+};
+
+export default function Requirements() {
+  const [view, setView] = useState<"list" | "form" | "detail">("list");
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [viewingId, setViewingId] = useState<number | null>(null);
+  const [form, setForm] = useState<FormData>(DEFAULT_FORM);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [priorityFilter, setPriorityFilter] = useState("all");
+  const [page, setPage] = useState(1);
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(
+    new Set(["employer", "job", "requirements", "compensation", "description"])
+  );
+  const [certInput, setCertInput] = useState("");
+
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const { data: employersList } = useQuery({
+    queryKey: ["employers-list"],
+    queryFn: () => api.getEmployersList(),
+  });
+
+  const { data: requirementsData, isLoading } = useQuery({
+    queryKey: ["requirements", search, statusFilter, priorityFilter, page],
+    queryFn: () => api.getRequirements({ search, status: statusFilter, priority: priorityFilter, page: String(page), limit: "15" }),
+  });
+
+  const { data: detailData } = useQuery({
+    queryKey: ["requirement", viewingId],
+    queryFn: () => api.getRequirement(viewingId!),
+    enabled: !!viewingId && view === "detail",
+  });
+
+  const adminUser = (() => {
+    try { return JSON.parse(localStorage.getItem("adminUser") || "{}"); } catch { return {}; }
+  })();
+
+  const createMutation = useMutation({
+    mutationFn: (data: any) => api.createRequirement(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["requirements"] });
+      toast({ title: "Requirement created successfully" });
+      resetForm();
+    },
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }: { id: number; data: any }) => api.updateRequirement(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["requirements"] });
+      toast({ title: "Requirement updated successfully" });
+      resetForm();
+    },
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => api.deleteRequirement(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["requirements"] });
+      toast({ title: "Requirement deleted" });
+    },
+  });
+
+  const convertMutation = useMutation({
+    mutationFn: (id: number) => api.convertRequirement(id),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["requirements"] });
+      toast({ title: `Converted to Job #${data.job.id}` });
+      if (view === "detail") setView("list");
+    },
+    onError: (e: any) => toast({ title: "Conversion failed", description: e.message, variant: "destructive" }),
+  });
+
+  const statusUpdateMutation = useMutation({
+    mutationFn: ({ id, status }: { id: number; status: string }) => api.updateRequirement(id, { status }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["requirements"] });
+      queryClient.invalidateQueries({ queryKey: ["requirement"] });
+      toast({ title: "Status updated" });
+    },
+  });
+
+  const resetForm = () => {
+    setForm(DEFAULT_FORM);
+    setEditingId(null);
+    setView("list");
+  };
+
+  const openEdit = (req: any) => {
+    setForm({
+      employerId: req.employerId || 0,
+      companyName: req.companyName || "",
+      contactPerson: req.contactPerson || "",
+      contactEmail: req.contactEmail || "",
+      contactPhone: req.contactPhone || "",
+      jobTitle: req.jobTitle || "",
+      department: req.department || "",
+      jobCategory: req.jobCategory || "",
+      jobSubcategory: req.jobSubcategory || "",
+      numberOfPositions: req.numberOfPositions || 1,
+      jobType: req.jobType || "Full-time",
+      workMode: req.workMode || "On-site",
+      location: req.location || "",
+      experienceMin: req.experienceMin || 0,
+      experienceMax: req.experienceMax || 0,
+      requiredEducation: req.requiredEducation || "",
+      requiredDegree: req.requiredDegree || "",
+      requiredSkills: req.requiredSkills || [],
+      skillIds: req.skillIds || [],
+      preferredCertifications: req.preferredCertifications || [],
+      salaryMin: req.salaryMin || 0,
+      salaryMax: req.salaryMax || 0,
+      salaryNegotiable: req.salaryNegotiable || false,
+      joiningDate: req.joiningDate || "",
+      jobDescription: req.jobDescription || "",
+      responsibilities: req.responsibilities || "",
+      additionalRequirements: req.additionalRequirements || "",
+      benefits: req.benefits || "",
+      priority: req.priority || "normal",
+      adminNotes: req.adminNotes || "",
+    });
+    setEditingId(req.id);
+    setView("form");
+  };
+
+  const handleSubmit = () => {
+    if (!form.jobTitle.trim() || !form.companyName.trim()) {
+      toast({ title: "Job title and company are required", variant: "destructive" });
+      return;
+    }
+    const payload = { ...form, submittedBy: adminUser?.fullName || "" };
+    if (editingId) {
+      updateMutation.mutate({ id: editingId, data: payload });
+    } else {
+      createMutation.mutate(payload);
+    }
+  };
+
+  const set = <K extends keyof FormData>(key: K, value: FormData[K]) => setForm(f => ({ ...f, [key]: value }));
+
+  const toggleSection = (s: string) => {
+    setExpandedSections(prev => {
+      const next = new Set(prev);
+      if (next.has(s)) next.delete(s); else next.add(s);
+      return next;
+    });
+  };
+
+  const addCert = () => {
+    if (certInput.trim() && !form.preferredCertifications.includes(certInput.trim())) {
+      set("preferredCertifications", [...form.preferredCertifications, certInput.trim()]);
+      setCertInput("");
+    }
+  };
+
+  const requirements = requirementsData?.requirements || [];
+  const total = requirementsData?.total || 0;
+  const totalPages = Math.ceil(total / 15);
+  const isSaving = createMutation.isPending || updateMutation.isPending;
+
+  if (view === "detail" && detailData) {
+    return <DetailView data={detailData} onBack={() => { setView("list"); setViewingId(null); }} onEdit={() => openEdit(detailData)} onConvert={() => convertMutation.mutate(detailData.id)} onStatusChange={(status: string) => statusUpdateMutation.mutate({ id: detailData.id, status })} isConverting={convertMutation.isPending} />;
+  }
+
+  if (view === "form") {
+    return (
+      <div className="p-6 max-w-[1000px] mx-auto space-y-4">
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="sm" onClick={resetForm}><ChevronLeft className="w-4 h-4" /></Button>
+          <div className="flex-1">
+            <h1 className="text-lg font-bold">{editingId ? "Edit" : "New"} Job Requirement</h1>
+            <p className="text-xs text-muted-foreground">Collect job requirements from employer</p>
+          </div>
+          <Button onClick={handleSubmit} disabled={isSaving} className="gap-2">
+            {isSaving ? "Saving..." : editingId ? "Update" : "Submit"} Requirement
+          </Button>
+        </div>
+
+        <SectionCard title="Employer Information" icon={Building2} sectionKey="employer" expanded={expandedSections.has("employer")} onToggle={toggleSection}>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label>Select Employer</Label>
+              <select
+                value={form.employerId || ""}
+                onChange={e => {
+                  const id = parseInt(e.target.value) || 0;
+                  set("employerId", id);
+                  const emp = employersList?.find((emp: any) => emp.id === id);
+                  if (emp) {
+                    set("companyName", emp.companyName || "");
+                    set("contactPerson", emp.employerName || "");
+                    set("contactEmail", emp.email || "");
+                    set("contactPhone", emp.phone || "");
+                  }
+                }}
+                className="w-full border rounded-lg px-3 py-2 text-sm bg-white"
+              >
+                <option value="">Select employer or enter manually</option>
+                {employersList?.map((emp: any) => (
+                  <option key={emp.id} value={emp.id}>{emp.id} | {emp.companyName} — {emp.employerName}</option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Company Name <span className="text-destructive">*</span></Label>
+              <Input value={form.companyName} onChange={e => set("companyName", e.target.value)} placeholder="Company name" />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Contact Person</Label>
+              <Input value={form.contactPerson} onChange={e => set("contactPerson", e.target.value)} placeholder="Point of contact" />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Contact Email</Label>
+              <Input type="email" value={form.contactEmail} onChange={e => set("contactEmail", e.target.value)} placeholder="email@company.com" />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Contact Phone</Label>
+              <Input value={form.contactPhone} onChange={e => set("contactPhone", e.target.value)} placeholder="+92 300 1234567" />
+            </div>
+          </div>
+        </SectionCard>
+
+        <SectionCard title="Job Details" icon={Briefcase} sectionKey="job" expanded={expandedSections.has("job")} onToggle={toggleSection}>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label>Job Title <span className="text-destructive">*</span></Label>
+              <Input value={form.jobTitle} onChange={e => set("jobTitle", e.target.value)} placeholder="e.g. Senior React Developer" />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Department</Label>
+              <Input value={form.department} onChange={e => set("department", e.target.value)} placeholder="e.g. Engineering" />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Number of Positions</Label>
+              <Input type="number" min={1} value={form.numberOfPositions} onChange={e => set("numberOfPositions", parseInt(e.target.value) || 1)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Job Category</Label>
+              <Select value={form.jobCategory} onValueChange={v => { set("jobCategory", v); set("jobSubcategory", ""); }}>
+                <SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger>
+                <SelectContent>{Object.keys(CATEGORIES).map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            {form.jobCategory && CATEGORIES[form.jobCategory]?.length > 1 && (
+              <div className="space-y-1.5">
+                <Label>Subcategory</Label>
+                <Select value={form.jobSubcategory} onValueChange={v => set("jobSubcategory", v)}>
+                  <SelectTrigger><SelectValue placeholder="Select subcategory" /></SelectTrigger>
+                  <SelectContent>{CATEGORIES[form.jobCategory].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+            )}
+            <div className="space-y-1.5">
+              <Label>Job Type</Label>
+              <Select value={form.jobType} onValueChange={v => set("jobType", v)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>{JOB_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Work Mode</Label>
+              <Select value={form.workMode} onValueChange={v => set("workMode", v)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>{WORK_MODES.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            {(form.workMode === "On-site" || form.workMode === "Hybrid") && (
+              <div className="space-y-1.5">
+                <Label>Location</Label>
+                <Input value={form.location} onChange={e => set("location", e.target.value)} placeholder="e.g. Islamabad" />
+              </div>
+            )}
+            <div className="space-y-1.5">
+              <Label>Priority</Label>
+              <Select value={form.priority} onValueChange={v => set("priority", v)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>{PRIORITIES.map(p => <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+          </div>
+        </SectionCard>
+
+        <SectionCard title="Requirements" icon={GraduationCap} sectionKey="requirements" expanded={expandedSections.has("requirements")} onToggle={toggleSection}>
+          <div className="space-y-4">
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label>Experience Min (years)</Label>
+                <Input type="number" min={0} value={form.experienceMin || ""} onChange={e => set("experienceMin", parseInt(e.target.value) || 0)} placeholder="0" />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Experience Max (years)</Label>
+                <Input type="number" min={0} value={form.experienceMax || ""} onChange={e => set("experienceMax", parseInt(e.target.value) || 0)} placeholder="0" />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Required Education</Label>
+                <Select value={form.requiredEducation} onValueChange={v => set("requiredEducation", v)}>
+                  <SelectTrigger><SelectValue placeholder="Select education level" /></SelectTrigger>
+                  <SelectContent>{EDUCATION_LEVELS.map(e => <SelectItem key={e} value={e}>{e}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Required Degree</Label>
+                <Input value={form.requiredDegree} onChange={e => set("requiredDegree", e.target.value)} placeholder="e.g. BS Computer Science" />
+              </div>
+            </div>
+
+            <Separator />
+
+            <div className="space-y-1.5">
+              <Label>Required Skills</Label>
+              <SkillCategoryPicker
+                selectedSkillIds={form.skillIds}
+                onChangeIds={ids => set("skillIds", ids)}
+                selectedSkills={form.requiredSkills}
+                onChange={skills => set("requiredSkills", skills)}
+              />
+            </div>
+
+            <Separator />
+
+            <div className="space-y-1.5">
+              <Label>Preferred Certifications</Label>
+              <div className="flex gap-2">
+                <Input value={certInput} onChange={e => setCertInput(e.target.value)} placeholder="Add certification" onKeyDown={e => e.key === "Enter" && (e.preventDefault(), addCert())} className="flex-1" />
+                <Button type="button" variant="outline" size="sm" onClick={addCert}><Plus className="w-4 h-4" /></Button>
+              </div>
+              {form.preferredCertifications.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {form.preferredCertifications.map((c, i) => (
+                    <Badge key={i} variant="secondary" className="gap-1 pr-1">
+                      {c}
+                      <button type="button" onClick={() => set("preferredCertifications", form.preferredCertifications.filter((_, idx) => idx !== i))} className="hover:text-destructive">
+                        <X className="w-3 h-3" />
+                      </button>
+                    </Badge>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </SectionCard>
+
+        <SectionCard title="Compensation & Timeline" icon={DollarSign} sectionKey="compensation" expanded={expandedSections.has("compensation")} onToggle={toggleSection}>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <Label>Salary Min (PKR)</Label>
+              <Input type="number" min={0} value={form.salaryMin || ""} onChange={e => set("salaryMin", parseInt(e.target.value) || 0)} placeholder="e.g. 100000" />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Salary Max (PKR)</Label>
+              <Input type="number" min={0} value={form.salaryMax || ""} onChange={e => set("salaryMax", parseInt(e.target.value) || 0)} placeholder="e.g. 200000" />
+            </div>
+            <div className="flex items-center gap-2">
+              <input type="checkbox" checked={form.salaryNegotiable} onChange={e => set("salaryNegotiable", e.target.checked)} id="salaryNeg" className="rounded" />
+              <Label htmlFor="salaryNeg" className="cursor-pointer text-sm">Salary Negotiable</Label>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Expected Joining Date</Label>
+              <Input type="date" value={form.joiningDate} onChange={e => set("joiningDate", e.target.value)} />
+            </div>
+          </div>
+        </SectionCard>
+
+        <SectionCard title="Description & Notes" icon={FileText} sectionKey="description" expanded={expandedSections.has("description")} onToggle={toggleSection}>
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <Label>Job Description</Label>
+              <Textarea value={form.jobDescription} onChange={e => set("jobDescription", e.target.value)} placeholder="Describe the role, day-to-day responsibilities..." rows={4} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Key Responsibilities</Label>
+              <Textarea value={form.responsibilities} onChange={e => set("responsibilities", e.target.value)} placeholder="List key responsibilities..." rows={3} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Additional Requirements</Label>
+              <Textarea value={form.additionalRequirements} onChange={e => set("additionalRequirements", e.target.value)} placeholder="Any other requirements..." rows={2} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Benefits Offered</Label>
+              <Textarea value={form.benefits} onChange={e => set("benefits", e.target.value)} placeholder="Medical, transport, bonuses..." rows={2} />
+            </div>
+            <Separator />
+            <div className="space-y-1.5">
+              <Label>Admin Notes (Internal)</Label>
+              <Textarea value={form.adminNotes} onChange={e => set("adminNotes", e.target.value)} placeholder="Internal notes about this requirement..." rows={2} />
+            </div>
+          </div>
+        </SectionCard>
+
+        <div className="flex items-center justify-between py-4">
+          <Button variant="outline" onClick={resetForm}>Cancel</Button>
+          <Button onClick={handleSubmit} disabled={isSaving} className="gap-2">
+            {isSaving ? "Saving..." : editingId ? "Update" : "Submit"} Requirement
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-6 space-y-5 max-w-[1400px]">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-bold">Job Requirements</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">Collect and manage employer job requirements</p>
+        </div>
+        <Button onClick={() => { setForm(DEFAULT_FORM); setEditingId(null); setView("form"); }} className="gap-2">
+          <Plus className="w-4 h-4" /> New Requirement
+        </Button>
+      </div>
+
+      <div className="flex flex-wrap gap-3 items-end">
+        <div className="relative flex-1 min-w-[200px] max-w-sm">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Input value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} placeholder="Search by title, company, or contact..." className="pl-9" />
+        </div>
+        <Select value={statusFilter} onValueChange={v => { setStatusFilter(v); setPage(1); }}>
+          <SelectTrigger className="w-[140px]"><SelectValue placeholder="Status" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Status</SelectItem>
+            {STATUSES.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={priorityFilter} onValueChange={v => { setPriorityFilter(v); setPage(1); }}>
+          <SelectTrigger className="w-[130px]"><SelectValue placeholder="Priority" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Priority</SelectItem>
+            {PRIORITIES.map(p => <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <Card>
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b bg-muted/30">
+                <th className="p-3 text-left text-xs font-medium text-muted-foreground uppercase">Job Title</th>
+                <th className="p-3 text-left text-xs font-medium text-muted-foreground uppercase hidden md:table-cell">Company</th>
+                <th className="p-3 text-center text-xs font-medium text-muted-foreground uppercase hidden lg:table-cell">Positions</th>
+                <th className="p-3 text-center text-xs font-medium text-muted-foreground uppercase hidden lg:table-cell">Type</th>
+                <th className="p-3 text-center text-xs font-medium text-muted-foreground uppercase">Priority</th>
+                <th className="p-3 text-center text-xs font-medium text-muted-foreground uppercase">Status</th>
+                <th className="p-3 text-center text-xs font-medium text-muted-foreground uppercase hidden md:table-cell">Date</th>
+                <th className="p-3 text-center text-xs font-medium text-muted-foreground uppercase">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? (
+                <tr><td colSpan={8} className="p-12 text-center"><div className="animate-pulse text-sm text-muted-foreground">Loading...</div></td></tr>
+              ) : requirements.length === 0 ? (
+                <tr><td colSpan={8} className="p-12 text-center text-sm text-muted-foreground">No requirements found. Create one to get started.</td></tr>
+              ) : requirements.map((r: any) => (
+                <tr key={r.id} className="border-b hover:bg-muted/20 transition-colors cursor-pointer" onClick={() => { setViewingId(r.id); setView("detail"); }}>
+                  <td className="p-3">
+                    <div>
+                      <p className="text-sm font-medium">{r.jobTitle}</p>
+                      {r.department && <p className="text-xs text-muted-foreground">{r.department}</p>}
+                    </div>
+                  </td>
+                  <td className="p-3 hidden md:table-cell">
+                    <p className="text-sm">{r.companyName}</p>
+                    {r.contactPerson && <p className="text-xs text-muted-foreground">{r.contactPerson}</p>}
+                  </td>
+                  <td className="p-3 text-center hidden lg:table-cell"><span className="text-sm">{r.numberOfPositions}</span></td>
+                  <td className="p-3 text-center hidden lg:table-cell"><span className="text-xs text-muted-foreground">{r.jobType}</span></td>
+                  <td className="p-3 text-center">
+                    <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-medium ${PRIORITIES.find(p => p.value === r.priority)?.color || "bg-slate-100 text-slate-600"}`}>
+                      {PRIORITIES.find(p => p.value === r.priority)?.label || r.priority}
+                    </span>
+                  </td>
+                  <td className="p-3 text-center">
+                    <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-medium ${STATUSES.find(s => s.value === r.status)?.color || "bg-slate-100 text-slate-600"}`}>
+                      {STATUSES.find(s => s.value === r.status)?.label || r.status}
+                    </span>
+                  </td>
+                  <td className="p-3 text-center hidden md:table-cell"><span className="text-xs text-muted-foreground">{new Date(r.createdAt).toLocaleDateString()}</span></td>
+                  <td className="p-3 text-center" onClick={e => e.stopPropagation()}>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild><Button variant="ghost" size="sm" className="h-7 w-7 p-0"><MoreVertical className="w-4 h-4" /></Button></DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => { setViewingId(r.id); setView("detail"); }}><Eye className="w-3.5 h-3.5 mr-2" /> View</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => openEdit(r)}><Edit className="w-3.5 h-3.5 mr-2" /> Edit</DropdownMenuItem>
+                        {r.status !== "converted" && (
+                          <DropdownMenuItem onClick={() => convertMutation.mutate(r.id)}><ArrowRight className="w-3.5 h-3.5 mr-2" /> Convert to Job</DropdownMenuItem>
+                        )}
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem className="text-destructive" onClick={() => deleteMutation.mutate(r.id)}><Trash2 className="w-3.5 h-3.5 mr-2" /> Delete</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-muted-foreground">Showing {(page - 1) * 15 + 1}-{Math.min(page * 15, total)} of {total}</span>
+          <div className="flex gap-1">
+            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(p => p - 1)}><ChevronLeftIcon className="w-4 h-4" /></Button>
+            <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}><ChevronRightIcon className="w-4 h-4" /></Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DetailView({ data, onBack, onEdit, onConvert, onStatusChange, isConverting }: {
+  data: any; onBack: () => void; onEdit: () => void; onConvert: () => void; onStatusChange: (s: string) => void; isConverting: boolean;
+}) {
+  const STATUSES_MAP: Record<string, { label: string; color: string }> = {
+    submitted: { label: "Submitted", color: "bg-blue-100 text-blue-700" },
+    in_review: { label: "In Review", color: "bg-amber-100 text-amber-700" },
+    approved: { label: "Approved", color: "bg-emerald-100 text-emerald-700" },
+    converted: { label: "Converted", color: "bg-green-100 text-green-800" },
+    rejected: { label: "Rejected", color: "bg-red-100 text-red-700" },
+    on_hold: { label: "On Hold", color: "bg-slate-100 text-slate-600" },
+  };
+  const PRIORITY_MAP: Record<string, { label: string; color: string }> = {
+    low: { label: "Low", color: "bg-slate-100 text-slate-600" },
+    normal: { label: "Normal", color: "bg-blue-100 text-blue-700" },
+    high: { label: "High", color: "bg-orange-100 text-orange-700" },
+    urgent: { label: "Urgent", color: "bg-red-100 text-red-700" },
+  };
+
+  const InfoRow = ({ icon: Icon, label, value }: { icon: any; label: string; value: any }) => {
+    if (!value) return null;
+    return (
+      <div className="flex items-start gap-3 py-1.5">
+        <Icon className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+        <span className="text-xs text-muted-foreground min-w-[100px]">{label}</span>
+        <span className="text-sm">{value}</span>
+      </div>
+    );
+  };
+
+  return (
+    <div className="p-6 max-w-[1000px] mx-auto space-y-5">
+      <div className="flex items-center gap-3">
+        <Button variant="ghost" size="sm" onClick={onBack}><ChevronLeft className="w-4 h-4" /></Button>
+        <div className="flex-1">
+          <div className="flex items-center gap-3 flex-wrap">
+            <h1 className="text-lg font-bold">{data.jobTitle}</h1>
+            <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${STATUSES_MAP[data.status]?.color || "bg-slate-100"}`}>
+              {STATUSES_MAP[data.status]?.label || data.status}
+            </span>
+            <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${PRIORITY_MAP[data.priority]?.color || ""}`}>
+              {PRIORITY_MAP[data.priority]?.label || data.priority}
+            </span>
+          </div>
+          <p className="text-sm text-muted-foreground mt-0.5">{data.companyName} &middot; Req #{data.id}</p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={onEdit} className="gap-1.5"><Edit className="w-3.5 h-3.5" /> Edit</Button>
+          {data.status !== "converted" && (
+            <Button size="sm" onClick={onConvert} disabled={isConverting} className="gap-1.5"><ArrowRight className="w-3.5 h-3.5" /> {isConverting ? "Converting..." : "Convert to Job"}</Button>
+          )}
+        </div>
+      </div>
+
+      {data.convertedJobId && (
+        <div className="flex items-center gap-2 bg-green-50 border border-green-200 rounded-lg p-3 text-sm text-green-800">
+          <AlertCircle className="w-4 h-4" />
+          Converted to Job #{data.convertedJobId}
+        </div>
+      )}
+
+      <div className="flex flex-wrap gap-2">
+        {Object.entries(STATUSES_MAP).map(([val, { label }]) => (
+          <button
+            key={val}
+            onClick={() => onStatusChange(val)}
+            className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${
+              data.status === val
+                ? `${STATUSES_MAP[val].color} border-current shadow-sm`
+                : "bg-white text-slate-500 border-slate-200 hover:border-slate-300"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid lg:grid-cols-2 gap-5">
+        <Card>
+          <CardContent className="p-5 space-y-1">
+            <h3 className="text-sm font-semibold mb-2">Employer & Contact</h3>
+            <InfoRow icon={Building2} label="Company" value={data.companyName} />
+            <InfoRow icon={User} label="Contact" value={data.contactPerson} />
+            <InfoRow icon={FileText} label="Email" value={data.contactEmail} />
+            <InfoRow icon={FileText} label="Phone" value={data.contactPhone} />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-5 space-y-1">
+            <h3 className="text-sm font-semibold mb-2">Job Details</h3>
+            <InfoRow icon={Briefcase} label="Type" value={data.jobType} />
+            <InfoRow icon={MapPin} label="Work Mode" value={data.workMode} />
+            <InfoRow icon={MapPin} label="Location" value={data.location} />
+            <InfoRow icon={Briefcase} label="Department" value={data.department} />
+            <InfoRow icon={FileText} label="Category" value={data.jobCategory ? `${data.jobCategory}${data.jobSubcategory ? " > " + data.jobSubcategory : ""}` : null} />
+            <InfoRow icon={User} label="Positions" value={data.numberOfPositions} />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-5 space-y-1">
+            <h3 className="text-sm font-semibold mb-2">Requirements</h3>
+            <InfoRow icon={GraduationCap} label="Education" value={data.requiredEducation} />
+            <InfoRow icon={GraduationCap} label="Degree" value={data.requiredDegree} />
+            <InfoRow icon={Briefcase} label="Experience" value={(data.experienceMin || data.experienceMax) ? `${data.experienceMin || 0} - ${data.experienceMax || "?"} years` : null} />
+            {data.requiredSkills?.length > 0 && (
+              <div className="pt-2">
+                <p className="text-xs text-muted-foreground mb-1.5">Required Skills</p>
+                <div className="flex flex-wrap gap-1.5">{data.requiredSkills.map((s: string, i: number) => <Badge key={i} variant="secondary" className="text-xs">{s}</Badge>)}</div>
+              </div>
+            )}
+            {data.preferredCertifications?.length > 0 && (
+              <div className="pt-2">
+                <p className="text-xs text-muted-foreground mb-1.5">Certifications</p>
+                <div className="flex flex-wrap gap-1.5">{data.preferredCertifications.map((c: string, i: number) => <Badge key={i} variant="outline" className="text-xs">{c}</Badge>)}</div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-5 space-y-1">
+            <h3 className="text-sm font-semibold mb-2">Compensation</h3>
+            <InfoRow icon={DollarSign} label="Salary Range" value={(data.salaryMin || data.salaryMax) ? `PKR ${(data.salaryMin || 0).toLocaleString()} - ${(data.salaryMax || 0).toLocaleString()}` : null} />
+            <InfoRow icon={DollarSign} label="Negotiable" value={data.salaryNegotiable ? "Yes" : "No"} />
+            <InfoRow icon={Calendar} label="Joining Date" value={data.joiningDate} />
+          </CardContent>
+        </Card>
+      </div>
+
+      {(data.jobDescription || data.responsibilities || data.additionalRequirements || data.benefits) && (
+        <Card>
+          <CardContent className="p-5 space-y-4">
+            {data.jobDescription && (<div><h3 className="text-sm font-semibold mb-1">Job Description</h3><p className="text-sm text-muted-foreground whitespace-pre-wrap">{data.jobDescription}</p></div>)}
+            {data.responsibilities && (<div><h3 className="text-sm font-semibold mb-1">Responsibilities</h3><p className="text-sm text-muted-foreground whitespace-pre-wrap">{data.responsibilities}</p></div>)}
+            {data.additionalRequirements && (<div><h3 className="text-sm font-semibold mb-1">Additional Requirements</h3><p className="text-sm text-muted-foreground whitespace-pre-wrap">{data.additionalRequirements}</p></div>)}
+            {data.benefits && (<div><h3 className="text-sm font-semibold mb-1">Benefits</h3><p className="text-sm text-muted-foreground whitespace-pre-wrap">{data.benefits}</p></div>)}
+          </CardContent>
+        </Card>
+      )}
+
+      {data.adminNotes && (
+        <Card className="border-amber-200 bg-amber-50/30">
+          <CardContent className="p-5">
+            <h3 className="text-sm font-semibold mb-1">Admin Notes</h3>
+            <p className="text-sm text-muted-foreground whitespace-pre-wrap">{data.adminNotes}</p>
+          </CardContent>
+        </Card>
+      )}
+
+      <div className="text-xs text-muted-foreground flex gap-4">
+        <span>Created: {new Date(data.createdAt).toLocaleString()}</span>
+        {data.submittedBy && <span>By: {data.submittedBy}</span>}
+        <span>Updated: {new Date(data.updatedAt).toLocaleString()}</span>
+      </div>
+    </div>
+  );
+}
+
+function SectionCard({ title, icon: Icon, sectionKey, expanded, onToggle, children }: {
+  title: string; icon: any; sectionKey: string; expanded: boolean; onToggle: (s: string) => void; children: React.ReactNode;
+}) {
+  return (
+    <Card>
+      <button
+        type="button"
+        className="w-full flex items-center gap-3 p-4 hover:bg-muted/30 transition-colors text-left"
+        onClick={() => onToggle(sectionKey)}
+      >
+        {expanded ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+        <Icon className="w-5 h-5 text-primary" />
+        <span className="text-sm font-semibold flex-1">{title}</span>
+      </button>
+      {expanded && (
+        <CardContent className="px-4 pb-4 pt-0">
+          <Separator className="mb-4" />
+          {children}
+        </CardContent>
+      )}
+    </Card>
+  );
+}

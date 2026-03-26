@@ -24,6 +24,7 @@ import {
   masterSkillSubcategoriesTable,
   masterSkillsTable,
   interviewEvaluationsTable,
+  employerRequirementsTable,
 } from "@workspace/db";
 import { eq, and, ilike, or, sql, desc, asc, count, inArray, isNotNull } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -1462,6 +1463,198 @@ router.delete("/employers/:id", async (req, res) => {
     await db.update(publishedJobsTable).set({ employerId: null }).where(eq(publishedJobsTable.employerId, id));
     await db.delete(employersTable).where(eq(employersTable.id, id));
     res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// EMPLOYER REQUIREMENTS MODULE
+// ═══════════════════════════════════════════════════════════════════════════
+
+router.get("/requirements", async (req, res) => {
+  try {
+    const { search, status, priority, employerId, page = "1", limit = "20" } = req.query;
+    const conditions: any[] = [];
+    if (search) {
+      conditions.push(or(
+        ilike(employerRequirementsTable.jobTitle, `%${search}%`),
+        ilike(employerRequirementsTable.companyName, `%${search}%`),
+        ilike(employerRequirementsTable.contactPerson, `%${search}%`)
+      ));
+    }
+    if (status && status !== "all") conditions.push(eq(employerRequirementsTable.status, status as string));
+    if (priority && priority !== "all") conditions.push(eq(employerRequirementsTable.priority, priority as string));
+    if (employerId) conditions.push(eq(employerRequirementsTable.employerId, Number(employerId)));
+
+    const where = conditions.length > 0 ? and(...conditions) : undefined;
+    const offset = (Number(page) - 1) * Number(limit);
+
+    const [requirements, [{ total }]] = await Promise.all([
+      db.select().from(employerRequirementsTable).where(where).orderBy(desc(employerRequirementsTable.createdAt)).limit(Number(limit)).offset(offset),
+      db.select({ total: count() }).from(employerRequirementsTable).where(where),
+    ]);
+
+    res.json({ requirements, total, page: Number(page), limit: Number(limit) });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/requirements/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const [req_item] = await db.select().from(employerRequirementsTable).where(eq(employerRequirementsTable.id, id));
+    if (!req_item) return res.status(404).json({ error: "Requirement not found" });
+
+    let employer = null;
+    if (req_item.employerId) {
+      const [emp] = await db.select().from(employersTable).where(eq(employersTable.id, req_item.employerId));
+      employer = emp || null;
+    }
+
+    res.json({ ...req_item, employer });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/requirements", async (req, res) => {
+  try {
+    const {
+      employerId, companyName, contactPerson, contactEmail, contactPhone,
+      jobTitle, department, jobCategory, jobSubcategory, numberOfPositions,
+      jobType, workMode, location, experienceMin, experienceMax,
+      requiredEducation, requiredDegree, requiredSkills, skillIds,
+      preferredCertifications, salaryMin, salaryMax, salaryNegotiable,
+      joiningDate, jobDescription, responsibilities, additionalRequirements,
+      benefits, priority, adminNotes, submittedBy,
+    } = req.body;
+
+    if (!jobTitle || !companyName) {
+      return res.status(400).json({ error: "Job title and company name are required" });
+    }
+
+    const [created] = await db.insert(employerRequirementsTable).values({
+      employerId: employerId || null,
+      companyName, contactPerson: contactPerson || null,
+      contactEmail: contactEmail || null, contactPhone: contactPhone || null,
+      jobTitle, department: department || null,
+      jobCategory: jobCategory || null, jobSubcategory: jobSubcategory || null,
+      numberOfPositions: numberOfPositions || 1,
+      jobType: jobType || "Full-time", workMode: workMode || "On-site",
+      location: location || null,
+      experienceMin: experienceMin || null, experienceMax: experienceMax || null,
+      requiredEducation: requiredEducation || null, requiredDegree: requiredDegree || null,
+      requiredSkills: requiredSkills || [], skillIds: skillIds || [],
+      preferredCertifications: preferredCertifications || [],
+      salaryMin: salaryMin || null, salaryMax: salaryMax || null,
+      salaryNegotiable: salaryNegotiable || false,
+      joiningDate: joiningDate || null,
+      jobDescription: jobDescription || null,
+      responsibilities: responsibilities || null,
+      additionalRequirements: additionalRequirements || null,
+      benefits: benefits || null,
+      priority: priority || "normal",
+      adminNotes: adminNotes || null,
+      submittedBy: submittedBy || null,
+    }).returning();
+
+    logActivity("requirement", created.id, "created", `Job requirement "${jobTitle}" created for ${companyName}`, undefined, submittedBy);
+    res.json(created);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/requirements/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const updates: any = { updatedAt: new Date() };
+    const fields = [
+      "employerId", "companyName", "contactPerson", "contactEmail", "contactPhone",
+      "jobTitle", "department", "jobCategory", "jobSubcategory", "numberOfPositions",
+      "jobType", "workMode", "location", "experienceMin", "experienceMax",
+      "requiredEducation", "requiredDegree", "requiredSkills", "skillIds",
+      "preferredCertifications", "salaryMin", "salaryMax", "salaryNegotiable",
+      "joiningDate", "jobDescription", "responsibilities", "additionalRequirements",
+      "benefits", "status", "priority", "adminNotes", "submittedBy",
+    ];
+    fields.forEach(f => { if (req.body[f] !== undefined) updates[f] = req.body[f]; });
+
+    const [updated] = await db.update(employerRequirementsTable).set(updates).where(eq(employerRequirementsTable.id, id)).returning();
+    if (!updated) return res.status(404).json({ error: "Requirement not found" });
+    res.json(updated);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.delete("/requirements/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    await db.delete(employerRequirementsTable).where(eq(employerRequirementsTable.id, id));
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/requirements/:id/convert", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const [requirement] = await db.select().from(employerRequirementsTable).where(eq(employerRequirementsTable.id, id));
+    if (!requirement) return res.status(404).json({ error: "Requirement not found" });
+
+    const adminUser = (req as any).adminUser;
+
+    const [job] = await db.insert(publishedJobsTable).values({
+      title: requirement.jobTitle,
+      company: requirement.companyName,
+      employerId: requirement.employerId,
+      department: requirement.department,
+      location: requirement.location || "",
+      jobType: requirement.jobType,
+      workMode: requirement.workMode,
+      jobCategory: requirement.jobCategory,
+      jobSubcategory: requirement.jobSubcategory,
+      numberOfPositions: requirement.numberOfPositions,
+      experienceMin: requirement.experienceMin,
+      experienceMax: requirement.experienceMax,
+      requiredEducation: requirement.requiredEducation,
+      requiredDegree: requirement.requiredDegree,
+      requiredSkills: requirement.requiredSkills,
+      salaryMin: requirement.salaryMin,
+      salaryMax: requirement.salaryMax,
+      salaryNegotiable: requirement.salaryNegotiable,
+      joiningDate: requirement.joiningDate ? new Date(requirement.joiningDate) : null,
+      description: requirement.jobDescription || "",
+      responsibilities: requirement.responsibilities,
+      requirements: requirement.additionalRequirements,
+      benefits: requirement.benefits,
+      status: "draft",
+      createdById: adminUser?.id,
+    }).returning();
+
+    if (requirement.skillIds && Array.isArray(requirement.skillIds) && requirement.skillIds.length > 0) {
+      const skillIdsArr = requirement.skillIds as number[];
+      const skills = await db.select().from(masterSkillsTable).where(inArray(masterSkillsTable.id, skillIdsArr));
+      if (skills.length > 0) {
+        const skillCategories = await db.select().from(masterSkillCategoriesTable);
+        const skillSubcats = await db.select().from(masterSkillSubcategoriesTable);
+        const catMap: Record<number, string> = {};
+        skillCategories.forEach(c => { catMap[c.id] = c.name; });
+        const subMap: Record<number, string> = {};
+        skillSubcats.forEach(s => { subMap[s.id] = s.name; });
+
+        await db.insert(jobSkillsTable).values(
+          skills.map(sk => ({
+            jobId: job.id,
+            skillId: sk.id,
+            skillName: sk.name,
+            categoryName: catMap[sk.categoryId] || "",
+            subcategoryName: subMap[sk.subcategoryId] || "",
+          }))
+        );
+      }
+    }
+
+    await db.update(employerRequirementsTable).set({
+      status: "converted",
+      convertedJobId: job.id,
+      updatedAt: new Date(),
+    }).where(eq(employerRequirementsTable.id, id));
+
+    logActivity("requirement", id, "converted", `Requirement "${requirement.jobTitle}" converted to Job #${job.id}`, adminUser?.id, adminUser?.fullName);
+    res.json({ requirement: { ...requirement, status: "converted", convertedJobId: job.id }, job });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
 

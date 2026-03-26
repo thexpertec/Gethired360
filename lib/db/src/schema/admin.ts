@@ -79,6 +79,45 @@ export const employersTable = pgTable("employers", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
+export const employerRequirementsTable = pgTable("employer_requirements", {
+  id: serial("id").primaryKey(),
+  employerId: integer("employer_id").references(() => employersTable.id, { onDelete: "set null" }),
+  companyName: text("company_name").notNull(),
+  contactPerson: text("contact_person"),
+  contactEmail: text("contact_email"),
+  contactPhone: text("contact_phone"),
+  jobTitle: text("job_title").notNull(),
+  department: text("department"),
+  jobCategory: text("job_category"),
+  jobSubcategory: text("job_subcategory"),
+  numberOfPositions: integer("number_of_positions").notNull().default(1),
+  jobType: text("job_type").notNull().default("Full-time"),
+  workMode: text("work_mode").notNull().default("On-site"),
+  location: text("location"),
+  experienceMin: integer("experience_min"),
+  experienceMax: integer("experience_max"),
+  requiredEducation: text("required_education"),
+  requiredDegree: text("required_degree"),
+  requiredSkills: jsonb("required_skills").notNull().default([]),
+  skillIds: jsonb("skill_ids").notNull().default([]),
+  preferredCertifications: jsonb("preferred_certifications").notNull().default([]),
+  salaryMin: integer("salary_min"),
+  salaryMax: integer("salary_max"),
+  salaryNegotiable: boolean("salary_negotiable").notNull().default(false),
+  joiningDate: text("joining_date"),
+  jobDescription: text("job_description"),
+  responsibilities: text("responsibilities"),
+  additionalRequirements: text("additional_requirements"),
+  benefits: text("benefits"),
+  status: text("status").notNull().default("submitted"),
+  priority: text("priority").notNull().default("normal"),
+  convertedJobId: integer("converted_job_id").references(() => publishedJobsTable.id, { onDelete: "set null" }),
+  adminNotes: text("admin_notes"),
+  submittedBy: text("submitted_by"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
 export const insertAdminUserSchema = createInsertSchema(adminUsersTable).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertJobCategorySchema = createInsertSchema(jobCategoriesTable).omit({ id: true, createdAt: true });
 export const insertActivityLogSchema = createInsertSchema(activityLogsTable).omit({ id: true, createdAt: true });
@@ -89,3 +128,4 @@ export type ActivityLog = typeof activityLogsTable.$inferSelect;
 export type JobApplicationExt = typeof jobApplicationsExtTable.$inferSelect;
 export type JobPipeline = typeof jobPipelineTable.$inferSelect;
 export type Employer = typeof employersTable.$inferSelect;
+export type EmployerRequirement = typeof employerRequirementsTable.$inferSelect;
