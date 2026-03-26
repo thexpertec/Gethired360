@@ -5,7 +5,7 @@ import {
   GraduationCap, Calendar, ArrowRight, UserPlus, Users, Globe, Award,
   BookOpen, FileCheck, Tag, Hash, Send, CheckCircle2, X, Loader2
 } from "lucide-react";
-import { WhatsAppButton } from "@/components/WhatsAppButton";
+
 import { useToast } from "@/hooks/use-toast";
 
 interface Job {
@@ -177,27 +177,12 @@ export default function JobDetail() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2 text-slate-600 hover:text-primary transition-colors text-sm font-medium">
-            <ArrowLeft className="w-4 h-4" /> Back to Jobs
-          </Link>
-          <Link href="/" className="font-display font-bold text-xl text-slate-900 tracking-tight">
-            GETHIRED3<span className="text-primary">6</span>0
-          </Link>
-          {isLoggedIn ? (
-            <Link href="/dashboard" className="text-sm font-medium text-primary hover:underline">
-              My Dashboard
-            </Link>
-          ) : (
-            <Link href="/login" className="text-sm font-medium text-primary hover:underline">
-              Sign In
-            </Link>
-          )}
-        </div>
-      </header>
-
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-4 pb-2">
+        <Link href="/jobs" className="inline-flex items-center gap-2 text-slate-600 hover:text-primary transition-colors text-sm font-medium">
+          <ArrowLeft className="w-4 h-4" /> Back to Jobs
+        </Link>
+      </div>
+      <main className="max-w-4xl mx-auto px-4 sm:px-6 pb-8">
         <div className="bg-white border border-slate-200 shadow-sm overflow-hidden">
 
           <div className="bg-gradient-to-r from-primary/5 to-primary/10 px-6 sm:px-8 py-8">
@@ -455,7 +440,6 @@ export default function JobDetail() {
         </div>
       )}
 
-      <WhatsAppButton />
     </div>
   );
 }

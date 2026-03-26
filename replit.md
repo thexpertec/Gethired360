@@ -15,6 +15,7 @@ The project is built as a pnpm monorepo using TypeScript, Node.js 24, and pnpm a
 **UI/UX Decisions:**
 The platform adheres to a green/black color scheme. The frontend uses React with Vite, TailwindCSS for styling, shadcn/ui for UI components, React Query for data fetching, react-hook-form for form management, and Framer Motion for animations.
 The candidate portal includes a 13-section landing page, a detailed job listing page with extensive filters, and dedicated pages for login, registration, candidate dashboard, print-ready CV, recruiter-shared profile view, help center, contact, privacy, and terms.
+A shared Header (with top announcement bar, logo, nav links, Sign In/Dashboard, Post a Job) and Footer (with social links, quick links, contact info) are rendered site-wide via a SiteLayout wrapper in App.tsx. The Header/Footer are excluded from the CandidateCV page (print) and AdminLogin page. The homepage renders Header/Footer directly within Home.tsx (SiteLayout skips them for `/`).
 The candidate dashboard features 12 profile sections (e.g., Profile Strength & AI Insights, Basic Profile, Education, Work Experience) and 5 portal sections (e.g., Jobs for You, My Applications, Saved Jobs, Cover Letter Generator, Account Settings).
 The admin dashboard provides a full ATS experience with pages for login, dashboard overview, job management (create, edit, view), candidate management, and a dedicated skills categorization module. It features rich text editors (Tiptap) and section-wise saving for job forms.
 

@@ -1,5 +1,5 @@
 import { useRoute, Link } from "wouter";
-import { Navbar } from "@/components/layout/Navbar";
+
 import { useGetCandidate } from "@workspace/api-client-react";
 import { MapPin, Sparkles, ChevronLeft } from "lucide-react";
 
@@ -12,9 +12,7 @@ export default function RecruiterCandidateView() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <Navbar />
-      
-      <main className="pt-24 pb-20 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+      <main className="py-8 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         <Link href="/" className="inline-flex items-center text-sm font-medium text-slate-500 hover:text-primary mb-6 transition-colors">
           <ChevronLeft className="w-4 h-4 mr-1" /> Back to Home
         </Link>

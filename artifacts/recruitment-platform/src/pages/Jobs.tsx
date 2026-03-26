@@ -282,26 +282,6 @@ export default function Jobs() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <img src="/gethired360-logo.png" alt="GetHired360" className="h-8" onError={e => { (e.target as HTMLImageElement).style.display = "none"; }} />
-            <span className="font-display font-bold text-xl text-slate-900">GetHired360</span>
-          </Link>
-          <nav className="flex items-center gap-4">
-            <Link href="/" className="text-sm text-slate-600 hover:text-primary transition-colors">Home</Link>
-            {stored ? (
-              <Link href={`/candidate/${stored.id}`} className="text-sm font-semibold text-primary hover:text-primary/80 transition-colors">My Dashboard</Link>
-            ) : (
-              <>
-                <Link href="/login" className="text-sm text-slate-600 hover:text-primary transition-colors">Sign In</Link>
-                <Link href="/register" className="text-sm px-4 py-2 bg-primary text-white font-semibold rounded-xl hover:bg-primary/90 transition-colors">Register</Link>
-              </>
-            )}
-          </nav>
-        </div>
-      </header>
-
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-display font-bold text-slate-900 mb-2">All Job Openings</h1>
@@ -485,11 +465,6 @@ export default function Jobs() {
         )}
       </div>
 
-      <footer className="bg-white border-t border-slate-200 mt-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center">
-          <p className="text-sm text-slate-400">&copy; {new Date().getFullYear()} GetHired360. All rights reserved.</p>
-        </div>
-      </footer>
     </div>
   );
 }

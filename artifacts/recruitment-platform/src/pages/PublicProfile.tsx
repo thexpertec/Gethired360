@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useRoute, Link } from "wouter";
-import { Navbar } from "@/components/layout/Navbar";
+
 import { useGetCandidate } from "@workspace/api-client-react";
 import {
   MapPin, Briefcase, GraduationCap, Wrench, Award,
@@ -26,8 +26,7 @@ export default function PublicProfile() {
   if (isNaN(id) || error || (!isLoading && !data)) {
     return (
       <div className="min-h-screen bg-slate-50">
-        <Navbar />
-        <div className="flex items-center justify-center pt-32">
+        <div className="flex items-center justify-center py-16">
           <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 text-center max-w-md">
             <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
             <h2 className="text-xl font-bold mb-2 text-slate-900">Profile Not Found</h2>
@@ -175,8 +174,7 @@ export default function PublicProfile() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100/50">
-      <Navbar />
-      <main className="pt-20 pb-16">
+      <main className="pb-16">
 
         <div className="relative overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-emerald-50/30 to-blue-50/20" />

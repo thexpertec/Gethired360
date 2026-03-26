@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRoute, Link } from "wouter";
-import { Navbar } from "@/components/layout/Navbar";
+
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { SectionWrapper } from "@/components/dashboard/SectionWrapper";
 import { BasicInfoForm, OverviewForm, AddressForm } from "@/components/dashboard/ProfileForms";
@@ -167,8 +167,7 @@ export default function CandidateDashboard() {
   if (!isAuthed) {
     return (
       <div className="min-h-screen bg-slate-50">
-        <Navbar />
-        <div className="flex items-center justify-center pt-32">
+        <div className="flex items-center justify-center py-16">
           <div className="bg-white p-10 rounded-2xl shadow-sm border border-slate-200 text-center max-w-md">
             <Shield className="w-14 h-14 text-amber-500 mx-auto mb-4" />
             <h2 className="text-2xl font-bold mb-2 text-slate-900">Login Required</h2>
@@ -243,10 +242,8 @@ export default function CandidateDashboard() {
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans">
-      <Navbar candidateId={id} />
-
       {/* Sticky Profile Completion Bar */}
-      <div className="fixed top-16 left-0 right-0 z-40">
+      <div className="fixed top-[calc(4rem+2.125rem)] left-0 right-0 z-40">
         <div className="h-1 bg-slate-200/80 backdrop-blur-sm">
           <div
             className="h-full bg-gradient-to-r from-primary to-blue-400 transition-all duration-700 ease-out"

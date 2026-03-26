@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback } from "react";
 import { Link, useLocation } from "wouter";
-import { Navbar } from "@/components/layout/Navbar";
+
 import { ArrowRight, User, Mail, Phone, Loader2, CheckCircle2, Lock, Eye, EyeOff, ChevronDown, AlertCircle } from "lucide-react";
 
 const COUNTRY_CODES = [
@@ -248,8 +248,7 @@ export default function Register() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <Navbar />
-      <main className="pt-24 pb-16 px-4">
+      <main className="py-8 px-4">
         <div className="max-w-lg mx-auto">
           <div className="text-center mb-10">
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/10 mb-4">

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useLocation, Link } from "wouter";
-import { Navbar } from "@/components/layout/Navbar";
+
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -51,8 +51,7 @@ export default function Login() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-green-50/30 to-white">
-      <Navbar />
-      <div className="flex items-center justify-center min-h-screen px-4 pt-16">
+      <div className="flex items-center justify-center min-h-[80vh] px-4 py-8">
         <div className="w-full max-w-md">
           <div className="bg-white rounded-3xl shadow-xl border border-slate-100 p-8 md:p-10">
             <div className="text-center mb-8">

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import { Navbar } from "@/components/layout/Navbar";
+
 import { useListCandidates } from "@workspace/api-client-react";
 import { Search, MapPin, Building2, ChevronRight, AlertCircle, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -11,9 +11,7 @@ export default function RecruiterDashboard() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <Navbar />
-      
-      <main className="pt-24 pb-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <main className="py-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mb-10">
           <h1 className="text-3xl font-display font-bold text-slate-900 mb-4">Discover Talent</h1>
           <p className="text-slate-600 text-lg">Search, filter, and review candidates matching your requirements.</p>
