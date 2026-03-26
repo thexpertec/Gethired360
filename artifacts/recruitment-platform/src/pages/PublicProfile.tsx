@@ -317,23 +317,43 @@ export default function PublicProfile() {
                     <h2 className="text-lg font-bold text-slate-900">Work Experience</h2>
                   </div>
                   <div className="space-y-6">
-                    {experience.map((exp: any, i: number) => (
-                      <div key={i} className="relative pl-6 before:absolute before:left-0 before:top-2 before:w-3 before:h-3 before:rounded-full before:bg-primary/20 before:border-2 before:border-primary after:absolute after:left-[5px] after:top-5 after:bottom-0 after:w-0.5 after:bg-slate-100 last:after:hidden">
-                        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1">
-                          <div>
-                            <h3 className="font-bold text-slate-900">{exp.jobTitle || exp.job_title}</h3>
-                            <p className="text-sm text-primary font-semibold">{exp.company}</p>
+                    {experience.map((exp: any, i: number) => {
+                      const company = exp.companyName || exp.company_name || exp.company || "";
+                      const startDt = exp.startDate || exp.start_date || "";
+                      const endDt = exp.endDate || exp.end_date || "";
+                      const currentlyWorking = exp.currentlyWorking || exp.currently_working;
+                      const empType = exp.employmentType || exp.employment_type || "";
+                      const location = exp.location || "";
+                      const responsibilities = exp.keyResponsibilities || exp.key_responsibilities || "";
+                      const achievements = exp.achievements || "";
+                      return (
+                        <div key={i} className="relative pl-6 before:absolute before:left-0 before:top-2 before:w-3 before:h-3 before:rounded-full before:bg-primary/20 before:border-2 before:border-primary after:absolute after:left-[5px] after:top-5 after:bottom-0 after:w-0.5 after:bg-slate-100 last:after:hidden">
+                          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1">
+                            <div>
+                              <h3 className="font-bold text-slate-900">{exp.jobTitle || exp.job_title}</h3>
+                              <p className="text-sm text-primary font-semibold">{company}</p>
+                              {(empType || location) && (
+                                <p className="text-xs text-slate-400 mt-0.5">
+                                  {[empType, location].filter(Boolean).join(" · ")}
+                                </p>
+                              )}
+                            </div>
+                            <span className="inline-flex items-center gap-1 text-xs text-slate-400 bg-slate-50 px-2.5 py-1 rounded-full shrink-0">
+                              <Calendar className="w-3 h-3" />
+                              {startDt || "—"} — {currentlyWorking ? "Present" : endDt || "—"}
+                            </span>
                           </div>
-                          <span className="inline-flex items-center gap-1 text-xs text-slate-400 bg-slate-50 px-2.5 py-1 rounded-full shrink-0">
-                            <Calendar className="w-3 h-3" />
-                            {exp.startDate || exp.start_date} — {exp.endDate || exp.end_date || "Present"}
-                          </span>
+                          {responsibilities && (
+                            <p className="text-sm text-slate-600 mt-2 leading-relaxed">{responsibilities}</p>
+                          )}
+                          {achievements && (
+                            <p className="text-sm text-slate-500 mt-1 leading-relaxed">
+                              <span className="font-medium text-slate-600">Achievements:</span> {achievements}
+                            </p>
+                          )}
                         </div>
-                        {exp.description && (
-                          <p className="text-sm text-slate-600 mt-2 leading-relaxed">{exp.description}</p>
-                        )}
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -347,25 +367,41 @@ export default function PublicProfile() {
                     <h2 className="text-lg font-bold text-slate-900">Education</h2>
                   </div>
                   <div className="space-y-5">
-                    {education.map((edu: any, i: number) => (
-                      <div key={i} className="relative pl-6 before:absolute before:left-0 before:top-2 before:w-3 before:h-3 before:rounded-full before:bg-blue-100 before:border-2 before:border-blue-400 after:absolute after:left-[5px] after:top-5 after:bottom-0 after:w-0.5 after:bg-slate-100 last:after:hidden">
-                        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1">
-                          <div>
-                            <h3 className="font-bold text-slate-900">{edu.degree}</h3>
-                            <p className="text-sm text-blue-600 font-semibold">{edu.institute}</p>
+                    {education.map((edu: any, i: number) => {
+                      const degree = edu.degreeTitle || edu.degree_title || "";
+                      const level = edu.degreeLevel || edu.degree_level || "";
+                      const displayDegree = degree || level;
+                      const displaySub = degree && level ? level : "";
+                      const startYr = edu.startYear || edu.start_year || "";
+                      const endYr = edu.completionYear || edu.completion_year || "";
+                      const currentlyStudying = edu.currentlyStudying || edu.currently_studying;
+                      const percentage = edu.percentage;
+                      return (
+                        <div key={i} className="relative pl-6 before:absolute before:left-0 before:top-2 before:w-3 before:h-3 before:rounded-full before:bg-blue-100 before:border-2 before:border-blue-400 after:absolute after:left-[5px] after:top-5 after:bottom-0 after:w-0.5 after:bg-slate-100 last:after:hidden">
+                          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1">
+                            <div>
+                              <h3 className="font-bold text-slate-900">{displayDegree}</h3>
+                              {displaySub && <p className="text-xs text-slate-500">{displaySub}</p>}
+                              <p className="text-sm text-blue-600 font-semibold">{edu.institute}</p>
+                            </div>
+                            <span className="inline-flex items-center gap-1 text-xs text-slate-400 bg-slate-50 px-2.5 py-1 rounded-full shrink-0">
+                              <Calendar className="w-3 h-3" />
+                              {startYr || "—"} — {currentlyStudying ? "Present" : endYr || "—"}
+                            </span>
                           </div>
-                          <span className="inline-flex items-center gap-1 text-xs text-slate-400 bg-slate-50 px-2.5 py-1 rounded-full shrink-0">
-                            <Calendar className="w-3 h-3" />
-                            {edu.startDate || edu.start_date || "—"} — {edu.endDate || edu.end_date || "Present"}
-                          </span>
+                          {(edu.majorSubjects || edu.major_subjects) && (
+                            <p className="text-sm text-slate-500 mt-1.5">
+                              <span className="font-medium text-slate-600">Subjects:</span> {edu.majorSubjects || edu.major_subjects}
+                            </p>
+                          )}
+                          {percentage && (
+                            <p className="text-sm text-slate-500 mt-0.5">
+                              <span className="font-medium text-slate-600">Grade/Percentage:</span> {percentage}
+                            </p>
+                          )}
                         </div>
-                        {(edu.majorSubjects || edu.major_subjects) && (
-                          <p className="text-sm text-slate-500 mt-1.5">
-                            <span className="font-medium text-slate-600">Subjects:</span> {edu.majorSubjects || edu.major_subjects}
-                          </p>
-                        )}
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
