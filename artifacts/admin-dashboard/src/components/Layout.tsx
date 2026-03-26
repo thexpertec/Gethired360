@@ -1,6 +1,6 @@
 import { useLocation, Link } from "wouter";
 import { useAuth } from "@/lib/auth";
-import { LayoutDashboard, Briefcase, Users, LogOut, ChevronLeft, ChevronRight, Menu, Settings, Layers, Building2, ClipboardList } from "lucide-react";
+import { LayoutDashboard, Briefcase, Users, LogOut, ChevronLeft, ChevronRight, Menu, Settings, Layers, Building2, ClipboardList, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useState } from "react";
@@ -68,6 +68,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               </div>
             </Link>
           ))}
+          <div className="pt-2 mt-2 border-t border-sidebar-border">
+            <a href="/" target="_blank" rel="noopener noreferrer" className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium cursor-pointer transition-colors text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground ${collapsed ? "justify-center" : ""}`}>
+              <Globe className="w-[18px] h-[18px] flex-shrink-0" />
+              {!collapsed && <span>Website</span>}
+            </a>
+          </div>
         </nav>
 
         <div className="border-t border-sidebar-border p-2">

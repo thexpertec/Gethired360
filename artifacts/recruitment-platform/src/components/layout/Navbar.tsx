@@ -188,6 +188,12 @@ export function Navbar({ candidateId }: NavbarProps) {
           >
             <Bookmark className="w-4 h-4" /> Saved Jobs
           </button>
+          <Link
+            href="/jobs"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-medium text-slate-500 hover:text-primary hover:bg-primary/5 transition-colors"
+          >
+            <Briefcase className="w-4 h-4" /> View All Jobs
+          </Link>
           <button
             onClick={() => scrollToSection("account")}
             className="flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-medium text-slate-500 hover:text-primary hover:bg-primary/5 transition-colors"
