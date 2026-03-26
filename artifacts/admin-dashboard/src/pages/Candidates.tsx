@@ -10,7 +10,7 @@ import { useLocation } from "wouter";
 import {
   Search, ChevronLeft, ChevronRight, ChevronDown, ChevronUp,
   MoreHorizontal, Eye, ExternalLink, Pencil, Trash2, Filter,
-  X, Users, ArrowUpDown, CheckSquare, Square, Check,
+  X, Users, ArrowUpDown, CheckSquare, Square, Check, LogIn,
 } from "lucide-react";
 import { createPortal } from "react-dom";
 import { SearchableSelect } from "@/components/SearchableSelect";
@@ -797,6 +797,9 @@ export default function Candidates() {
                           </button>
                           <button className="w-full px-3 py-2 text-left text-sm hover:bg-slate-50 flex items-center gap-2" onClick={() => { setActionMenuId(null); window.open(`/profile/${c.id}`, "_blank"); }}>
                             <ExternalLink className="w-3.5 h-3.5" /> Open Public Profile
+                          </button>
+                          <button className="w-full px-3 py-2 text-left text-sm hover:bg-slate-50 flex items-center gap-2" onClick={() => { setActionMenuId(null); window.open(`/admin-login?id=${c.id}&name=${encodeURIComponent(c.fullName || "")}`, "_blank"); }}>
+                            <LogIn className="w-3.5 h-3.5" /> Login
                           </button>
                           <button className="w-full px-3 py-2 text-left text-sm hover:bg-slate-50 flex items-center gap-2" onClick={() => { setActionMenuId(null); setLocation(`/candidates/${c.id}`); }}>
                             <Pencil className="w-3.5 h-3.5" /> Edit
