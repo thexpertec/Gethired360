@@ -19,6 +19,7 @@ import ContactUs from "@/pages/ContactUs";
 import PrivacyPolicy from "@/pages/PrivacyPolicy";
 import TermsOfService from "@/pages/TermsOfService";
 import Jobs from "@/pages/Jobs";
+import Services from "@/pages/Services";
 import AdminLogin from "@/pages/AdminLogin";
 import NotFound from "@/pages/not-found";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
@@ -82,6 +83,7 @@ function Router() {
       <Route path="/candidate/:id/cv" component={CandidateCV} />
       <Route path="/candidate/:id" component={CandidateDashboard} />
       <Route path="/recruiter/:id" component={RecruiterCandidateView} />
+      <Route path="/services" component={Services} />
       <Route path="/help" component={HelpCenter} />
       <Route path="/contact" component={ContactUs} />
       <Route path="/privacy" component={PrivacyPolicy} />

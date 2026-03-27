@@ -39,6 +39,7 @@ export function Header() {
     { label: "Home", href: "/" },
     { label: "Jobs", href: "/jobs" },
     { label: "CV Builder", href: isHome ? "#cv-builder" : "/#cv-builder" },
+    { label: "Services", href: "/services" },
   ];
 
   const logoBar = (
