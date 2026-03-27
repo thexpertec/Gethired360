@@ -234,8 +234,8 @@ export default function CandidateDetail() {
 
   return (
     <div className="p-6 space-y-5 max-w-5xl">
-      <Button variant="ghost" size="sm" onClick={() => setLocation("/candidates")}>
-        <ArrowLeft className="w-4 h-4 mr-1.5" /> Back to Candidates
+      <Button variant="ghost" size="sm" onClick={() => window.history.length > 1 ? window.history.back() : setLocation("/candidates")}>
+        <ArrowLeft className="w-4 h-4 mr-1.5" /> Back
       </Button>
 
       <div className="bg-white rounded-xl border shadow-sm p-5">
