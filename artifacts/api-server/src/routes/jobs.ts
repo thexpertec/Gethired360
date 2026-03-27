@@ -475,6 +475,31 @@ router.post("/:id/apply", async (req, res) => {
     const { candidateId, coverLetter } = req.body;
     if (!candidateId) return res.status(400).json({ error: "candidateId required" });
 
+    const [profile] = await db.select().from(candidateProfilesTable).where(eq(candidateProfilesTable.id, candidateId));
+    if (!profile) return res.status(404).json({ error: "Candidate not found" });
+
+    const missingFields: string[] = [];
+    if (!profile.phone?.trim()) missingFields.push("Phone");
+    if (!profile.email?.trim()) missingFields.push("Email");
+    if (!profile.country?.trim()) missingFields.push("Country");
+    if (!profile.state?.trim()) missingFields.push("State");
+    if (!profile.city?.trim()) missingFields.push("City");
+    if (!profile.area?.trim()) missingFields.push("Area");
+    if (!profile.professionalSummary?.trim()) missingFields.push("Professional Summary");
+
+    const education = await db.select().from(candidateEducationTable).where(eq(candidateEducationTable.candidateId, candidateId));
+    if (education.length === 0) missingFields.push("Education");
+
+    const skills = await db.select().from(candidateSkillsTable).where(eq(candidateSkillsTable.candidateId, candidateId));
+    if (skills.length === 0) missingFields.push("Skills");
+
+    const prefs = await db.select().from(candidateJobPreferencesTable).where(eq(candidateJobPreferencesTable.candidateId, candidateId));
+    if (prefs.length === 0) missingFields.push("Job Preferences");
+
+    if (missingFields.length > 0) {
+      return res.status(422).json({ error: "incomplete_profile", missingFields });
+    }
+
     const existing = await db.select().from(jobApplicationsTable)
       .where(and(eq(jobApplicationsTable.candidateId, candidateId), eq(jobApplicationsTable.jobId, jobId)));
     if (existing.length > 0) return res.status(409).json({ error: "Already applied" });

@@ -58,6 +58,12 @@ Database schema includes tables for candidate profiles, education, experience, s
 - Filter panel includes Profile Status, Hiring Stage, and Skill Based dropdowns (combination filtering supported)
 - Actions dropdown includes "Login" button to impersonate candidate in their portal (opens new tab via `/admin-login?id=&name=`)
 
+### Job Application Profile Completeness
+- Before applying for any job, these fields must be complete: Phone, Email, Country, State, City, Area, Professional Summary, Education (at least 1 record), Skills (at least 1 record), Job Preferences (must exist)
+- Backend validation in `POST /api/jobs/:id/apply` returns 422 `{ error: "incomplete_profile", missingFields: [...] }` when any required field is missing
+- Frontend apply modals (both `JobDetail.tsx` and `JobsSection.tsx`) display amber warning with missing field badges and "Go to Dashboard" link when profile is incomplete; Submit button is hidden until profile is complete
+- All modal close paths (backdrop, X button, Cancel) properly reset the missing fields state
+
 ### Education Grade Display
 - All education grades displayed as percentage only (no GPA/CGPA)
 - Label reads "Percentage" or "Percentage (%)" across candidate portal form, candidate dashboard cards, admin candidate detail table, CV template, and public profile
