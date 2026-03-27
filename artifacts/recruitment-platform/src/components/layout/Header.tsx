@@ -35,18 +35,11 @@ export function Header() {
     return () => window.removeEventListener("scroll", h);
   }, []);
 
-  const navLinks = stored
-    ? [
-        { label: "Home", href: "/" },
-        { label: "Jobs", href: "/jobs" },
-        { label: "My Dashboard", href: `/candidate/${stored.id}` },
-      ]
-    : [
-        { label: "Home", href: "/" },
-        { label: "Jobs", href: "/jobs" },
-        { label: "CV Builder", href: isHome ? "#cv-builder" : "/#cv-builder" },
-        { label: "How It Works", href: isHome ? "#how-it-works" : "/#how-it-works" },
-      ];
+  const navLinks = [
+    { label: "Home", href: "/" },
+    { label: "Jobs", href: "/jobs" },
+    { label: "CV Builder", href: isHome ? "#cv-builder" : "/#cv-builder" },
+  ];
 
   const logoBar = (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-16">
