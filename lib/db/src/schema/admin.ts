@@ -65,8 +65,9 @@ export const activityLogsTable = pgTable("activity_logs", {
 export const employersTable = pgTable("employers", {
   id: serial("id").primaryKey(),
   employerName: text("employer_name").notNull(),
-  email: text("email").notNull(),
+  email: text("email").notNull().unique(),
   phone: text("phone"),
+  passwordHash: text("password_hash"),
   designation: text("designation"),
   companyName: text("company_name").notNull(),
   industry: text("industry"),
