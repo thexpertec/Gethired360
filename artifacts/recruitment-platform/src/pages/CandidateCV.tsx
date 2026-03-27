@@ -300,7 +300,7 @@ export default function CandidateCV() {
                       <div style={{ fontSize: "8.5pt", color: BODY, marginTop: 2 }}>
                         {edu.majorSubjects && <span>{edu.majorSubjects}</span>}
                         {edu.majorSubjects && edu.percentage && <span> · </span>}
-                        {edu.percentage && <span style={{ fontWeight: 600 }}>{edu.percentage}</span>}
+                        {edu.percentage && <span style={{ fontWeight: 600 }}>{edu.percentage}{!/[%]/.test(edu.percentage) ? "%" : ""}</span>}
                       </div>
                     )}
                   </div>

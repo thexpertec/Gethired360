@@ -512,7 +512,7 @@ export default function CandidateDetail() {
                     <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Subjects</th>
                     <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Start Year</th>
                     <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">End Year</th>
-                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Grade / %</th>
+                    <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Percentage</th>
                     <th className="px-4 py-2.5 font-semibold text-slate-600 text-xs whitespace-nowrap">Status</th>
                   </tr>
                 </thead>
@@ -525,7 +525,7 @@ export default function CandidateDetail() {
                       <td className="px-4 py-3 text-slate-600 max-w-[180px] truncate" title={e.majorSubjects}>{e.majorSubjects || "—"}</td>
                       <td className="px-4 py-3 text-slate-600">{e.startYear || "—"}</td>
                       <td className="px-4 py-3 text-slate-600">{e.currentlyStudying ? "Present" : e.completionYear || "—"}</td>
-                      <td className="px-4 py-3 text-slate-600">{e.percentage ? `${e.percentage}%` : e.grade || "—"}</td>
+                      <td className="px-4 py-3 text-slate-600">{e.percentage ? `${e.percentage}${!/[%]/.test(e.percentage) ? "%" : ""}` : "—"}</td>
                       <td className="px-4 py-3">
                         <Badge variant={e.currentlyStudying ? "default" : "secondary"} className="text-xs">
                           {e.currentlyStudying ? "Ongoing" : "Completed"}

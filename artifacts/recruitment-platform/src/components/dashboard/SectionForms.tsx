@@ -126,7 +126,7 @@ export function EducationSection({ candidateId }: { candidateId: number }) {
             <div><div className="text-xs text-slate-400 mb-0.5">Institute</div><div className="text-sm font-medium text-slate-700">{e.institute}</div></div>
             <div><div className="text-xs text-slate-400 mb-0.5">Major Subjects</div><div className="text-sm text-slate-700">{e.majorSubjects}</div></div>
             <div><div className="text-xs text-slate-400 mb-0.5">Duration</div><div className="text-sm text-slate-700">{e.startYear && `${e.startYear} – `}{e.currentlyStudying ? "Present" : e.completionYear}</div></div>
-            {e.percentage && <div><div className="text-xs text-slate-400 mb-0.5">Grade / GPA</div><div className="text-sm text-slate-700">{e.percentage}</div></div>}
+            {e.percentage && <div><div className="text-xs text-slate-400 mb-0.5">Percentage</div><div className="text-sm text-slate-700">{e.percentage}{!/[%]/.test(e.percentage) ? "%" : ""}</div></div>}
           </div>
         </Card>
       ))}
@@ -164,7 +164,7 @@ function EduForm({ form, s }: { form: any; s: (k: string, v: any) => void }) {
       <div><Label required>Institute / University</Label><Input value={form.institute} onChange={e => s("institute", e.target.value)} placeholder="FAST National University" /></div>
       <div><Label>Start Year</Label><Input value={form.startYear} onChange={e => s("startYear", e.target.value)} placeholder="2019" /></div>
       <div><Label>{form.currentlyStudying ? "Completion Year (disabled)" : "Completion Year"}</Label><Input value={form.completionYear} onChange={e => s("completionYear", e.target.value)} placeholder="2023" disabled={form.currentlyStudying} /></div>
-      <div><Label>Percentage / GPA</Label><Input value={form.percentage} onChange={e => s("percentage", e.target.value)} placeholder="85% / 3.8 GPA" /></div>
+      <div><Label>Percentage (%)</Label><Input value={form.percentage} onChange={e => s("percentage", e.target.value)} placeholder="e.g. 85%" /></div>
       <div className="flex items-center gap-2 pt-5"><label className="flex items-center gap-2 cursor-pointer text-sm text-slate-600"><input type="checkbox" checked={form.currentlyStudying} onChange={e => s("currentlyStudying", e.target.checked)} className="rounded" /> Currently Studying</label></div>
     </div>
   );

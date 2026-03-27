@@ -352,12 +352,14 @@ router.get("/:id/education", async (req, res) => {
 
 router.post("/:id/education", async (req, res) => {
   const id = parseInt(req.params.id);
+  if (req.body.percentage) req.body.percentage = normalizePercentage(req.body.percentage);
   const [record] = await db.insert(candidateEducationTable).values({ candidateId: id, ...req.body }).returning();
   res.status(201).json(formatEducation(record));
 });
 
 router.put("/:id/education/:educationId", async (req, res) => {
   const educationId = parseInt(req.params.educationId);
+  if (req.body.percentage) req.body.percentage = normalizePercentage(req.body.percentage);
   const [record] = await db.update(candidateEducationTable).set(req.body).where(eq(candidateEducationTable.id, educationId)).returning();
   res.json(formatEducation(record));
 });
@@ -629,6 +631,18 @@ function formatCandidate(c: any) {
     createdAt: (c.createdAt ?? c.created_at)?.toISOString?.() ?? c.createdAt ?? c.created_at,
     updatedAt: (c.updatedAt ?? c.updated_at)?.toISOString?.() ?? c.updatedAt ?? c.updated_at,
   };
+}
+
+function normalizePercentage(val: string): string {
+  if (!val) return val;
+  const gpaMatch = val.match(/^([\d.]+)\s*(gpa|cgpa)$/i);
+  if (gpaMatch) {
+    const gpa = parseFloat(gpaMatch[1]);
+    return `${Math.round(gpa * 100 / 4)}%`;
+  }
+  const num = val.replace(/[^0-9.]/g, "");
+  if (num && !val.includes("%")) return `${num}%`;
+  return val;
 }
 
 function formatEducation(e: any) {

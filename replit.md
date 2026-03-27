@@ -58,6 +58,13 @@ Database schema includes tables for candidate profiles, education, experience, s
 - Filter panel includes Profile Status, Hiring Stage, and Skill Based dropdowns (combination filtering supported)
 - Actions dropdown includes "Login" button to impersonate candidate in their portal (opens new tab via `/admin-login?id=&name=`)
 
+### Education Grade Display
+- All education grades displayed as percentage only (no GPA/CGPA)
+- Label reads "Percentage" or "Percentage (%)" across candidate portal form, candidate dashboard cards, admin candidate detail table, CV template, and public profile
+- Backend `normalizePercentage()` in candidates.ts auto-converts GPA/CGPA values to percentage on create/update
+- If value lacks "%" suffix, it is auto-appended in frontend display
+- Existing GPA data in DB was bulk-converted to percentage (GPA × 100/4)
+
 ### Email & Phone Verification
 - OTP-based verification flow for candidate email and phone
 - API: POST `/api/candidates/verification/send-otp` and POST `/api/candidates/verification/verify-otp`

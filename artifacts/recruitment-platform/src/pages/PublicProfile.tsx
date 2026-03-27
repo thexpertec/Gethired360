@@ -399,7 +399,7 @@ export default function PublicProfile() {
                           )}
                           {percentage && (
                             <p className="text-sm text-slate-500 mt-0.5">
-                              <span className="font-medium text-slate-600">Grade/Percentage:</span> {percentage}
+                              <span className="font-medium text-slate-600">Percentage:</span> {percentage}{!/[%]/.test(percentage) ? "%" : ""}
                             </p>
                           )}
                         </div>
