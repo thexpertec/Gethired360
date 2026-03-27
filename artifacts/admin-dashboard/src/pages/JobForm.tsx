@@ -393,9 +393,20 @@ export default function JobForm() {
       updateMutation.mutate({
         ...form,
         status: action === "draft" ? "draft" : "open",
+        employerId: form.employerId || null,
+        department: form.department || null,
+        joiningDate: form.joiningDate || null,
         salaryMin: form.salaryMin || null, salaryMax: form.salaryMax || null,
+        experienceMin: form.experienceMin || null, experienceMax: form.experienceMax || null,
         assignedRecruiterId: form.assignedRecruiterId || null,
         applicationDeadline: form.applicationDeadline || null,
+        requiredEducation: form.requiredEducation || null,
+        requiredDegree: form.requiredDegree || null,
+        jobOverview: form.jobOverview || null,
+        responsibilities: form.responsibilities || null,
+        requirements: form.requirements || null,
+        benefits: form.benefits || null,
+        notes: form.notes || null,
         lastUpdatedById: user?.id,
       });
     } else {

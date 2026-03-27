@@ -337,8 +337,8 @@ router.patch("/jobs/:id/section", async (req, res) => {
 
     for (const field of fields) {
       if (data[field] !== undefined) {
-        if (field === "applicationDeadline" && data[field]) {
-          updateData[field] = new Date(data[field]);
+        if (field === "applicationDeadline") {
+          updateData[field] = data[field] ? new Date(data[field]) : null;
         } else {
           updateData[field] = data[field];
         }
@@ -385,8 +385,8 @@ router.put("/jobs/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     const { skillIds, ...data } = req.body;
-    if (data.applicationDeadline) data.applicationDeadline = new Date(data.applicationDeadline);
-    if (data.joiningDate) data.joiningDate = new Date(data.joiningDate);
+    data.applicationDeadline = data.applicationDeadline ? new Date(data.applicationDeadline) : null;
+    data.joiningDate = data.joiningDate ? new Date(data.joiningDate) : null;
     data.updatedAt = new Date();
     const [job] = await db.update(publishedJobsTable).set(data).where(eq(publishedJobsTable.id, id)).returning();
     if (!job) return res.status(404).json({ error: "Job not found" });
