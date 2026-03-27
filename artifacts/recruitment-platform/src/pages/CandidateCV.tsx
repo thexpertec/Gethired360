@@ -316,7 +316,7 @@ export default function CandidateCV() {
                   <div key={i} style={{ marginBottom: i < certifications.length - 1 ? 10 : 0, pageBreakInside: "avoid" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                       <div>
-                        <div style={{ fontSize: "10pt", fontWeight: 700, color: DARK }}>{cert.certificationName}</div>
+                        <div style={{ fontSize: "10pt", fontWeight: 700, color: DARK }}>{cert.certificationTitle || cert.certificationName}</div>
                         {cert.issuingOrganization && (
                           <div style={{ fontSize: "9pt", color: ACCENT, fontWeight: 500 }}>{cert.issuingOrganization}</div>
                         )}
@@ -336,13 +336,13 @@ export default function CandidateCV() {
                 <h2 className="cv-section-title">Projects</h2>
                 {projects.map((proj: any, i: number) => (
                   <div key={i} style={{ marginBottom: i < projects.length - 1 ? 12 : 0, pageBreakInside: "avoid" }}>
-                    <div style={{ fontSize: "10pt", fontWeight: 700, color: DARK }}>{proj.projectName}</div>
+                    <div style={{ fontSize: "10pt", fontWeight: 700, color: DARK }}>{proj.projectTitle || proj.projectName}</div>
                     {proj.description && (
                       <p style={{ fontSize: "9pt", color: BODY, margin: "2px 0 0", lineHeight: 1.55 }}>{proj.description}</p>
                     )}
-                    {proj.technologiesUsed && (
+                    {(proj.toolsTechnologies || proj.technologiesUsed) && (
                       <p style={{ fontSize: "8.5pt", color: MUTED, margin: "3px 0 0" }}>
-                        <span style={{ fontWeight: 600 }}>Tech:</span> {proj.technologiesUsed}
+                        <span style={{ fontWeight: 600 }}>Tech:</span> {proj.toolsTechnologies || proj.technologiesUsed}
                       </p>
                     )}
                   </div>
