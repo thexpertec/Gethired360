@@ -15,22 +15,23 @@ import {
 import { createPortal } from "react-dom";
 import { SearchableSelect } from "@/components/SearchableSelect";
 
-const HIRING_STAGES = ["applied", "shortlisted", "interviewed", "recommended", "hired", "rejected"];
+const HIRING_STAGES = ["applied", "screening", "shortlisted", "interview", "offered", "hired", "rejected"];
 
 const HIRING_STAGE_LABELS: Record<string, string> = {
-  applied: "Applied", shortlisted: "Shortlisted", interviewed: "Interviewed",
-  recommended: "Recommended", hired: "Hired", rejected: "Rejected",
+  applied: "Applied", screening: "Screening", shortlisted: "Shortlisted",
+  interview: "Interview", offered: "Offered", hired: "Hired", rejected: "Rejected",
   new: "Applied", pending: "Applied", reviewed: "Applied",
-  screening: "Applied", interview_scheduled: "Interviewed",
-  interview_completed: "Interviewed", evaluation: "Interviewed",
-  on_hold: "Applied",
+  interviewed: "Interview", recommended: "Offered",
+  interview_scheduled: "Interview", interview_completed: "Interview",
+  evaluation: "Interview", on_hold: "Applied",
 };
 
 const HIRING_STAGE_COLORS: Record<string, string> = {
   applied: "bg-slate-100 text-slate-700",
+  screening: "bg-amber-100 text-amber-700",
   shortlisted: "bg-indigo-100 text-indigo-700",
-  interviewed: "bg-purple-100 text-purple-700",
-  recommended: "bg-emerald-100 text-emerald-700",
+  interview: "bg-purple-100 text-purple-700",
+  offered: "bg-cyan-100 text-cyan-700",
   hired: "bg-green-100 text-green-800",
   rejected: "bg-red-100 text-red-700",
 };

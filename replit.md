@@ -52,7 +52,7 @@ Database schema includes tables for candidate profiles, education, experience, s
 
 ### Admin Candidates Table
 - **Profile Status** (global): New, Reviewed, Verified, Blacklisted — inline dropdown, stored in `candidate_profiles.profile_status`
-- **Hiring Stage** (global): Applied, Shortlisted, Interviewed, Recommended, Hired, Rejected — inline dropdown, stored in `candidate_profiles.current_stage`
+- **Hiring Stage** (global): Applied, Screening, Shortlisted, Interview, Offered, Hired, Rejected — unified across Candidates table, Jobs applicants, CandidateDetail, and Pipeline view; inline dropdown stored in `candidate_profiles.current_stage`; changes from Jobs applicants auto-sync to candidate profile and vice versa
 - **Skill Based** (global): Blue Collar, Grey Collar, White Collar, New Collar — inline dropdown with unassign, stored in `candidate_profiles.skill_based`
 - All three editable directly in table with auto-save and toast feedback
 - Filter panel includes Profile Status, Hiring Stage, and Skill Based dropdowns (combination filtering supported)

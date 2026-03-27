@@ -14,24 +14,24 @@ import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 
 const STAGES = [
-  "new", "reviewed", "screening", "shortlisted",
-  "interview_scheduled", "interview_completed", "evaluation",
-  "recommended", "hired", "rejected", "on_hold",
+  "applied", "screening", "shortlisted", "interview",
+  "offered", "hired", "rejected",
 ];
 const STAGE_LABELS: Record<string, string> = {
-  new: "New", reviewed: "Reviewed", screening: "Screening",
-  shortlisted: "Shortlisted", interview_scheduled: "Interview Scheduled",
-  interview_completed: "Interview Completed", evaluation: "Evaluation",
-  recommended: "Recommended", hired: "Hired", rejected: "Rejected",
-  on_hold: "On Hold", pending: "New",
+  applied: "Applied", screening: "Screening", shortlisted: "Shortlisted",
+  interview: "Interview", offered: "Offered", hired: "Hired", rejected: "Rejected",
+  new: "Applied", reviewed: "Applied", pending: "Applied",
+  interviewed: "Interview", recommended: "Offered",
+  interview_scheduled: "Interview", interview_completed: "Interview",
+  evaluation: "Interview", on_hold: "Applied",
 };
 const STAGE_COLORS: Record<string, string> = {
-  new: "bg-slate-100 text-slate-700", reviewed: "bg-blue-100 text-blue-700",
-  screening: "bg-cyan-100 text-cyan-700", shortlisted: "bg-indigo-100 text-indigo-700",
-  interview_scheduled: "bg-purple-100 text-purple-700", interview_completed: "bg-violet-100 text-violet-700",
-  evaluation: "bg-amber-100 text-amber-700", recommended: "bg-emerald-100 text-emerald-700",
-  hired: "bg-green-100 text-green-800", rejected: "bg-red-100 text-red-700",
-  on_hold: "bg-orange-100 text-orange-700", pending: "bg-slate-100 text-slate-700",
+  applied: "bg-slate-100 text-slate-700", screening: "bg-amber-100 text-amber-700",
+  shortlisted: "bg-indigo-100 text-indigo-700", interview: "bg-purple-100 text-purple-700",
+  offered: "bg-cyan-100 text-cyan-700", hired: "bg-green-100 text-green-800",
+  rejected: "bg-red-100 text-red-700",
+  new: "bg-slate-100 text-slate-700", pending: "bg-slate-100 text-slate-700",
+  reviewed: "bg-blue-100 text-blue-700",
 };
 
 function Section({ title, icon: Icon, children, defaultOpen = true }: { title: string; icon: any; children: React.ReactNode; defaultOpen?: boolean }) {

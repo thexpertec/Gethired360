@@ -558,6 +558,7 @@ router.put("/applications/:id/status", async (req, res) => {
     const { status } = req.body;
     const [app] = await db.update(jobApplicationsTable).set({ status, updatedAt: new Date() }).where(eq(jobApplicationsTable.id, id)).returning();
     if (!app) return res.status(404).json({ error: "Application not found" });
+    await db.update(candidateProfilesTable).set({ currentStage: status, updatedAt: new Date() }).where(eq(candidateProfilesTable.id, app.candidateId));
     logActivity("application", id, "status_changed", `Application #${id} status changed to ${status}`);
     res.json(app);
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
