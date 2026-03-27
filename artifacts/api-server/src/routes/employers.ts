@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { employersTable } from "@workspace/db/schema";
-import { eq } from "drizzle-orm";
+import { employersTable, employerRequirementsTable } from "@workspace/db/schema";
+import { eq, desc } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 
 const router = Router();
@@ -126,6 +126,80 @@ router.get("/me/:id", async (req, res) => {
   } catch (err) {
     console.error("Employer me error:", err);
     return res.status(500).json({ error: "Failed to fetch employer profile." });
+  }
+});
+
+router.post("/requirements", async (req, res) => {
+  try {
+    const {
+      employerId, companyName, contactPerson, contactEmail, contactPhone,
+      jobTitle, department, jobCategory, jobSubcategory,
+      numberOfPositions, jobType, workMode, location,
+      experienceMin, experienceMax, requiredEducation, requiredDegree,
+      requiredSkills, preferredCertifications,
+      salaryMin, salaryMax, salaryNegotiable, joiningDate,
+      jobDescription, responsibilities, additionalRequirements, benefits,
+    } = req.body;
+
+    if (!companyName || !jobTitle) {
+      return res.status(400).json({ error: "Company name and job title are required." });
+    }
+
+    const [requirement] = await db
+      .insert(employerRequirementsTable)
+      .values({
+        employerId: employerId ? parseInt(employerId) : null,
+        companyName,
+        contactPerson: contactPerson || null,
+        contactEmail: contactEmail || null,
+        contactPhone: contactPhone || null,
+        jobTitle,
+        department: department || null,
+        jobCategory: jobCategory || null,
+        jobSubcategory: jobSubcategory || null,
+        numberOfPositions: numberOfPositions ? parseInt(numberOfPositions) : 1,
+        jobType: jobType || "Full-time",
+        workMode: workMode || "On-site",
+        location: location || null,
+        experienceMin: experienceMin ? parseInt(experienceMin) : null,
+        experienceMax: experienceMax ? parseInt(experienceMax) : null,
+        requiredEducation: requiredEducation || null,
+        requiredDegree: requiredDegree || null,
+        requiredSkills: requiredSkills || [],
+        preferredCertifications: preferredCertifications || [],
+        salaryMin: salaryMin ? parseInt(salaryMin) : null,
+        salaryMax: salaryMax ? parseInt(salaryMax) : null,
+        salaryNegotiable: salaryNegotiable || false,
+        joiningDate: joiningDate || null,
+        jobDescription: jobDescription || null,
+        responsibilities: responsibilities || null,
+        additionalRequirements: additionalRequirements || null,
+        benefits: benefits || null,
+        submittedBy: contactPerson || companyName,
+        status: "submitted",
+      })
+      .returning();
+
+    return res.status(201).json(requirement);
+  } catch (err) {
+    console.error("Employer requirements submit error:", err);
+    return res.status(500).json({ error: "Failed to submit requirements." });
+  }
+});
+
+router.get("/requirements/:employerId", async (req, res) => {
+  try {
+    const employerId = parseInt(req.params.employerId);
+    const requirements = await db
+      .select()
+      .from(employerRequirementsTable)
+      .where(eq(employerRequirementsTable.employerId, employerId))
+      .orderBy(desc(employerRequirementsTable.createdAt));
+
+    return res.json(requirements);
+  } catch (err) {
+    console.error("Employer requirements list error:", err);
+    return res.status(500).json({ error: "Failed to fetch requirements." });
   }
 });
 

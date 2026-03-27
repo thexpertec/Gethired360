@@ -105,11 +105,11 @@ export default function EmployerDashboard() {
             <div className="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center mb-4">
               <Briefcase className="w-6 h-6 text-blue-600" />
             </div>
-            <h3 className="font-bold text-slate-900 mb-1">Post a Job</h3>
-            <p className="text-sm text-slate-500 mb-4">Create a new job listing and reach thousands of candidates.</p>
-            <Link href="/contact">
+            <h3 className="font-bold text-slate-900 mb-1">Explore Packages</h3>
+            <p className="text-sm text-slate-500 mb-4">View our hiring packages and choose the best plan for your needs.</p>
+            <Link href="/services">
               <button className="w-full py-2.5 bg-blue-600 text-white text-sm font-bold rounded-xl hover:bg-blue-700 transition-colors">
-                Post a Job
+                View Packages
               </button>
             </Link>
           </div>
@@ -120,9 +120,9 @@ export default function EmployerDashboard() {
             </div>
             <h3 className="font-bold text-slate-900 mb-1">Submit Requirements</h3>
             <p className="text-sm text-slate-500 mb-4">Tell us what you need and we'll find the perfect candidates.</p>
-            <Link href="/services">
+            <Link href={`/employer/${profile.id}/requirements`}>
               <button className="w-full py-2.5 bg-green-600 text-white text-sm font-bold rounded-xl hover:bg-green-700 transition-colors">
-                View Packages
+                Submit Requirements
               </button>
             </Link>
           </div>

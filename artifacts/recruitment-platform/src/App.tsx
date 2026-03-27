@@ -24,6 +24,7 @@ import AdminLogin from "@/pages/AdminLogin";
 import EmployerRegister from "@/pages/EmployerRegister";
 import EmployerLogin from "@/pages/EmployerLogin";
 import EmployerDashboard from "@/pages/EmployerDashboard";
+import EmployerRequirements from "@/pages/EmployerRequirements";
 import NotFound from "@/pages/not-found";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 
@@ -92,6 +93,7 @@ function Router() {
       <Route path="/recruiter/:id" component={RecruiterCandidateView} />
       <Route path="/employer-register" component={EmployerRegister} />
       <Route path="/employer-login" component={EmployerLogin} />
+      <Route path="/employer/:id/requirements" component={EmployerRequirements} />
       <Route path="/employer/:id" component={EmployerDashboard} />
       <Route path="/services" component={Services} />
       <Route path="/help" component={HelpCenter} />
