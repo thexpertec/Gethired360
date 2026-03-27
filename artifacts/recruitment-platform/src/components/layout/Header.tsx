@@ -76,7 +76,7 @@ export function Header() {
             Sign In
           </Link>
         )}
-        <Link href="/register" className="hidden sm:flex items-center gap-1.5 px-5 py-2.5 bg-primary text-white font-semibold text-sm shadow-md shadow-primary/20 hover:bg-primary/90 hover:-translate-y-0.5 transition-all">
+        <Link href="/employer-register" className="hidden sm:flex items-center gap-1.5 px-5 py-2.5 bg-primary text-white font-semibold text-sm shadow-md shadow-primary/20 hover:bg-primary/90 hover:-translate-y-0.5 transition-all">
           Post a Job <ArrowRight className="w-4 h-4" />
         </Link>
       </div>

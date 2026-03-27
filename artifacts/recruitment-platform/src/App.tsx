@@ -21,6 +21,9 @@ import TermsOfService from "@/pages/TermsOfService";
 import Jobs from "@/pages/Jobs";
 import Services from "@/pages/Services";
 import AdminLogin from "@/pages/AdminLogin";
+import EmployerRegister from "@/pages/EmployerRegister";
+import EmployerLogin from "@/pages/EmployerLogin";
+import EmployerDashboard from "@/pages/EmployerDashboard";
 import NotFound from "@/pages/not-found";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 
@@ -38,8 +41,12 @@ function SiteLayout({ children }: { children: React.ReactNode }) {
 
   const isCV = /^\/candidate\/\d+\/cv$/.test(location);
   const isAdminLogin = location === "/admin-login";
+  const isEmployerPortal =
+    location === "/employer-login" ||
+    location === "/employer-register" ||
+    /^\/employer\/\d+/.test(location);
 
-  if (isCV || isAdminLogin) {
+  if (isCV || isAdminLogin || isEmployerPortal) {
     return <>{children}</>;
   }
 
@@ -83,6 +90,9 @@ function Router() {
       <Route path="/candidate/:id/cv" component={CandidateCV} />
       <Route path="/candidate/:id" component={CandidateDashboard} />
       <Route path="/recruiter/:id" component={RecruiterCandidateView} />
+      <Route path="/employer-register" component={EmployerRegister} />
+      <Route path="/employer-login" component={EmployerLogin} />
+      <Route path="/employer/:id" component={EmployerDashboard} />
       <Route path="/services" component={Services} />
       <Route path="/help" component={HelpCenter} />
       <Route path="/contact" component={ContactUs} />

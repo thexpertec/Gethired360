@@ -157,6 +157,9 @@ export default function Login() {
               <Link href="/register" className="block w-full py-3 text-center text-base font-bold border-2 border-primary text-primary hover:bg-primary hover:text-white transition-colors">
                 Register as Candidate
               </Link>
+              <p className="text-xs text-slate-400 mt-4">
+                Are you an employer? <Link href="/employer-login" className="text-blue-600 font-semibold hover:underline">Sign in as Employer</Link>
+              </p>
             </div>
           </div>
         </div>
