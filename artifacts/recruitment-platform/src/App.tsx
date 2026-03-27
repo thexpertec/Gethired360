@@ -4,6 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { Navbar } from "@/components/layout/Navbar";
 
 import Home from "@/pages/Home";
 import Login from "@/pages/Login";
@@ -42,6 +43,22 @@ function SiteLayout({ children }: { children: React.ReactNode }) {
   }
 
   const isHome = location === "/" || location === "";
+
+  const isCandidatePortal =
+    location === "/login" ||
+    location === "/register" ||
+    /^\/candidate\/\d+$/.test(location) ||
+    /^\/profile\/\d+$/.test(location) ||
+    /^\/recruiter\/\d+$/.test(location);
+
+  if (isCandidatePortal) {
+    return (
+      <>
+        <Navbar />
+        {children}
+      </>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col">

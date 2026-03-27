@@ -35,7 +35,7 @@ export default function CreateJob() {
     title: "", company: "GetHired360", location: "", jobType: "Full-time", workMode: "On-site",
     jobCategory: "", numberOfPositions: 1, experienceMin: 0, experienceMax: 0,
     requiredEducation: "", salaryMin: 0, salaryMax: 0, salaryNegotiable: false,
-    requiredSkills: [] as string[], description: "", jobOverview: "", responsibilities: "",
+    requiredSkills: [] as string[], skillIds: [] as number[], description: "", jobOverview: "", responsibilities: "",
     requirements: "", benefits: "", notes: "", status: "draft",
     applicationDeadline: "", assignedRecruiterId: 0,
   });
@@ -148,6 +148,8 @@ export default function CreateJob() {
           <div className="space-y-1.5">
             <Label>Required Skills</Label>
             <SkillCategoryPicker
+              selectedSkillIds={form.skillIds}
+              onChangeIds={(ids) => set("skillIds", ids)}
               selectedSkills={form.requiredSkills}
               onChange={(skills) => set("requiredSkills", skills)}
             />
