@@ -63,6 +63,10 @@ export async function verifySmtpConnection(): Promise<boolean> {
   }
 }
 
+function appUrl(): string {
+  return process.env.APP_URL || "https://gethired360.com";
+}
+
 export function buildEmailTemplate(content: string, title?: string): string {
   return `<!DOCTYPE html>
 <html>
@@ -106,111 +110,202 @@ export function buildEmailTemplate(content: string, title?: string): string {
 </html>`;
 }
 
+function btn(label: string, href: string, color = "#16a34a"): string {
+  return `<table cellpadding="0" cellspacing="0" style="margin:24px 0;"><tr><td style="background-color:${color};border-radius:8px;padding:12px 28px;"><a href="${href}" style="color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;">${label}</a></td></tr></table>`;
+}
+
+function p(text: string): string {
+  return `<p style="margin:0 0 16px;color:#475569;font-size:15px;line-height:1.6;">${text}</p>`;
+}
+
+function heading(text: string): string {
+  return `<h2 style="margin:0 0 16px;color:#0f172a;font-size:22px;">${text}</h2>`;
+}
+
+function infoBox(text: string, bgColor = "#eff6ff", borderColor = "#bfdbfe", textColor = "#1e40af"): string {
+  return `<div style="background-color:${bgColor};border:1px solid ${borderColor};border-radius:12px;padding:16px 20px;margin:16px 0;"><p style="margin:0;color:${textColor};font-size:14px;line-height:1.6;">${text}</p></div>`;
+}
+
+interface TemplateVars {
+  first_name: string;
+  job_title?: string;
+  company_name?: string;
+  login_link?: string;
+  reset_link?: string;
+}
+
 export const emailTemplates = {
-  candidateWelcome(name: string) {
+  registration_candidate({ first_name, login_link }: TemplateVars) {
+    const link = login_link || `${appUrl()}/login`;
     return {
-      subject: "Welcome to GetHired360!",
-      html: buildEmailTemplate(`
-        <h2 style="margin:0 0 16px;color:#0f172a;font-size:22px;">Welcome aboard, ${name}!</h2>
-        <p style="margin:0 0 16px;color:#475569;font-size:15px;line-height:1.6;">
-          Your candidate account has been created successfully. You're now ready to explore thousands of job opportunities tailored to your skills.
-        </p>
-        <table cellpadding="0" cellspacing="0" style="margin:24px 0;">
-          <tr>
-            <td style="background-color:#16a34a;border-radius:8px;padding:12px 28px;">
-              <a href="${process.env.APP_URL || "https://gethired360.com"}/login" style="color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;">
-                Complete Your Profile
-              </a>
-            </td>
-          </tr>
-        </table>
-        <p style="margin:0;color:#475569;font-size:14px;line-height:1.6;">
-          A complete profile increases your chances of getting matched with the right jobs. Start by adding your education, skills, and work experience.
-        </p>
-      `, "Welcome to GetHired360"),
+      subject: "Welcome to GetHired360 — Your Account is Ready",
+      html: buildEmailTemplate(
+        heading("Welcome to GetHired360!") +
+        p(`Hi ${first_name},`) +
+        p("Thank you for registering with GetHired360. Your candidate account has been created successfully.") +
+        p("You can now browse job listings, set up your profile, and start applying for positions that match your skills and experience.") +
+        p("A complete profile helps our system match you with the right opportunities. We recommend adding your education, skills, and work history as a first step.") +
+        btn("Log In to Your Account", link) +
+        p("If you did not create this account, please ignore this email."),
+        "Welcome to GetHired360"
+      ),
     };
   },
 
-  employerWelcome(name: string, companyName: string) {
+  registration_employer({ first_name, company_name, login_link }: TemplateVars) {
+    const link = login_link || `${appUrl()}/employer-login`;
     return {
-      subject: "Welcome to GetHired360 — Employer Portal",
-      html: buildEmailTemplate(`
-        <h2 style="margin:0 0 16px;color:#0f172a;font-size:22px;">Welcome, ${name}!</h2>
-        <p style="margin:0 0 16px;color:#475569;font-size:15px;line-height:1.6;">
-          Your employer account for <strong>${companyName}</strong> has been created. You can now submit hiring requirements and explore our recruitment packages.
-        </p>
-        <table cellpadding="0" cellspacing="0" style="margin:24px 0;">
-          <tr>
-            <td style="background-color:#2563eb;border-radius:8px;padding:12px 28px;">
-              <a href="${process.env.APP_URL || "https://gethired360.com"}/employer-login" style="color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;">
-                Go to Dashboard
-              </a>
-            </td>
-          </tr>
-        </table>
-        <p style="margin:0;color:#475569;font-size:14px;line-height:1.6;">
-          Need help with hiring? Check out our <a href="${process.env.APP_URL || "https://gethired360.com"}/services" style="color:#2563eb;font-weight:600;">hiring packages</a> or contact our recruitment team.
-        </p>
-      `, "Welcome to GetHired360"),
+      subject: "Welcome to GetHired360 — Employer Account Created",
+      html: buildEmailTemplate(
+        heading("Welcome to GetHired360!") +
+        p(`Hi ${first_name},`) +
+        p(`Your employer account for <strong>${company_name || "your company"}</strong> has been created successfully.`) +
+        p("You can now submit hiring requirements, explore our recruitment packages, and let our team find the best candidates for your open positions.") +
+        p("Our recruitment experts are ready to help you hire quickly and reliably.") +
+        btn("Go to Employer Dashboard", link, "#2563eb") +
+        p("If you did not create this account, please ignore this email."),
+        "Welcome to GetHired360"
+      ),
     };
   },
 
-  requirementSubmitted(name: string, jobTitle: string, companyName: string) {
+  forgot_password({ first_name, reset_link }: TemplateVars) {
+    const link = reset_link || `${appUrl()}/reset-password`;
     return {
-      subject: `Requirement Received: ${jobTitle} — GetHired360`,
-      html: buildEmailTemplate(`
-        <h2 style="margin:0 0 16px;color:#0f172a;font-size:22px;">Requirement Received!</h2>
-        <p style="margin:0 0 16px;color:#475569;font-size:15px;line-height:1.6;">
-          Hi ${name}, we've received your hiring requirement for <strong>${jobTitle}</strong> at <strong>${companyName}</strong>.
-        </p>
-        <div style="background-color:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:16px 20px;margin:16px 0;">
-          <p style="margin:0;color:#166534;font-size:14px;font-weight:600;">What happens next?</p>
-          <ul style="margin:8px 0 0;padding-left:20px;color:#166534;font-size:14px;line-height:1.8;">
-            <li>Our recruitment team will review your requirement</li>
-            <li>We'll start sourcing candidates within 24-48 hours</li>
-            <li>You'll receive shortlisted profiles directly</li>
-          </ul>
-        </div>
-        <p style="margin:16px 0 0;color:#475569;font-size:14px;line-height:1.6;">
-          If you have any questions, reach out to us at <a href="mailto:info@gethired360.com" style="color:#2563eb;font-weight:600;">info@gethired360.com</a>.
-        </p>
-      `, `Requirement Received: ${jobTitle}`),
+      subject: "Reset Your Password — GetHired360",
+      html: buildEmailTemplate(
+        heading("Password Reset Request") +
+        p(`Hi ${first_name},`) +
+        p("We received a request to reset your password. Click the button below to set a new password. This link will expire in 1 hour.") +
+        btn("Reset My Password", link, "#dc2626") +
+        p("If you did not request a password reset, you can safely ignore this email. Your account remains secure.") +
+        p(`<span style="color:#94a3b8;font-size:13px;">If the button does not work, copy and paste this link into your browser: ${link}</span>`),
+        "Reset Your Password"
+      ),
     };
   },
 
-  applicationReceived(candidateName: string, jobTitle: string, companyName: string) {
+  application_submitted({ first_name, job_title, company_name, login_link }: TemplateVars) {
+    const link = login_link || `${appUrl()}/login`;
     return {
-      subject: `Application Submitted: ${jobTitle} at ${companyName}`,
-      html: buildEmailTemplate(`
-        <h2 style="margin:0 0 16px;color:#0f172a;font-size:22px;">Application Submitted!</h2>
-        <p style="margin:0 0 16px;color:#475569;font-size:15px;line-height:1.6;">
-          Hi ${candidateName}, your application for <strong>${jobTitle}</strong> at <strong>${companyName}</strong> has been received successfully.
-        </p>
-        <div style="background-color:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:16px 20px;margin:16px 0;">
-          <p style="margin:0;color:#1e40af;font-size:14px;">
-            Our team will review your profile and get back to you. Keep your profile updated for the best match results.
-          </p>
-        </div>
-        <table cellpadding="0" cellspacing="0" style="margin:24px 0;">
-          <tr>
-            <td style="background-color:#16a34a;border-radius:8px;padding:12px 28px;">
-              <a href="${process.env.APP_URL || "https://gethired360.com"}/login" style="color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;">
-                View My Applications
-              </a>
-            </td>
-          </tr>
-        </table>
-      `, `Application Submitted: ${jobTitle}`),
+      subject: `Application Submitted — ${job_title || "New Position"}`,
+      html: buildEmailTemplate(
+        heading("Application Submitted Successfully") +
+        p(`Hi ${first_name},`) +
+        p(`Your application for <strong>${job_title}</strong> at <strong>${company_name}</strong> has been received.`) +
+        p("Our recruitment team will review your profile and get back to you with an update. In the meantime, make sure your profile is up to date for the best results.") +
+        btn("View My Applications", link) +
+        p("Thank you for choosing GetHired360. We wish you the best of luck."),
+        `Application Submitted — ${job_title}`
+      ),
+    };
+  },
+
+  shortlisted({ first_name, job_title, company_name, login_link }: TemplateVars) {
+    const link = login_link || `${appUrl()}/login`;
+    return {
+      subject: `You Have Been Shortlisted — ${job_title || "Position Update"}`,
+      html: buildEmailTemplate(
+        heading("Great News — You Are Shortlisted!") +
+        p(`Hi ${first_name},`) +
+        p(`Congratulations! You have been shortlisted for the position of <strong>${job_title}</strong> at <strong>${company_name}</strong>.`) +
+        p("Our team is reviewing shortlisted candidates and will contact you soon with the next steps. Please make sure your contact details are correct.") +
+        btn("View Application Status", link) +
+        p("Keep an eye on your email and phone for further updates from our team."),
+        `Shortlisted — ${job_title}`
+      ),
+    };
+  },
+
+  interviewed({ first_name, job_title, company_name, login_link }: TemplateVars) {
+    const link = login_link || `${appUrl()}/login`;
+    return {
+      subject: `Interview Update — ${job_title || "Position Update"}`,
+      html: buildEmailTemplate(
+        heading("Interview Completed") +
+        p(`Hi ${first_name},`) +
+        p(`Thank you for attending the interview for <strong>${job_title}</strong> at <strong>${company_name}</strong>.`) +
+        p("Our team is currently evaluating all candidates. We will share the outcome with you as soon as a decision is made. We appreciate your time and effort.") +
+        btn("Check Application Status", link) +
+        p("If you have any questions, feel free to reach out to our team."),
+        `Interview Update — ${job_title}`
+      ),
+    };
+  },
+
+  offered({ first_name, job_title, company_name, login_link }: TemplateVars) {
+    const link = login_link || `${appUrl()}/login`;
+    return {
+      subject: `Job Offer — ${job_title || "New Opportunity"} at ${company_name || "Company"}`,
+      html: buildEmailTemplate(
+        heading("You Have Received a Job Offer!") +
+        p(`Hi ${first_name},`) +
+        p(`We are pleased to inform you that you have been offered the position of <strong>${job_title}</strong> at <strong>${company_name}</strong>.`) +
+        p("Please log in to your account to review the offer details. Our team will also reach out to discuss the next steps, including joining date and documentation.") +
+        btn("Review Offer Details", link, "#2563eb") +
+        p("Congratulations once again. We look forward to welcoming you on board."),
+        `Job Offer — ${job_title}`
+      ),
+    };
+  },
+
+  rejected({ first_name, job_title, company_name, login_link }: TemplateVars) {
+    const link = login_link || `${appUrl()}/jobs`;
+    return {
+      subject: `Application Update — ${job_title || "Position Update"}`,
+      html: buildEmailTemplate(
+        heading("Application Update") +
+        p(`Hi ${first_name},`) +
+        p(`Thank you for your interest in the <strong>${job_title}</strong> position at <strong>${company_name}</strong>.`) +
+        p("After careful review, we regret to inform you that we have decided to move forward with other candidates at this time. This does not reflect on your abilities, and we encourage you to apply for other positions.") +
+        btn("Browse More Jobs", link) +
+        p("We appreciate the time you invested in the process. We wish you all the best in your job search."),
+        `Application Update — ${job_title}`
+      ),
+    };
+  },
+
+  hired({ first_name, job_title, company_name, login_link }: TemplateVars) {
+    const link = login_link || `${appUrl()}/login`;
+    return {
+      subject: `Welcome Aboard — ${job_title || "New Role"} at ${company_name || "Company"}`,
+      html: buildEmailTemplate(
+        heading("Welcome Aboard!") +
+        p(`Hi ${first_name},`) +
+        p(`We are excited to confirm that you have been hired for the position of <strong>${job_title}</strong> at <strong>${company_name}</strong>.`) +
+        p("Our team will reach out shortly with your joining details, documentation requirements, and onboarding information. Please keep your phone and email accessible.") +
+        btn("Go to Dashboard", link, "#16a34a") +
+        p("Congratulations and welcome to the team. We are glad to have helped you find your next opportunity."),
+        `Welcome Aboard — ${job_title}`
+      ),
+    };
+  },
+
+  requirementSubmitted({ first_name, job_title, company_name }: TemplateVars) {
+    return {
+      subject: `Requirement Received — ${job_title || "New Position"}`,
+      html: buildEmailTemplate(
+        heading("Hiring Requirement Received") +
+        p(`Hi ${first_name},`) +
+        p(`We have received your hiring requirement for <strong>${job_title}</strong> at <strong>${company_name}</strong>.`) +
+        infoBox(
+          "<strong>What happens next:</strong><br>Our recruitment team will review your requirement and begin sourcing candidates within 24 to 48 hours. You will receive shortlisted profiles directly.",
+          "#f0fdf4", "#bbf7d0", "#166534"
+        ) +
+        p('If you have any questions, contact us at <a href="mailto:info@gethired360.com" style="color:#2563eb;font-weight:600;">info@gethired360.com</a>.'),
+        `Requirement Received — ${job_title}`
+      ),
     };
   },
 
   adminNotification(subject: string, message: string) {
     return {
       subject: `[Admin] ${subject}`,
-      html: buildEmailTemplate(`
-        <h2 style="margin:0 0 16px;color:#0f172a;font-size:22px;">${subject}</h2>
-        <p style="margin:0;color:#475569;font-size:15px;line-height:1.6;">${message}</p>
-      `, subject),
+      html: buildEmailTemplate(
+        heading(subject) +
+        p(message),
+        subject
+      ),
     };
   },
 };

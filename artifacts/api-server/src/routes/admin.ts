@@ -1,4 +1,5 @@
 import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
+import { sendEmail, emailTemplates } from "../lib/email";
 import { db } from "@workspace/db";
 import {
   adminUsersTable,
@@ -560,6 +561,24 @@ router.put("/applications/:id/status", async (req, res) => {
     if (!app) return res.status(404).json({ error: "Application not found" });
     await db.update(candidateProfilesTable).set({ currentStage: status, updatedAt: new Date() }).where(eq(candidateProfilesTable.id, app.candidateId));
     logActivity("application", id, "status_changed", `Application #${id} status changed to ${status}`);
+
+    const STAGE_EMAIL_MAP: Record<string, keyof typeof emailTemplates> = {
+      shortlisted: "shortlisted",
+      interview: "interviewed",
+      offered: "offered",
+      rejected: "rejected",
+      hired: "hired",
+    };
+    const templateKey = STAGE_EMAIL_MAP[status];
+    if (templateKey && typeof emailTemplates[templateKey] === "function") {
+      const [candidate] = await db.select({ fullName: candidateProfilesTable.fullName, email: candidateProfilesTable.email }).from(candidateProfilesTable).where(eq(candidateProfilesTable.id, app.candidateId));
+      const [job] = await db.select({ title: publishedJobsTable.title, company: publishedJobsTable.company }).from(publishedJobsTable).where(eq(publishedJobsTable.id, app.jobId));
+      if (candidate?.email && job) {
+        const tmpl = (emailTemplates[templateKey] as Function)({ first_name: candidate.fullName, job_title: job.title, company_name: job.company });
+        sendEmail({ to: candidate.email, ...tmpl }).catch(() => {});
+      }
+    }
+
     res.json(app);
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
@@ -1077,6 +1096,26 @@ router.post("/evaluations", async (req, res) => {
     }).returning();
 
     logActivity("evaluation", ev.id, "created", `Interview evaluation created for candidate ${candidateId} - Round ${interviewRound || 1}`, undefined, interviewerName);
+
+    const DECISION_STAGE_MAP: Record<string, string> = { reject: "rejected", hire: "hired", recommended: "offered", next_interview: "interview" };
+    const mappedStage = DECISION_STAGE_MAP[finalDecision];
+    if (mappedStage && (applicationId || ev.applicationId)) {
+      const appId = applicationId || ev.applicationId;
+      await db.update(jobApplicationsTable).set({ status: mappedStage, updatedAt: new Date() }).where(eq(jobApplicationsTable.id, appId));
+      await db.update(candidateProfilesTable).set({ currentStage: mappedStage, updatedAt: new Date() }).where(eq(candidateProfilesTable.id, candidateId));
+
+      const STAGE_EMAIL_MAP: Record<string, keyof typeof emailTemplates> = { offered: "offered", rejected: "rejected", hired: "hired" };
+      const tmplKey = STAGE_EMAIL_MAP[mappedStage];
+      if (tmplKey && typeof emailTemplates[tmplKey] === "function") {
+        const [cand] = await db.select({ fullName: candidateProfilesTable.fullName, email: candidateProfilesTable.email }).from(candidateProfilesTable).where(eq(candidateProfilesTable.id, candidateId));
+        const [j] = await db.select({ title: publishedJobsTable.title, company: publishedJobsTable.company }).from(publishedJobsTable).where(eq(publishedJobsTable.id, jobId));
+        if (cand?.email && j) {
+          const tmpl = (emailTemplates[tmplKey] as Function)({ first_name: cand.fullName, job_title: j.title, company_name: j.company });
+          sendEmail({ to: cand.email, ...tmpl }).catch(() => {});
+        }
+      }
+    }
+
     res.json(ev);
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
@@ -1107,6 +1146,27 @@ router.put("/evaluations/:id", async (req, res) => {
 
     const [ev] = await db.update(interviewEvaluationsTable).set(updates).where(eq(interviewEvaluationsTable.id, id)).returning();
     if (!ev) return res.status(404).json({ error: "Evaluation not found" });
+
+    if (finalDecision) {
+      const DECISION_STAGE_MAP: Record<string, string> = { reject: "rejected", hire: "hired", recommended: "offered", next_interview: "interview" };
+      const mappedStage = DECISION_STAGE_MAP[finalDecision];
+      if (mappedStage && ev.applicationId) {
+        await db.update(jobApplicationsTable).set({ status: mappedStage, updatedAt: new Date() }).where(eq(jobApplicationsTable.id, ev.applicationId));
+        await db.update(candidateProfilesTable).set({ currentStage: mappedStage, updatedAt: new Date() }).where(eq(candidateProfilesTable.id, ev.candidateId));
+
+        const STAGE_EMAIL_MAP: Record<string, keyof typeof emailTemplates> = { offered: "offered", rejected: "rejected", hired: "hired" };
+        const tmplKey = STAGE_EMAIL_MAP[mappedStage];
+        if (tmplKey && typeof emailTemplates[tmplKey] === "function") {
+          const [cand] = await db.select({ fullName: candidateProfilesTable.fullName, email: candidateProfilesTable.email }).from(candidateProfilesTable).where(eq(candidateProfilesTable.id, ev.candidateId));
+          const [j] = await db.select({ title: publishedJobsTable.title, company: publishedJobsTable.company }).from(publishedJobsTable).where(eq(publishedJobsTable.id, ev.jobId));
+          if (cand?.email && j) {
+            const tmpl = (emailTemplates[tmplKey] as Function)({ first_name: cand.fullName, job_title: j.title, company_name: j.company });
+            sendEmail({ to: cand.email, ...tmpl }).catch(() => {});
+          }
+        }
+      }
+    }
+
     res.json(ev);
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });

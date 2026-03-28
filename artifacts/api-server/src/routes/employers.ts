@@ -47,7 +47,7 @@ router.post("/register", async (req, res) => {
         email: employersTable.email,
       });
 
-    const welcomeEmail = emailTemplates.employerWelcome(employer.employerName, employer.companyName);
+    const welcomeEmail = emailTemplates.registration_employer({ first_name: employer.employerName, company_name: employer.companyName });
     sendEmail({ to: employer.email, ...welcomeEmail }).catch(() => {});
 
     return res.status(201).json(employer);
@@ -185,11 +185,7 @@ router.post("/requirements", async (req, res) => {
       .returning();
 
     if (contactEmail) {
-      const reqEmail = emailTemplates.requirementSubmitted(
-        contactPerson || companyName,
-        jobTitle,
-        companyName
-      );
+      const reqEmail = emailTemplates.requirementSubmitted({ first_name: contactPerson || companyName, job_title: jobTitle, company_name: companyName });
       sendEmail({ to: contactEmail, ...reqEmail }).catch(() => {});
     }
 

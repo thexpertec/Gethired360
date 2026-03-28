@@ -227,7 +227,7 @@ router.post("/", async (req, res) => {
       })
       .returning();
 
-    const welcomeEmail = emailTemplates.candidateWelcome(candidate.fullName);
+    const welcomeEmail = emailTemplates.registration_candidate({ first_name: candidate.fullName });
     sendEmail({ to: candidate.email, ...welcomeEmail }).catch(() => {});
 
     res.status(201).json(formatCandidate(candidate));

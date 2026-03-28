@@ -85,6 +85,16 @@ Database schema includes tables for candidate profiles, education, experience, s
 - DB table: `interview_evaluations` with skills evaluation, other evaluation, red flags, overall rating, final decision
 - API: CRUD endpoints under `/api/admin/evaluations` plus prefill from candidate profile
 - JobDetail applicants table shows evaluation summary columns (Round, Rating, Decision, Interviewer, Evaluated) with Evaluate/Re-evaluate action button
+- Evaluation final decisions auto-sync to application status: reject→rejected, hire→hired, recommended→offered, next_interview→interview
+- Lifecycle emails triggered automatically on status changes and evaluation decisions
+
+### Email Notification System
+- SMTP email service at `artifacts/api-server/src/lib/email.ts` using Nodemailer
+- Templates: registration_candidate, registration_employer, forgot_password, application_submitted, shortlisted, interviewed, offered, rejected, hired, requirementSubmitted, adminNotification
+- Dynamic variables: `first_name`, `job_title`, `company_name`, `login_link`, `reset_link`
+- Lifecycle emails triggered from: candidate/employer registration, job application, application status changes (shortlisted/interview/offered/rejected/hired), evaluation decisions, requirement submissions
+- All sends are fire-and-forget (`.catch(() => {})`) — non-blocking
+- Env vars: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM_NAME, SMTP_FROM_EMAIL, ADMIN_NOTIFICATION_EMAIL
 
 ### Requirements Payment & T&C Module
 - 6 new columns on `employer_requirements` table: `termsAndConditions` (text), `proposedCharges` (numeric for decimal support), `chargesType` (text, default "per_hire"), `chargesNotes` (text), `paymentStatus` (text, default "unpaid"), `payments` (jsonb array)

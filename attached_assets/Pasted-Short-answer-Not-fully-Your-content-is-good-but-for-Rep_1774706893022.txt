@@ -1,0 +1,107 @@
+Short answer: **Not fully.**
+Your content is good, but for **Replit / AI builder (like Ghostwriter / Agents)** you need a more **structured, instruction-based prompt**.
+
+Right now it’s:
+❌ Human-readable
+❌ Not optimized for automation
+❌ Missing schema, variables, and output format
+
+---
+
+# ✅ **Replit-Friendly Prompt (Optimized Version)**
+
+Use this instead 👇
+
+---
+
+## **MASTER PROMPT FOR REPLIT (EMAIL SYSTEM)**
+
+Create an email notification system for a recruitment platform called **Gethired360**.
+
+### **Requirements:**
+
+* Use clean, professional English (simple wording)
+* Each email must include:
+
+  * Subject
+  * Email body
+  * Dynamic variables (placeholders)
+* Keep tone friendly and professional
+* Output must be in **JSON format**
+* Each email should be modular (easy to plug into backend)
+
+---
+
+## **Dynamic Variables to Use**
+
+* {{first_name}}
+* {{job_title}}
+* {{company_name}}
+* {{login_link}}
+* {{reset_link}}
+
+---
+
+## **Email Events (Triggers)**
+
+Create templates for the following events:
+
+1. registration_candidate
+2. registration_employer
+3. forgot_password
+4. application_submitted
+5. shortlisted
+6. interviewed
+7. offered
+8. rejected
+9. hired
+
+---
+
+## **Output Format (STRICT JSON)**
+
+```json
+{
+  "registration_candidate": {
+    "subject": "",
+    "body": ""
+  },
+  "registration_employer": {
+    "subject": "",
+    "body": ""
+  }
+}
+```
+
+---
+
+## **Extra Instructions**
+
+* Keep each email under 120–150 words
+* Avoid complex vocabulary
+* Make CTA clear (e.g., login, next step)
+* Do not include emojis
+* Do not include explanations, only JSON
+
+---
+
+# ✅ **Why This Works on Replit**
+
+* Structured → easy for backend integration
+* JSON → plug directly into APIs
+* Variables → ready for dynamic rendering
+* Clear triggers → easy automation
+
+---
+
+# 🔥 PRO TIP (Very Important)
+
+If you're using Replit AI Agent, add this line:
+
+> “Generate production-ready code for sending these emails using Node.js (Express) and Nodemailer.”
+
+---
+
+If you want, I can next:
+✅ Convert this into **ready-to-use backend code (Node.js / Firebase / Supabase)**
+✅ Or create **email HTML designs (beautiful UI templates)** 🚀

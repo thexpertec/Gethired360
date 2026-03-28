@@ -519,7 +519,7 @@ router.post("/:id/apply", async (req, res) => {
         }).catch(() => {});
 
         if (profile.email) {
-          const appEmail = emailTemplates.applicationReceived(profile.fullName, job.title, job.company || "");
+          const appEmail = emailTemplates.application_submitted({ first_name: profile.fullName, job_title: job.title, company_name: job.company || "" });
           sendEmail({ to: profile.email, ...appEmail }).catch(() => {});
         }
       }
