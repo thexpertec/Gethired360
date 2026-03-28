@@ -6,7 +6,7 @@ import {
   ArrowRight, Briefcase, MapPin, DollarSign, Clock, Search, ChevronRight,
   CheckCircle2, Sparkles, Target, Zap, Users, Shield, FileText, Send,
   Building2, Star, Award, Bookmark, BookmarkCheck,
-  Clock3,
+  Clock3, UserPlus, Palette, Download, Eye,
 } from "lucide-react";
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -536,6 +536,25 @@ function CVBuilderSection() {
             </div>
             <h2 className="text-3xl md:text-4xl font-display font-bold text-white mb-4">Professional CV Builder</h2>
             <p className="text-white/60 max-w-xl mx-auto mb-8 text-lg">Generate a polished, ATS-friendly CV from your profile in seconds. No design skills needed.</p>
+
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-10 max-w-3xl mx-auto">
+              {[
+                { icon: UserPlus, step: "1", title: "Sign Up", desc: "Create your free account" },
+                { icon: FileText, step: "2", title: "Fill Profile", desc: "Add skills & experience" },
+                { icon: Palette, step: "3", title: "Pick Template", desc: "Choose a professional layout" },
+                { icon: Download, step: "4", title: "Download CV", desc: "Export as polished PDF" },
+              ].map((item) => (
+                <div key={item.step} className="bg-white/10 backdrop-blur-sm border border-white/10 rounded-xl p-3.5 text-center hover:bg-white/15 transition-all">
+                  <div className="w-9 h-9 rounded-lg bg-primary/20 flex items-center justify-center mx-auto mb-2">
+                    <item.icon className="w-4.5 h-4.5 text-primary" />
+                  </div>
+                  <span className="text-[10px] font-bold text-primary/70 uppercase tracking-wider">Step {item.step}</span>
+                  <h4 className="font-semibold text-white text-sm mt-0.5">{item.title}</h4>
+                  <p className="text-xs text-white/50 mt-0.5 leading-snug">{item.desc}</p>
+                </div>
+              ))}
+            </div>
+
             <Link
               href={stored ? `/candidate/${stored.id}#documents` : "/register"}
               className="flex sm:inline-flex items-center justify-center gap-2 w-full sm:w-auto px-8 py-3.5 bg-white text-slate-900 font-semibold shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all"
