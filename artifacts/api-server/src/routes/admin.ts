@@ -1729,4 +1729,218 @@ router.post("/requirements/:id/convert", async (req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
 
+// ═══════════════════════════════════════════════════════════════════════════
+// EMAIL MANAGEMENT MODULE
+// ═══════════════════════════════════════════════════════════════════════════
+
+router.get("/email/config", async (_req, res) => {
+  try {
+    const { isEmailConfigured, verifySmtpConnection } = await import("../lib/email");
+    const configured = isEmailConfigured();
+
+    const config = {
+      configured,
+      host: process.env.SMTP_HOST || "Not set",
+      port: process.env.SMTP_PORT || "Not set",
+      user: process.env.SMTP_USER ? `${process.env.SMTP_USER.substring(0, 3)}***` : "Not set",
+      fromName: process.env.SMTP_FROM_NAME || "GetHired360",
+      fromEmail: process.env.SMTP_FROM_EMAIL || process.env.SMTP_USER || "Not set",
+      adminNotificationEmail: process.env.ADMIN_NOTIFICATION_EMAIL || "Not set",
+      secure: process.env.SMTP_SECURE === "true",
+      connectionStatus: "unknown" as string,
+    };
+
+    if (configured) {
+      try {
+        const ok = await verifySmtpConnection();
+        config.connectionStatus = ok ? "connected" : "failed";
+      } catch {
+        config.connectionStatus = "failed";
+      }
+    } else {
+      config.connectionStatus = "not_configured";
+    }
+
+    res.json(config);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/email/templates", async (_req, res) => {
+  try {
+    const templates = [
+      {
+        id: "registration_candidate",
+        name: "Candidate Registration",
+        trigger: "When a new candidate registers",
+        variables: ["first_name", "login_link"],
+        category: "Registration",
+      },
+      {
+        id: "registration_employer",
+        name: "Employer Registration",
+        trigger: "When a new employer registers",
+        variables: ["first_name", "company_name", "login_link"],
+        category: "Registration",
+      },
+      {
+        id: "forgot_password",
+        name: "Forgot Password",
+        trigger: "When a user requests a password reset",
+        variables: ["first_name", "reset_link"],
+        category: "Authentication",
+      },
+      {
+        id: "application_submitted",
+        name: "Application Submitted",
+        trigger: "When a candidate applies for a job",
+        variables: ["first_name", "job_title", "company_name", "login_link"],
+        category: "Applications",
+      },
+      {
+        id: "shortlisted",
+        name: "Candidate Shortlisted",
+        trigger: "When application status changes to shortlisted",
+        variables: ["first_name", "job_title", "company_name", "login_link"],
+        category: "Pipeline",
+      },
+      {
+        id: "interviewed",
+        name: "Interview Completed",
+        trigger: "When application status changes to interview",
+        variables: ["first_name", "job_title", "company_name", "login_link"],
+        category: "Pipeline",
+      },
+      {
+        id: "offered",
+        name: "Job Offer",
+        trigger: "When application status changes to offered or evaluation decision is 'Recommended'",
+        variables: ["first_name", "job_title", "company_name", "login_link"],
+        category: "Pipeline",
+      },
+      {
+        id: "rejected",
+        name: "Application Rejected",
+        trigger: "When application status changes to rejected or evaluation decision is 'Reject'",
+        variables: ["first_name", "job_title", "company_name", "login_link"],
+        category: "Pipeline",
+      },
+      {
+        id: "hired",
+        name: "Candidate Hired",
+        trigger: "When application status changes to hired or evaluation decision is 'Hire'",
+        variables: ["first_name", "job_title", "company_name", "login_link"],
+        category: "Pipeline",
+      },
+      {
+        id: "requirementSubmitted",
+        name: "Requirement Received",
+        trigger: "When an employer submits a hiring requirement",
+        variables: ["first_name", "job_title", "company_name"],
+        category: "Requirements",
+      },
+      {
+        id: "adminNotification",
+        name: "Admin Notification",
+        trigger: "System notifications sent to admin email",
+        variables: ["subject", "message"],
+        category: "System",
+      },
+    ];
+    res.json({ templates });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/email/triggers", async (_req, res) => {
+  try {
+    const triggers = [
+      { event: "Candidate Registration", template: "registration_candidate", endpoint: "POST /api/candidates", status: "active" },
+      { event: "Employer Registration", template: "registration_employer", endpoint: "POST /api/employers/register", status: "active" },
+      { event: "Job Application", template: "application_submitted", endpoint: "POST /api/jobs/:id/apply", status: "active" },
+      { event: "Stage: Shortlisted", template: "shortlisted", endpoint: "PUT /api/admin/applications/:id/status", status: "active" },
+      { event: "Stage: Interview", template: "interviewed", endpoint: "PUT /api/admin/applications/:id/status", status: "active" },
+      { event: "Stage: Offered", template: "offered", endpoint: "PUT /api/admin/applications/:id/status", status: "active" },
+      { event: "Stage: Rejected", template: "rejected", endpoint: "PUT /api/admin/applications/:id/status", status: "active" },
+      { event: "Stage: Hired", template: "hired", endpoint: "PUT /api/admin/applications/:id/status", status: "active" },
+      { event: "Evaluation → Reject", template: "rejected", endpoint: "POST/PUT /api/admin/evaluations", status: "active" },
+      { event: "Evaluation → Hire", template: "hired", endpoint: "POST/PUT /api/admin/evaluations", status: "active" },
+      { event: "Evaluation → Recommended", template: "offered", endpoint: "POST/PUT /api/admin/evaluations", status: "active" },
+      { event: "Requirement Submitted", template: "requirementSubmitted", endpoint: "POST /api/employers/requirements", status: "active" },
+      { event: "Admin Alert (New Requirement)", template: "adminNotification", endpoint: "POST /api/employers/requirements", status: "active" },
+      { event: "Forgot Password", template: "forgot_password", endpoint: "Not yet implemented", status: "pending" },
+    ];
+    res.json({ triggers });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/email/test", async (req, res) => {
+  try {
+    const { to, templateId } = req.body;
+    if (!to) return res.status(400).json({ error: "Recipient email required" });
+
+    const { sendEmail, emailTemplates: templates, isEmailConfigured } = await import("../lib/email");
+    if (!isEmailConfigured()) {
+      return res.status(400).json({ error: "SMTP is not configured. Please set SMTP_USER and SMTP_PASS environment variables." });
+    }
+
+    const sampleVars = {
+      first_name: "Test User",
+      job_title: "Software Engineer",
+      company_name: "Acme Corp",
+      login_link: process.env.APP_URL || "https://gethired360.com",
+      reset_link: (process.env.APP_URL || "https://gethired360.com") + "/reset-password?token=sample",
+    };
+
+    let email: { subject: string; html: string };
+    const tmplKey = templateId as keyof typeof templates;
+    if (tmplKey && typeof templates[tmplKey] === "function") {
+      if (tmplKey === "adminNotification") {
+        email = (templates[tmplKey] as Function)("Test Admin Notification", "This is a test notification from GetHired360 email system.");
+      } else {
+        email = (templates[tmplKey] as Function)(sampleVars);
+      }
+    } else {
+      email = (templates.registration_candidate as Function)(sampleVars);
+    }
+
+    const ok = await sendEmail({ to, ...email });
+    if (ok) {
+      res.json({ success: true, message: `Test email sent to ${to}` });
+    } else {
+      res.status(500).json({ error: "Failed to send test email. Check SMTP configuration." });
+    }
+  } catch (e: any) {
+    console.error(e);
+    res.status(500).json({ error: e.message || "Failed to send test email" });
+  }
+});
+
+router.get("/email/preview/:templateId", async (req, res) => {
+  try {
+    const { emailTemplates: templates } = await import("../lib/email");
+    const templateId = req.params.templateId;
+
+    const sampleVars = {
+      first_name: "Ahmed Hassan",
+      job_title: "Senior Software Engineer",
+      company_name: "TechVentures Pakistan",
+      login_link: process.env.APP_URL || "https://gethired360.com",
+      reset_link: (process.env.APP_URL || "https://gethired360.com") + "/reset-password?token=sample123",
+    };
+
+    const tmplKey = templateId as keyof typeof templates;
+    if (!tmplKey || typeof templates[tmplKey] !== "function") {
+      return res.status(404).json({ error: "Template not found" });
+    }
+
+    let email: { subject: string; html: string };
+    if (tmplKey === "adminNotification") {
+      email = (templates[tmplKey] as Function)("New Hiring Requirement Received", "A new requirement for Senior Software Engineer has been submitted by TechVentures Pakistan.");
+    } else {
+      email = (templates[tmplKey] as Function)(sampleVars);
+    }
+
+    res.json({ subject: email.subject, html: email.html });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
 export default router;

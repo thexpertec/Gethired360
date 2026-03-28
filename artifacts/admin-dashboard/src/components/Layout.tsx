@@ -1,6 +1,6 @@
 import { useLocation, Link } from "wouter";
 import { useAuth } from "@/lib/auth";
-import { LayoutDashboard, Briefcase, Users, LogOut, ChevronLeft, ChevronRight, Menu, Settings, Layers, Building2, ClipboardList, Globe } from "lucide-react";
+import { LayoutDashboard, Briefcase, Users, LogOut, ChevronLeft, ChevronRight, Menu, Settings, Layers, Building2, ClipboardList, Globe, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useState } from "react";
@@ -12,6 +12,7 @@ const navItems = [
   { path: "/employers", label: "Employers", icon: Building2 },
   { path: "/requirements", label: "Requirements", icon: ClipboardList },
   { path: "/skills", label: "Skills", icon: Layers },
+  { path: "/email", label: "Email", icon: Mail },
 ];
 
 export default function Layout({ children }: { children: React.ReactNode }) {

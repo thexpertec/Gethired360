@@ -95,6 +95,12 @@ Database schema includes tables for candidate profiles, education, experience, s
 - Lifecycle emails triggered from: candidate/employer registration, job application, application status changes (shortlisted/interview/offered/rejected/hired), evaluation decisions, requirement submissions
 - All sends are fire-and-forget (`.catch(() => {})`) — non-blocking
 - Env vars: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM_NAME, SMTP_FROM_EMAIL, ADMIN_NOTIFICATION_EMAIL
+- **Admin Email Management page** at `/admin/email` with 4 tabs:
+  - Configuration: SMTP settings overview, connection status, test connection button, quick summary stats
+  - Templates: All 11 templates grouped by category with live HTML preview modal
+  - Triggers: Table of all 14 email trigger events with status (active/pending)
+  - Send Test: Send test emails using any template to verify SMTP configuration
+- API: GET `/api/admin/email/config`, `/email/templates`, `/email/triggers`, `/email/preview/:templateId`, POST `/email/test`
 
 ### Requirements Payment & T&C Module
 - 6 new columns on `employer_requirements` table: `termsAndConditions` (text), `proposedCharges` (numeric for decimal support), `chargesType` (text, default "per_hire"), `chargesNotes` (text), `paymentStatus` (text, default "unpaid"), `payments` (jsonb array)

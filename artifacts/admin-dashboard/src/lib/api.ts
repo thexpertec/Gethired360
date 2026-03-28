@@ -100,4 +100,10 @@ export const api = {
   updateSkill: (id: number, data: { name: string; categoryId?: number; subcategoryId?: number }) => request(`/skills/${id}`, { method: "PUT", body: JSON.stringify(data) }),
   deleteSkill: (id: number) => request(`/skills/${id}`, { method: "DELETE" }),
   bulkImportSkills: (records: { category: string; subcategory: string; skill: string }[]) => request("/skills/bulk-import", { method: "POST", body: JSON.stringify({ records }) }),
+
+  getEmailConfig: () => request("/email/config"),
+  getEmailTemplates: () => request("/email/templates"),
+  getEmailTriggers: () => request("/email/triggers"),
+  sendTestEmail: (to: string, templateId?: string) => request("/email/test", { method: "POST", body: JSON.stringify({ to, templateId }) }),
+  previewEmailTemplate: (templateId: string) => request(`/email/preview/${templateId}`),
 };
