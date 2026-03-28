@@ -318,7 +318,7 @@ export default function Jobs() {
             <Link href="/register" className="inline-flex items-center gap-2 px-6 py-2.5 bg-primary text-white text-sm font-semibold rounded-xl hover:bg-primary/90 transition-colors">
               Get Started <ArrowRight className="w-4 h-4" />
             </Link>
-            <Link href="/cv-builder" className="inline-flex items-center gap-2 px-6 py-2.5 bg-white/10 text-white text-sm font-semibold rounded-xl hover:bg-white/20 border border-white/20 transition-colors">
+            <Link href="/#cv-builder" className="inline-flex items-center gap-2 px-6 py-2.5 bg-white/10 text-white text-sm font-semibold rounded-xl hover:bg-white/20 border border-white/20 transition-colors">
               <FileText className="w-4 h-4" /> Build Your CV
             </Link>
           </div>
