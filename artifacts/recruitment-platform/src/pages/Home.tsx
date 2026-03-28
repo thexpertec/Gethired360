@@ -101,7 +101,7 @@ function HeroSlider() {
           <Link href="#jobs" className="w-full sm:w-auto px-8 py-3.5 bg-primary text-white font-semibold shadow-lg shadow-primary/25 hover:shadow-xl hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2">
             Find Jobs <Search className="w-5 h-5" />
           </Link>
-          <Link href="/register" className="w-full sm:w-auto px-8 py-3.5 bg-white text-slate-900 border border-slate-200 font-semibold shadow-sm hover:border-primary/30 hover:bg-slate-50 transition-all flex items-center justify-center gap-2">
+          <Link href="/employer-register" className="w-full sm:w-auto px-8 py-3.5 bg-white text-slate-900 border border-slate-200 font-semibold shadow-sm hover:border-primary/30 hover:bg-slate-50 transition-all flex items-center justify-center gap-2">
             Post a Job <Send className="w-5 h-5" />
           </Link>
         </div>
