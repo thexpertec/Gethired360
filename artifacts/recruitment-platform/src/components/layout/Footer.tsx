@@ -10,8 +10,17 @@ function getStoredCandidate(): { id: number; name: string } | null {
   return null;
 }
 
+function getStoredEmployer(): { id: number } | null {
+  try {
+    const id = localStorage.getItem("employerId");
+    if (id && !isNaN(Number(id))) return { id: Number(id) };
+  } catch {}
+  return null;
+}
+
 export function Footer() {
   const stored = getStoredCandidate();
+  const employerStored = getStoredEmployer();
 
   return (
     <footer className="bg-slate-900 text-white pt-16 pb-24">
@@ -28,15 +37,19 @@ export function Footer() {
             <h4 className="font-semibold text-white mb-4">For Candidates</h4>
             <ul className="space-y-2.5 text-sm text-slate-400">
               <li><Link href="/jobs" className="hover:text-primary transition-colors">Browse Jobs</Link></li>
-              <li><Link href={stored ? `/candidate/${stored.id}` : "/register"} className="hover:text-primary transition-colors">My Dashboard</Link></li>
-              <li><Link href="/register" className="hover:text-primary transition-colors">Create Profile</Link></li>
+              <li><Link href={stored ? `/candidate/${stored.id}` : "/login"} className="hover:text-primary transition-colors">My Dashboard</Link></li>
+              <li><Link href={stored ? `/candidate/${stored.id}` : "/register"} className="hover:text-primary transition-colors">{stored ? "My Profile" : "Create Profile"}</Link></li>
             </ul>
           </div>
 
           <div>
             <h4 className="font-semibold text-white mb-4">For Employers</h4>
             <ul className="space-y-2.5 text-sm text-slate-400">
-              <li><Link href="/register" className="hover:text-primary transition-colors">Post a Job</Link></li>
+              <li><Link href="/employer-register" className="hover:text-primary transition-colors">Post a Job</Link></li>
+              {employerStored && (
+                <li><Link href={`/employer/${employerStored.id}`} className="hover:text-primary transition-colors">Employer Dashboard</Link></li>
+              )}
+              <li><Link href="/services" className="hover:text-primary transition-colors">Hiring Packages</Link></li>
             </ul>
           </div>
 

@@ -222,7 +222,7 @@ export default function Services() {
             Stop wasting time on slow recruitment processes. Let Gethired360 connect you with the right talent — fast.
           </p>
           <div className="flex flex-wrap justify-center gap-4">
-            <Link href="/contact">
+            <Link href="/employer-register">
               <button className="px-8 py-3.5 bg-primary text-white font-bold rounded-xl hover:bg-primary/90 transition-all shadow-lg shadow-primary/30 flex items-center gap-2">
                 Get Started Now <ArrowRight className="w-4 h-4" />
               </button>

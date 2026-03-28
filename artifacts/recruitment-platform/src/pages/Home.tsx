@@ -21,6 +21,14 @@ function getStoredCandidate(): { id: number; name: string } | null {
   return null;
 }
 
+function getStoredEmployer(): { id: number } | null {
+  try {
+    const id = localStorage.getItem("employerId");
+    if (id && !isNaN(Number(id))) return { id: Number(id) };
+  } catch {}
+  return null;
+}
+
 function stripHtml(html: string): string {
   if (!html) return "";
   return html.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/\s+/g, " ").trim();
@@ -378,7 +386,7 @@ function StickyCTABar() {
         <Link href={stored ? `/candidate/${stored.id}#jobs` : "/login"} className="flex-1 py-2.5 bg-primary text-white text-sm font-semibold text-center hover:bg-primary/90 transition-colors">
           Apply for Jobs
         </Link>
-        <Link href="/register" className="flex-1 py-2.5 bg-white text-slate-900 text-sm font-semibold text-center hover:bg-slate-100 transition-colors">
+        <Link href="/employer-register" className="flex-1 py-2.5 bg-white text-slate-900 text-sm font-semibold text-center hover:bg-slate-100 transition-colors">
           Hire a Talent
         </Link>
       </div>
@@ -452,6 +460,8 @@ function StatsSection() {
    9. HOW IT WORKS (TWO COLUMNS)
    ═══════════════════════════════════════════════════════════════════════════ */
 function HowItWorks() {
+  const stored = getStoredCandidate();
+  const employerStored = getStoredEmployer();
   return (
     <section id="how-it-works" className="py-20 lg:py-28 bg-slate-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -481,8 +491,8 @@ function HowItWorks() {
                 </div>
               ))}
             </div>
-            <Link href="/register" className="mt-8 flex sm:inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-primary text-white font-semibold hover:bg-primary/90 transition-colors w-full sm:w-auto">
-              Start Your Profile <ArrowRight className="w-4 h-4" />
+            <Link href={stored ? `/candidate/${stored.id}` : "/register"} className="mt-8 flex sm:inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-primary text-white font-semibold hover:bg-primary/90 transition-colors w-full sm:w-auto">
+              {stored ? "Go to Dashboard" : "Start Your Profile"} <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
 
@@ -506,8 +516,8 @@ function HowItWorks() {
                 </div>
               ))}
             </div>
-            <Link href="/register" className="mt-8 flex sm:inline-flex items-center justify-center gap-2 px-6 py-3 bg-violet-600 text-white font-semibold hover:bg-violet-700 transition-colors w-full sm:w-auto">
-              Start Hiring <ArrowRight className="w-4 h-4" />
+            <Link href={employerStored ? `/employer/${employerStored.id}` : "/employer-register"} className="mt-8 flex sm:inline-flex items-center justify-center gap-2 px-6 py-3 bg-violet-600 text-white font-semibold hover:bg-violet-700 transition-colors w-full sm:w-auto">
+              {employerStored ? "Employer Dashboard" : "Start Hiring"} <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </div>
@@ -599,7 +609,7 @@ function GetHiredSection() {
           ))}
         </div>
         <div className="text-center">
-          <Link href={stored ? `/candidate/${stored.id}#jobs` : "/register"} className="flex sm:inline-flex items-center justify-center gap-2 w-full sm:w-auto px-8 py-3.5 bg-primary text-white font-semibold shadow-md hover:bg-primary/90 transition-all">
+          <Link href={stored ? `/candidate/${stored.id}#jobs` : "/login"} className="flex sm:inline-flex items-center justify-center gap-2 w-full sm:w-auto px-8 py-3.5 bg-primary text-white font-semibold shadow-md hover:bg-primary/90 transition-all">
             Apply for a Job <ArrowRight className="w-5 h-5" />
           </Link>
         </div>
