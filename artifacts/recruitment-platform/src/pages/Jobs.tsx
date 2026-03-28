@@ -3,6 +3,8 @@ import { Link } from "wouter";
 import {
   Search, Filter, X, ChevronDown, ChevronUp, MapPin, ArrowRight,
   Briefcase, Building2, Bookmark, BookmarkCheck, Loader2,
+  UserPlus, FileText, Send, CheckCircle2, Target, GraduationCap,
+  Star, Award, Lightbulb, TrendingUp,
 } from "lucide-react";
 
 function getStoredCandidate(): { id: number; name: string } | null {
@@ -282,6 +284,47 @@ export default function Jobs() {
 
   return (
     <div className="min-h-screen bg-slate-50">
+
+      <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white relative overflow-hidden">
+        <div className="absolute inset-0 opacity-10">
+          <div className="absolute top-0 left-1/4 w-96 h-96 bg-primary rounded-full blur-3xl" />
+          <div className="absolute bottom-0 right-1/4 w-80 h-80 bg-emerald-400 rounded-full blur-3xl" />
+        </div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 relative z-10">
+          <div className="text-center mb-10">
+            <h1 className="text-3xl sm:text-4xl font-display font-bold mb-3">How to Apply for Jobs</h1>
+            <p className="text-slate-300 text-lg max-w-2xl mx-auto">Follow these simple steps to find and apply for your perfect role on GetHired360</p>
+          </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {[
+              { icon: UserPlus, step: "1", title: "Create Your Profile", desc: "Register and build your professional profile with skills, experience, and education details." },
+              { icon: FileText, step: "2", title: "Build Your CV", desc: "Use our CV Builder to create a polished, ATS-friendly resume that highlights your strengths." },
+              { icon: Search, step: "3", title: "Search & Filter Jobs", desc: "Browse jobs by category, location, experience level, or use keyword search to find the right fit." },
+              { icon: Send, step: "4", title: "Apply & Track", desc: "Submit your application with one click and track your status from your candidate dashboard." },
+            ].map((item) => (
+              <div key={item.step} className="bg-white/10 backdrop-blur-sm border border-white/10 rounded-2xl p-5 hover:bg-white/15 transition-all group">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center shrink-0">
+                    <item.icon className="w-5 h-5 text-primary" />
+                  </div>
+                  <span className="text-xs font-bold text-primary/80 uppercase tracking-wider">Step {item.step}</span>
+                </div>
+                <h3 className="font-semibold text-white mb-1.5 text-[15px]">{item.title}</h3>
+                <p className="text-sm text-slate-300 leading-relaxed">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+          <div className="text-center mt-8 flex flex-wrap justify-center gap-3">
+            <Link href="/register" className="inline-flex items-center gap-2 px-6 py-2.5 bg-primary text-white text-sm font-semibold rounded-xl hover:bg-primary/90 transition-colors">
+              Get Started <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link href="/cv-builder" className="inline-flex items-center gap-2 px-6 py-2.5 bg-white/10 text-white text-sm font-semibold rounded-xl hover:bg-white/20 border border-white/20 transition-colors">
+              <FileText className="w-4 h-4" /> Build Your CV
+            </Link>
+          </div>
+        </div>
+      </div>
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-display font-bold text-slate-900 mb-2">All Job Openings</h1>
@@ -463,6 +506,50 @@ export default function Jobs() {
             ))}
           </div>
         )}
+      </div>
+
+      <div className="bg-white border-t border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+          <div className="text-center mb-10">
+            <h2 className="text-2xl sm:text-3xl font-display font-bold text-slate-900 mb-3">How to Qualify for the Right Job</h2>
+            <p className="text-slate-500 max-w-2xl mx-auto">Stand out from the competition and increase your chances of landing your dream role with these tips</p>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
+            {[
+              { icon: Target, title: "Match Your Skills", desc: "Focus on jobs that align with your core skills and experience. Quality applications beat quantity every time.", color: "bg-emerald-50 text-emerald-600 border-emerald-100" },
+              { icon: GraduationCap, title: "Highlight Education", desc: "Ensure your qualifications match the job requirements. Include certifications and relevant courses.", color: "bg-blue-50 text-blue-600 border-blue-100" },
+              { icon: Star, title: "Showcase Experience", desc: "Emphasize achievements with measurable results. Quantify your impact with numbers and metrics.", color: "bg-amber-50 text-amber-600 border-amber-100" },
+              { icon: FileText, title: "Tailor Your CV", desc: "Customize your resume for each application. Use keywords from the job description to pass ATS screening.", color: "bg-purple-50 text-purple-600 border-purple-100" },
+              { icon: Award, title: "Build a Strong Profile", desc: "Complete your candidate profile 100%. Profiles with photos, portfolios, and references get 3x more views.", color: "bg-rose-50 text-rose-600 border-rose-100" },
+              { icon: TrendingUp, title: "Keep Skills Updated", desc: "Stay current with industry trends. Add new certifications and tools to remain competitive in your field.", color: "bg-teal-50 text-teal-600 border-teal-100" },
+            ].map((item) => (
+              <div key={item.title} className="flex gap-4 p-5 rounded-2xl border border-slate-100 hover:border-slate-200 hover:shadow-sm transition-all">
+                <div className={`w-11 h-11 rounded-xl ${item.color} border flex items-center justify-center shrink-0`}>
+                  <item.icon className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-slate-900 mb-1">{item.title}</h3>
+                  <p className="text-sm text-slate-500 leading-relaxed">{item.desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="bg-gradient-to-r from-primary/5 via-primary/10 to-primary/5 rounded-2xl p-8 text-center border border-primary/10">
+            <Lightbulb className="w-8 h-8 text-primary mx-auto mb-3" />
+            <h3 className="text-lg font-bold text-slate-900 mb-2">Pro Tip: Complete Your Profile for Better Matches</h3>
+            <p className="text-sm text-slate-600 max-w-xl mx-auto mb-5">Candidates with complete profiles (skills, experience, education, and portfolio) receive personalized job match scores and get noticed faster by recruiters.</p>
+            <div className="flex flex-wrap justify-center gap-3">
+              <Link href="/register" className="inline-flex items-center gap-2 px-6 py-2.5 bg-primary text-white text-sm font-semibold rounded-xl hover:bg-primary/90 transition-colors">
+                <UserPlus className="w-4 h-4" /> Create Free Account
+              </Link>
+              <Link href="/services" className="inline-flex items-center gap-2 px-6 py-2.5 bg-white text-slate-700 text-sm font-semibold rounded-xl hover:bg-slate-50 border border-slate-200 transition-colors">
+                View Our Services <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+          </div>
+        </div>
       </div>
 
     </div>
