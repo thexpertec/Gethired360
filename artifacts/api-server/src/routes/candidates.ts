@@ -16,6 +16,7 @@ import {
 } from "@workspace/db";
 import { eq, and, ilike, or, sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
+import { sendEmail, emailTemplates } from "../lib/email";
 
 const router: IRouter = Router();
 
@@ -225,6 +226,10 @@ router.post("/", async (req, res) => {
         profileStatus: data.profileStatus ?? "draft",
       })
       .returning();
+
+    const welcomeEmail = emailTemplates.candidateWelcome(candidate.fullName);
+    sendEmail({ to: candidate.email, ...welcomeEmail }).catch(() => {});
+
     res.status(201).json(formatCandidate(candidate));
   } catch (e: any) {
     console.error(e);

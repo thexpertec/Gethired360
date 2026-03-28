@@ -3,6 +3,7 @@ import { db } from "@workspace/db";
 import { employersTable, employerRequirementsTable } from "@workspace/db/schema";
 import { eq, desc } from "drizzle-orm";
 import bcrypt from "bcryptjs";
+import { sendEmail, emailTemplates } from "../lib/email";
 
 const router = Router();
 
@@ -45,6 +46,9 @@ router.post("/register", async (req, res) => {
         companyName: employersTable.companyName,
         email: employersTable.email,
       });
+
+    const welcomeEmail = emailTemplates.employerWelcome(employer.employerName, employer.companyName);
+    sendEmail({ to: employer.email, ...welcomeEmail }).catch(() => {});
 
     return res.status(201).json(employer);
   } catch (err: any) {
@@ -179,6 +183,24 @@ router.post("/requirements", async (req, res) => {
         status: "submitted",
       })
       .returning();
+
+    if (contactEmail) {
+      const reqEmail = emailTemplates.requirementSubmitted(
+        contactPerson || companyName,
+        jobTitle,
+        companyName
+      );
+      sendEmail({ to: contactEmail, ...reqEmail }).catch(() => {});
+    }
+
+    const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL;
+    if (adminEmail) {
+      const adminNotif = emailTemplates.adminNotification(
+        `New Requirement: ${jobTitle}`,
+        `A new hiring requirement has been submitted by <strong>${companyName}</strong> for the position of <strong>${jobTitle}</strong> (${numberOfPositions || 1} position${(numberOfPositions || 1) > 1 ? "s" : ""}). Please review it in the admin dashboard.`
+      );
+      sendEmail({ to: adminEmail, ...adminNotif }).catch(() => {});
+    }
 
     return res.status(201).json(requirement);
   } catch (err) {

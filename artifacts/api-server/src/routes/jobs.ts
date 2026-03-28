@@ -12,6 +12,7 @@ import {
   candidateProfilesTable,
 } from "@workspace/db";
 import { eq, and, or, sql } from "drizzle-orm";
+import { sendEmail, emailTemplates } from "../lib/email";
 
 const router: IRouter = Router();
 
@@ -508,7 +509,6 @@ router.post("/:id/apply", async (req, res) => {
       .values({ candidateId, jobId, status: "pending", coverLetter: coverLetter ?? null })
       .returning();
 
-    // Fire-and-forget notification
     db.select().from(publishedJobsTable).where(eq(publishedJobsTable.id, jobId)).then(([job]) => {
       if (job) {
         db.insert(notificationsTable).values({
@@ -517,6 +517,11 @@ router.post("/:id/apply", async (req, res) => {
           title: "Application Submitted",
           message: `Your application for "${job.title}" at ${job.company} has been submitted successfully.`,
         }).catch(() => {});
+
+        if (profile.email) {
+          const appEmail = emailTemplates.applicationReceived(profile.fullName, job.title, job.company || "");
+          sendEmail({ to: profile.email, ...appEmail }).catch(() => {});
+        }
       }
     });
 
