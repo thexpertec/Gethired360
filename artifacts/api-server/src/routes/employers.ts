@@ -3,7 +3,7 @@ import { db } from "@workspace/db";
 import { employersTable, employerRequirementsTable } from "@workspace/db/schema";
 import { eq, desc } from "drizzle-orm";
 import bcrypt from "bcryptjs";
-import { sendEmail, emailTemplates } from "../lib/email";
+import { sendTriggeredEmail, emailTemplates, getAdminNotificationEmail } from "../lib/email";
 
 const router = Router();
 
@@ -48,7 +48,7 @@ router.post("/register", async (req, res) => {
       });
 
     const welcomeEmail = emailTemplates.registration_employer({ first_name: employer.employerName, company_name: employer.companyName });
-    sendEmail({ to: employer.email, ...welcomeEmail }).catch(() => {});
+    sendTriggeredEmail("registration_employer", { to: employer.email, ...welcomeEmail }).catch(() => {});
 
     return res.status(201).json(employer);
   } catch (err: any) {
@@ -186,17 +186,18 @@ router.post("/requirements", async (req, res) => {
 
     if (contactEmail) {
       const reqEmail = emailTemplates.requirementSubmitted({ first_name: contactPerson || companyName, job_title: jobTitle, company_name: companyName });
-      sendEmail({ to: contactEmail, ...reqEmail }).catch(() => {});
+      sendTriggeredEmail("requirementSubmitted", { to: contactEmail, ...reqEmail }).catch(() => {});
     }
 
-    const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL;
-    if (adminEmail) {
-      const adminNotif = emailTemplates.adminNotification(
-        `New Requirement: ${jobTitle}`,
-        `A new hiring requirement has been submitted by <strong>${companyName}</strong> for the position of <strong>${jobTitle}</strong> (${numberOfPositions || 1} position${(numberOfPositions || 1) > 1 ? "s" : ""}). Please review it in the admin dashboard.`
-      );
-      sendEmail({ to: adminEmail, ...adminNotif }).catch(() => {});
-    }
+    getAdminNotificationEmail().then(adminEmail => {
+      if (adminEmail) {
+        const adminNotif = emailTemplates.adminNotification(
+          `New Requirement: ${jobTitle}`,
+          `A new hiring requirement has been submitted by <strong>${companyName}</strong> for the position of <strong>${jobTitle}</strong> (${numberOfPositions || 1} position${(numberOfPositions || 1) > 1 ? "s" : ""}). Please review it in the admin dashboard.`
+        );
+        sendTriggeredEmail("adminNotification", { to: adminEmail, ...adminNotif }).catch(() => {});
+      }
+    }).catch(() => {});
 
     return res.status(201).json(requirement);
   } catch (err) {

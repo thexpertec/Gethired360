@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,7 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import {
   Mail, Settings, Send, Eye, CheckCircle2, XCircle, AlertTriangle,
-  Zap, FileText, Server, RefreshCw, X,
+  Zap, FileText, Server, RefreshCw, X, Save, Pencil, ToggleLeft, ToggleRight,
+  Lock, ShieldCheck,
 } from "lucide-react";
 
 export default function EmailManagement() {
@@ -20,11 +21,38 @@ export default function EmailManagement() {
   const [previewHtml, setPreviewHtml] = useState("");
   const [previewSubject, setPreviewSubject] = useState("");
   const [showPreview, setShowPreview] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [smtpForm, setSmtpForm] = useState({
+    smtp_host: "",
+    smtp_port: "",
+    smtp_user: "",
+    smtp_pass: "",
+    smtp_secure: "false",
+    smtp_from_name: "",
+    smtp_from_email: "",
+    admin_notification_email: "",
+  });
+  const [showPassword, setShowPassword] = useState(false);
 
   const { data: config, isLoading: configLoading } = useQuery({
     queryKey: ["email-config"],
     queryFn: () => api.getEmailConfig(),
   });
+
+  useEffect(() => {
+    if (config && !editing) {
+      setSmtpForm({
+        smtp_host: config.smtp_host || "",
+        smtp_port: config.smtp_port || "",
+        smtp_user: config.smtp_user || "",
+        smtp_pass: "",
+        smtp_secure: config.smtp_secure || "false",
+        smtp_from_name: config.smtp_from_name || "",
+        smtp_from_email: config.smtp_from_email || "",
+        admin_notification_email: config.admin_notification_email || "",
+      });
+    }
+  }, [config]);
 
   const { data: templatesData } = useQuery({
     queryKey: ["email-templates"],
@@ -36,6 +64,18 @@ export default function EmailManagement() {
     queryKey: ["email-triggers"],
     queryFn: () => api.getEmailTriggers(),
     enabled: activeTab === "triggers",
+  });
+
+  const saveMutation = useMutation({
+    mutationFn: (data: Record<string, string>) => api.saveEmailConfig(data),
+    onSuccess: (data: any) => {
+      toast({ title: data.message || "Configuration saved" });
+      setEditing(false);
+      queryClient.invalidateQueries({ queryKey: ["email-config"] });
+    },
+    onError: (err: any) => {
+      toast({ title: err.message || "Failed to save", variant: "destructive" });
+    },
   });
 
   const testMutation = useMutation({
@@ -60,6 +100,23 @@ export default function EmailManagement() {
       toast({ title: "Failed to load preview", variant: "destructive" });
     },
   });
+
+  const triggerMutation = useMutation({
+    mutationFn: ({ key, enabled }: { key: string; enabled: boolean }) => api.toggleEmailTrigger(key, enabled),
+    onSuccess: (data: any) => {
+      toast({ title: data.message || "Trigger updated" });
+      queryClient.invalidateQueries({ queryKey: ["email-triggers"] });
+    },
+    onError: (err: any) => {
+      toast({ title: err.message || "Failed to update trigger", variant: "destructive" });
+    },
+  });
+
+  const handleSaveConfig = () => {
+    const data: Record<string, string> = { ...smtpForm };
+    if (!data.smtp_pass) delete data.smtp_pass;
+    saveMutation.mutate(data);
+  };
 
   const refreshConfig = () => {
     queryClient.invalidateQueries({ queryKey: ["email-config"] });
@@ -94,7 +151,7 @@ export default function EmailManagement() {
             <Mail className="w-5 h-5" /> Email Management
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Configure SMTP, manage templates, view triggers, and send test emails
+            Configure SMTP, manage templates, toggle triggers, and send test emails
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -143,9 +200,27 @@ export default function EmailManagement() {
                   <Server className="w-4 h-4 text-primary" />
                   SMTP Configuration
                 </CardTitle>
-                <Button variant="outline" size="sm" className="gap-1.5" onClick={refreshConfig}>
-                  <RefreshCw className="w-3.5 h-3.5" /> Test Connection
-                </Button>
+                <div className="flex items-center gap-2">
+                  {!editing ? (
+                    <>
+                      <Button variant="outline" size="sm" className="gap-1.5" onClick={refreshConfig}>
+                        <RefreshCw className="w-3.5 h-3.5" /> Test Connection
+                      </Button>
+                      <Button size="sm" className="gap-1.5" onClick={() => setEditing(true)}>
+                        <Pencil className="w-3.5 h-3.5" /> Edit Settings
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <Button variant="outline" size="sm" onClick={() => { setEditing(false); if (config) { setSmtpForm({ smtp_host: config.smtp_host || "", smtp_port: config.smtp_port || "", smtp_user: config.smtp_user || "", smtp_pass: "", smtp_secure: config.smtp_secure || "false", smtp_from_name: config.smtp_from_name || "", smtp_from_email: config.smtp_from_email || "", admin_notification_email: config.admin_notification_email || "" }); } }}>
+                        Cancel
+                      </Button>
+                      <Button size="sm" className="gap-1.5" onClick={handleSaveConfig} disabled={saveMutation.isPending}>
+                        <Save className="w-3.5 h-3.5" /> {saveMutation.isPending ? "Saving..." : "Save Configuration"}
+                      </Button>
+                    </>
+                  )}
+                </div>
               </div>
             </CardHeader>
             <CardContent>
@@ -154,6 +229,100 @@ export default function EmailManagement() {
                   {[...Array(6)].map((_, i) => (
                     <div key={i} className="h-10 bg-muted animate-pulse rounded" />
                   ))}
+                </div>
+              ) : editing ? (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground mb-1.5 block">SMTP Host</label>
+                      <Input
+                        value={smtpForm.smtp_host}
+                        onChange={e => setSmtpForm(f => ({ ...f, smtp_host: e.target.value }))}
+                        placeholder="smtp.gmail.com"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground mb-1.5 block">SMTP Port</label>
+                      <Input
+                        value={smtpForm.smtp_port}
+                        onChange={e => setSmtpForm(f => ({ ...f, smtp_port: e.target.value }))}
+                        placeholder="587"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground mb-1.5 block">SMTP User / Email</label>
+                      <Input
+                        value={smtpForm.smtp_user}
+                        onChange={e => setSmtpForm(f => ({ ...f, smtp_user: e.target.value }))}
+                        placeholder="your-email@gmail.com"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground mb-1.5 block flex items-center gap-1">
+                        <Lock className="w-3 h-3" /> SMTP Password / App Password
+                      </label>
+                      <div className="relative">
+                        <Input
+                          type={showPassword ? "text" : "password"}
+                          value={smtpForm.smtp_pass}
+                          onChange={e => setSmtpForm(f => ({ ...f, smtp_pass: e.target.value }))}
+                          placeholder={config?.configured ? "Leave blank to keep current" : "Enter password"}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground mb-1.5 block">From Name</label>
+                      <Input
+                        value={smtpForm.smtp_from_name}
+                        onChange={e => setSmtpForm(f => ({ ...f, smtp_from_name: e.target.value }))}
+                        placeholder="GetHired360"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground mb-1.5 block">From Email</label>
+                      <Input
+                        value={smtpForm.smtp_from_email}
+                        onChange={e => setSmtpForm(f => ({ ...f, smtp_from_email: e.target.value }))}
+                        placeholder="noreply@gethired360.com"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Admin Notification Email</label>
+                      <Input
+                        value={smtpForm.admin_notification_email}
+                        onChange={e => setSmtpForm(f => ({ ...f, admin_notification_email: e.target.value }))}
+                        placeholder="admin@gethired360.com"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground mb-1.5 block">SSL/TLS</label>
+                      <select
+                        value={smtpForm.smtp_secure}
+                        onChange={e => setSmtpForm(f => ({ ...f, smtp_secure: e.target.value }))}
+                        className="w-full h-9 text-sm border rounded-md px-3 bg-white"
+                      >
+                        <option value="false">Disabled (STARTTLS — Port 587)</option>
+                        <option value="true">Enabled (SSL — Port 465)</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-lg bg-blue-50 border border-blue-200">
+                    <p className="text-xs text-blue-700 flex items-start gap-2">
+                      <ShieldCheck className="w-4 h-4 mt-0.5 shrink-0" />
+                      <span>
+                        <strong>Gmail users:</strong> Use smtp.gmail.com on port 587 (STARTTLS). Generate an App Password at
+                        Google Account &gt; Security &gt; 2-Step Verification &gt; App Passwords.
+                        Your credentials are stored securely in the database.
+                      </span>
+                    </p>
+                  </div>
                 </div>
               ) : config ? (
                 <div className="space-y-1">
@@ -165,41 +334,17 @@ export default function EmailManagement() {
                        "Not configured"}
                     </span>
                   } />
-                  <ConfigRow label="SMTP Host" value={config.host} />
-                  <ConfigRow label="SMTP Port" value={config.port} />
-                  <ConfigRow label="SMTP User" value={config.user} />
+                  <ConfigRow label="SMTP Host" value={config.host || "Not set"} />
+                  <ConfigRow label="SMTP Port" value={config.port || "Not set"} />
+                  <ConfigRow label="SMTP User" value={config.user || "Not set"} />
                   <ConfigRow label="SSL/TLS" value={config.secure ? "Enabled" : "Disabled"} />
-                  <ConfigRow label="From Name" value={config.fromName} />
-                  <ConfigRow label="From Email" value={config.fromEmail} />
-                  <ConfigRow label="Admin Notification Email" value={config.adminNotificationEmail} />
+                  <ConfigRow label="From Name" value={config.fromName || "Not set"} />
+                  <ConfigRow label="From Email" value={config.fromEmail || "Not set"} />
+                  <ConfigRow label="Admin Notification Email" value={config.adminNotificationEmail || "Not set"} />
                 </div>
               ) : null}
             </CardContent>
           </Card>
-
-          {config && !config.configured && (
-            <Card className="border-amber-200 bg-amber-50/50">
-              <CardContent className="p-5">
-                <div className="flex items-start gap-3">
-                  <AlertTriangle className="w-5 h-5 text-amber-600 mt-0.5 flex-shrink-0" />
-                  <div>
-                    <h3 className="text-sm font-semibold text-amber-800">SMTP Not Configured</h3>
-                    <p className="text-sm text-amber-700 mt-1">
-                      Email notifications are currently disabled. To enable them, please set the following environment variables:
-                    </p>
-                    <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-2">
-                      {["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS", "SMTP_FROM_NAME", "SMTP_FROM_EMAIL", "ADMIN_NOTIFICATION_EMAIL"].map(v => (
-                        <code key={v} className="text-xs bg-amber-100 text-amber-800 px-2 py-1 rounded font-mono">{v}</code>
-                      ))}
-                    </div>
-                    <p className="text-xs text-amber-600 mt-3">
-                      For Gmail: Use smtp.gmail.com on port 587. Generate an App Password at Google Account &gt; Security &gt; App Passwords.
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          )}
 
           <Card>
             <CardHeader className="pb-3">
@@ -208,8 +353,8 @@ export default function EmailManagement() {
             <CardContent>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <SummaryCard label="Templates" value="11" icon={FileText} color="blue" />
-                <SummaryCard label="Active Triggers" value="13" icon={Zap} color="emerald" />
-                <SummaryCard label="Pending" value="1" icon={AlertTriangle} color="amber" />
+                <SummaryCard label="Active Triggers" value={String(triggers.length ? triggers.filter((t: any) => t.status === "active").length : 13)} icon={Zap} color="emerald" />
+                <SummaryCard label="Disabled" value={String(triggers.length ? triggers.filter((t: any) => t.status === "disabled").length : 0)} icon={AlertTriangle} color="amber" />
                 <SummaryCard label="SMTP Status" value={config?.connectionStatus === "connected" ? "OK" : "Off"} icon={Server} color={config?.connectionStatus === "connected" ? "emerald" : "red"} />
               </div>
             </CardContent>
@@ -267,7 +412,7 @@ export default function EmailManagement() {
               <Zap className="w-4 h-4 text-primary" />
               Email Triggers
             </CardTitle>
-            <p className="text-xs text-muted-foreground mt-1">These events automatically trigger email notifications when they occur.</p>
+            <p className="text-xs text-muted-foreground mt-1">Toggle triggers on or off to control which events send email notifications.</p>
           </CardHeader>
           <CardContent>
             <div className="overflow-x-auto">
@@ -278,6 +423,7 @@ export default function EmailManagement() {
                     <th className="p-3 text-left text-xs font-medium text-muted-foreground uppercase hidden md:table-cell">Template</th>
                     <th className="p-3 text-left text-xs font-medium text-muted-foreground uppercase hidden lg:table-cell">API Endpoint</th>
                     <th className="p-3 text-center text-xs font-medium text-muted-foreground uppercase">Status</th>
+                    <th className="p-3 text-center text-xs font-medium text-muted-foreground uppercase w-[80px]">Toggle</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -297,11 +443,31 @@ export default function EmailManagement() {
                           variant="outline"
                           className={trigger.status === "active"
                             ? "border-emerald-300 text-emerald-700 bg-emerald-50"
+                            : trigger.status === "disabled"
+                            ? "border-red-300 text-red-700 bg-red-50"
                             : "border-amber-300 text-amber-700 bg-amber-50"
                           }
                         >
-                          {trigger.status === "active" ? "Active" : "Pending"}
+                          {trigger.status === "active" ? "Active" : trigger.status === "disabled" ? "Disabled" : "Pending"}
                         </Badge>
+                      </td>
+                      <td className="p-3 text-center">
+                        {trigger.status !== "pending" ? (
+                          <button
+                            onClick={() => triggerMutation.mutate({ key: trigger.key, enabled: trigger.status !== "active" })}
+                            disabled={triggerMutation.isPending}
+                            className="inline-flex items-center justify-center"
+                            title={trigger.status === "active" ? "Click to disable" : "Click to enable"}
+                          >
+                            {trigger.status === "active" ? (
+                              <ToggleRight className="w-7 h-7 text-emerald-600 hover:text-emerald-700 transition-colors" />
+                            ) : (
+                              <ToggleLeft className="w-7 h-7 text-slate-400 hover:text-slate-600 transition-colors" />
+                            )}
+                          </button>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">N/A</span>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -329,7 +495,7 @@ export default function EmailManagement() {
                 <div className="p-3 rounded-lg bg-red-50 border border-red-200">
                   <p className="text-sm text-red-700 flex items-center gap-2">
                     <XCircle className="w-4 h-4" />
-                    SMTP is not configured. Set your SMTP credentials first.
+                    SMTP is not configured. Go to the Configuration tab and enter your SMTP settings first.
                   </p>
                 </div>
               )}
@@ -380,8 +546,8 @@ export default function EmailManagement() {
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <StepCard step={1} title="Configure SMTP" description="Set environment variables for your email server (host, port, user, password)" />
-                <StepCard step={2} title="Test Connection" description="Use the Configuration tab to verify your SMTP connection is working" />
+                <StepCard step={1} title="Configure SMTP" description="Go to the Configuration tab, click 'Edit Settings', and enter your SMTP credentials" />
+                <StepCard step={2} title="Test Connection" description="Click 'Test Connection' to verify your SMTP server is reachable and credentials are valid" />
                 <StepCard step={3} title="Send Test Email" description="Pick a template and send a test email to verify formatting and delivery" />
               </div>
             </CardContent>

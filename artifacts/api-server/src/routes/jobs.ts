@@ -12,7 +12,7 @@ import {
   candidateProfilesTable,
 } from "@workspace/db";
 import { eq, and, or, sql } from "drizzle-orm";
-import { sendEmail, emailTemplates } from "../lib/email";
+import { sendTriggeredEmail, emailTemplates } from "../lib/email";
 
 const router: IRouter = Router();
 
@@ -520,7 +520,7 @@ router.post("/:id/apply", async (req, res) => {
 
         if (profile.email) {
           const appEmail = emailTemplates.application_submitted({ first_name: profile.fullName, job_title: job.title, company_name: job.company || "" });
-          sendEmail({ to: profile.email, ...appEmail }).catch(() => {});
+          sendTriggeredEmail("application_submitted", { to: profile.email, ...appEmail }).catch(() => {});
         }
       }
     });

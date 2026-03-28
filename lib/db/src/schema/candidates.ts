@@ -315,6 +315,13 @@ export const insertPrivacySchema = createInsertSchema(candidatePrivacySettingsTa
 export const insertSecuritySchema = createInsertSchema(candidateSecuritySettingsTable).omit({ id: true, updatedAt: true });
 export const insertDocumentSchema = createInsertSchema(candidateDocumentsTable).omit({ id: true, uploadedAt: true });
 
+export const emailSettingsTable = pgTable("email_settings", {
+  id: serial("id").primaryKey(),
+  key: text("key").notNull().unique(),
+  value: text("value").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export type CandidateProfile = typeof candidateProfilesTable.$inferSelect;
 export type InsertCandidate = z.infer<typeof insertCandidateSchema>;
 export type Education = typeof candidateEducationTable.$inferSelect;

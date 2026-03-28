@@ -90,17 +90,19 @@ Database schema includes tables for candidate profiles, education, experience, s
 
 ### Email Notification System
 - SMTP email service at `artifacts/api-server/src/lib/email.ts` using Nodemailer
+- **DB-first configuration**: SMTP settings stored in `email_settings` table (key-value), with env vars as fallback; 30-second cache for performance
 - Templates: registration_candidate, registration_employer, forgot_password, application_submitted, shortlisted, interviewed, offered, rejected, hired, requirementSubmitted, adminNotification
 - Dynamic variables: `first_name`, `job_title`, `company_name`, `login_link`, `reset_link`
-- Lifecycle emails triggered from: candidate/employer registration, job application, application status changes (shortlisted/interview/offered/rejected/hired), evaluation decisions, requirement submissions
+- **Trigger-based sending**: All email sends go through `sendTriggeredEmail(triggerKey, options)` which checks `isTriggerEnabled(key)` before dispatching; admins can disable any trigger from the UI
+- Disabled triggers stored as JSON array in `email_settings` table under key `disabled_triggers`
+- Admin notification email reads from DB via `getAdminNotificationEmail()` (not `process.env`)
+- Lifecycle emails triggered from: candidate/employer registration, job application, application status changes (shortlisted/interviewed/offered/rejected/hired), evaluation decisions (eval_reject/eval_hire/eval_recommended), requirement submissions
 - All sends are fire-and-forget (`.catch(() => {})`) — non-blocking
-- Env vars: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM_NAME, SMTP_FROM_EMAIL, ADMIN_NOTIFICATION_EMAIL
-- **Admin Email Management page** at `/admin/email` with 4 tabs:
-  - Configuration: SMTP settings overview, connection status, test connection button, quick summary stats
-  - Templates: All 11 templates grouped by category with live HTML preview modal
-  - Triggers: Table of all 14 email trigger events with status (active/pending)
-  - Send Test: Send test emails using any template to verify SMTP configuration
-- API: GET `/api/admin/email/config`, `/email/templates`, `/email/triggers`, `/email/preview/:templateId`, POST `/email/test`
+- Env vars (fallback): SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM_NAME, SMTP_FROM_EMAIL, ADMIN_NOTIFICATION_EMAIL
+- **Admin Email Management page** at `/admin/email`:
+  - SMTP Configuration: Editable form with save/cancel, test connection
+  - Email Triggers: Toggle switches to enable/disable each trigger; changes saved via `PUT /api/admin/email/triggers/:key`
+- API: GET/PUT `/api/admin/email/config`, GET `/api/admin/email/templates`, GET `/api/admin/email/triggers`, PUT `/api/admin/email/triggers/:key`, GET `/api/admin/email/preview/:templateId`, POST `/api/admin/email/test`
 
 ### Requirements Payment & T&C Module
 - 6 new columns on `employer_requirements` table: `termsAndConditions` (text), `proposedCharges` (numeric for decimal support), `chargesType` (text, default "per_hire"), `chargesNotes` (text), `paymentStatus` (text, default "unpaid"), `payments` (jsonb array)

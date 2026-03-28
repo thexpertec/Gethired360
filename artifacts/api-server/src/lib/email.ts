@@ -1,20 +1,70 @@
 import nodemailer from "nodemailer";
+import { db } from "@workspace/db";
+import { emailSettingsTable } from "@workspace/db";
+import { eq } from "drizzle-orm";
 
-const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST || "smtp.gmail.com",
-  port: parseInt(process.env.SMTP_PORT || "587"),
-  secure: process.env.SMTP_SECURE === "true",
-  auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
-  },
-});
+let cachedTransporter: nodemailer.Transporter | null = null;
+let cachedConfig: Record<string, string> = {};
+let configLoadedAt = 0;
 
-const FROM_NAME = process.env.SMTP_FROM_NAME || "GetHired360";
-const FROM_EMAIL = process.env.SMTP_FROM_EMAIL || process.env.SMTP_USER || "noreply@gethired360.com";
+async function loadDbSettings(): Promise<Record<string, string>> {
+  if (Date.now() - configLoadedAt < 30_000 && Object.keys(cachedConfig).length > 0) {
+    return cachedConfig;
+  }
+  try {
+    const rows = await db.select().from(emailSettingsTable);
+    const map: Record<string, string> = {};
+    for (const r of rows) map[r.key] = r.value;
+    cachedConfig = map;
+    configLoadedAt = Date.now();
+    return map;
+  } catch {
+    return cachedConfig;
+  }
+}
 
-export function isEmailConfigured(): boolean {
-  return !!(process.env.SMTP_USER && process.env.SMTP_PASS);
+export function clearEmailCache() {
+  cachedTransporter = null;
+  cachedConfig = {};
+  configLoadedAt = 0;
+}
+
+async function getSmtpConfig() {
+  const dbSettings = await loadDbSettings();
+  return {
+    host: dbSettings.smtp_host || process.env.SMTP_HOST || "smtp.gmail.com",
+    port: parseInt(dbSettings.smtp_port || process.env.SMTP_PORT || "587"),
+    secure: (dbSettings.smtp_secure || process.env.SMTP_SECURE || "false") === "true",
+    user: dbSettings.smtp_user || process.env.SMTP_USER || "",
+    pass: dbSettings.smtp_pass || process.env.SMTP_PASS || "",
+    fromName: dbSettings.smtp_from_name || process.env.SMTP_FROM_NAME || "GetHired360",
+    fromEmail: dbSettings.smtp_from_email || process.env.SMTP_FROM_EMAIL || dbSettings.smtp_user || process.env.SMTP_USER || "noreply@gethired360.com",
+    adminNotificationEmail: dbSettings.admin_notification_email || process.env.ADMIN_NOTIFICATION_EMAIL || "",
+  };
+}
+
+async function getTransporter() {
+  const cfg = await getSmtpConfig();
+  if (!cfg.user || !cfg.pass) return null;
+  cachedTransporter = nodemailer.createTransport({
+    host: cfg.host,
+    port: cfg.port,
+    secure: cfg.secure,
+    auth: { user: cfg.user, pass: cfg.pass },
+  });
+  return cachedTransporter;
+}
+
+export async function isEmailConfigured(): Promise<boolean> {
+  const cfg = await getSmtpConfig();
+  return !!(cfg.user && cfg.pass);
+}
+
+export function isEmailConfiguredSync(): boolean {
+  return !!(
+    (cachedConfig.smtp_user || process.env.SMTP_USER) &&
+    (cachedConfig.smtp_pass || process.env.SMTP_PASS)
+  );
 }
 
 interface SendEmailOptions {
@@ -25,14 +75,18 @@ interface SendEmailOptions {
 }
 
 export async function sendEmail({ to, subject, html, text }: SendEmailOptions): Promise<boolean> {
-  if (!isEmailConfigured()) {
+  const configured = await isEmailConfigured();
+  if (!configured) {
     console.warn("[Email] SMTP not configured — skipping email to", to);
     return false;
   }
 
   try {
-    const info = await transporter.sendMail({
-      from: `"${FROM_NAME}" <${FROM_EMAIL}>`,
+    const transport = await getTransporter();
+    if (!transport) return false;
+    const cfg = await getSmtpConfig();
+    const info = await transport.sendMail({
+      from: `"${cfg.fromName}" <${cfg.fromEmail}>`,
       to,
       subject,
       html,
@@ -48,19 +102,97 @@ export async function sendEmail({ to, subject, html, text }: SendEmailOptions): 
 }
 
 export async function verifySmtpConnection(): Promise<boolean> {
-  if (!isEmailConfigured()) {
+  const configured = await isEmailConfigured();
+  if (!configured) {
     console.warn("[Email] SMTP not configured — skipping verification");
     return false;
   }
 
   try {
-    await transporter.verify();
+    const transport = await getTransporter();
+    if (!transport) return false;
+    await transport.verify();
     console.log("[Email] SMTP connection verified successfully");
     return true;
   } catch (err) {
     console.error("[Email] SMTP connection failed:", err);
     return false;
   }
+}
+
+export async function getEmailConfigForAdmin() {
+  const cfg = await getSmtpConfig();
+  const configured = !!(cfg.user && cfg.pass);
+  let connectionStatus = "not_configured";
+  if (configured) {
+    try {
+      const ok = await verifySmtpConnection();
+      connectionStatus = ok ? "connected" : "failed";
+    } catch {
+      connectionStatus = "failed";
+    }
+  }
+  return {
+    configured,
+    host: cfg.host,
+    port: String(cfg.port),
+    user: cfg.user ? `${cfg.user.substring(0, 3)}***` : "Not set",
+    secure: cfg.secure,
+    fromName: cfg.fromName,
+    fromEmail: cfg.fromEmail,
+    adminNotificationEmail: cfg.adminNotificationEmail || "Not set",
+    connectionStatus,
+    smtp_host: cfg.host,
+    smtp_port: String(cfg.port),
+    smtp_user: cfg.user,
+    smtp_secure: String(cfg.secure),
+    smtp_from_name: cfg.fromName,
+    smtp_from_email: cfg.fromEmail,
+    admin_notification_email: cfg.adminNotificationEmail,
+  };
+}
+
+export async function saveEmailSettings(settings: Record<string, string>) {
+  clearEmailCache();
+  for (const [key, value] of Object.entries(settings)) {
+    if (value === undefined || value === null) continue;
+    const existing = await db.select().from(emailSettingsTable).where(eq(emailSettingsTable.key, key));
+    if (existing.length > 0) {
+      await db.update(emailSettingsTable).set({ value, updatedAt: new Date() }).where(eq(emailSettingsTable.key, key));
+    } else {
+      await db.insert(emailSettingsTable).values({ key, value });
+    }
+  }
+}
+
+export async function getDisabledTriggers(): Promise<string[]> {
+  const dbSettings = await loadDbSettings();
+  const val = dbSettings.disabled_triggers;
+  if (!val) return [];
+  try { return JSON.parse(val); } catch { return []; }
+}
+
+export async function setDisabledTriggers(triggers: string[]) {
+  await saveEmailSettings({ disabled_triggers: JSON.stringify(triggers) });
+}
+
+export async function isTriggerEnabled(triggerKey: string): Promise<boolean> {
+  const disabled = await getDisabledTriggers();
+  return !disabled.includes(triggerKey);
+}
+
+export async function sendTriggeredEmail(triggerKey: string, options: SendEmailOptions): Promise<boolean> {
+  const enabled = await isTriggerEnabled(triggerKey);
+  if (!enabled) {
+    console.log(`[Email] Trigger "${triggerKey}" is disabled — skipping email to ${options.to}`);
+    return false;
+  }
+  return sendEmail(options);
+}
+
+export async function getAdminNotificationEmail(): Promise<string> {
+  const cfg = await getSmtpConfig();
+  return cfg.adminNotificationEmail;
 }
 
 function appUrl(): string {

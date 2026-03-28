@@ -102,8 +102,10 @@ export const api = {
   bulkImportSkills: (records: { category: string; subcategory: string; skill: string }[]) => request("/skills/bulk-import", { method: "POST", body: JSON.stringify({ records }) }),
 
   getEmailConfig: () => request("/email/config"),
+  saveEmailConfig: (data: Record<string, string>) => request("/email/config", { method: "PUT", body: JSON.stringify(data) }),
   getEmailTemplates: () => request("/email/templates"),
   getEmailTriggers: () => request("/email/triggers"),
+  toggleEmailTrigger: (key: string, enabled: boolean) => request(`/email/triggers/${key}`, { method: "PUT", body: JSON.stringify({ enabled }) }),
   sendTestEmail: (to: string, templateId?: string) => request("/email/test", { method: "POST", body: JSON.stringify({ to, templateId }) }),
   previewEmailTemplate: (templateId: string) => request(`/email/preview/${templateId}`),
 };

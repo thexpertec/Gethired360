@@ -1,5 +1,5 @@
 import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
-import { sendEmail, emailTemplates } from "../lib/email";
+import { sendEmail, sendTriggeredEmail, emailTemplates } from "../lib/email";
 import { db } from "@workspace/db";
 import {
   adminUsersTable,
@@ -575,7 +575,7 @@ router.put("/applications/:id/status", async (req, res) => {
       const [job] = await db.select({ title: publishedJobsTable.title, company: publishedJobsTable.company }).from(publishedJobsTable).where(eq(publishedJobsTable.id, app.jobId));
       if (candidate?.email && job) {
         const tmpl = (emailTemplates[templateKey] as Function)({ first_name: candidate.fullName, job_title: job.title, company_name: job.company });
-        sendEmail({ to: candidate.email, ...tmpl }).catch(() => {});
+        sendTriggeredEmail(templateKey, { to: candidate.email, ...tmpl }).catch(() => {});
       }
     }
 
@@ -1105,13 +1105,15 @@ router.post("/evaluations", async (req, res) => {
       await db.update(candidateProfilesTable).set({ currentStage: mappedStage, updatedAt: new Date() }).where(eq(candidateProfilesTable.id, candidateId));
 
       const STAGE_EMAIL_MAP: Record<string, keyof typeof emailTemplates> = { offered: "offered", rejected: "rejected", hired: "hired" };
+      const evalTriggerMap: Record<string, string> = { reject: "eval_reject", hire: "eval_hire", recommended: "eval_recommended" };
       const tmplKey = STAGE_EMAIL_MAP[mappedStage];
       if (tmplKey && typeof emailTemplates[tmplKey] === "function") {
         const [cand] = await db.select({ fullName: candidateProfilesTable.fullName, email: candidateProfilesTable.email }).from(candidateProfilesTable).where(eq(candidateProfilesTable.id, candidateId));
         const [j] = await db.select({ title: publishedJobsTable.title, company: publishedJobsTable.company }).from(publishedJobsTable).where(eq(publishedJobsTable.id, jobId));
         if (cand?.email && j) {
           const tmpl = (emailTemplates[tmplKey] as Function)({ first_name: cand.fullName, job_title: j.title, company_name: j.company });
-          sendEmail({ to: cand.email, ...tmpl }).catch(() => {});
+          const triggerKey = evalTriggerMap[finalDecision] || mappedStage;
+          sendTriggeredEmail(triggerKey, { to: cand.email, ...tmpl }).catch(() => {});
         }
       }
     }
@@ -1155,13 +1157,15 @@ router.put("/evaluations/:id", async (req, res) => {
         await db.update(candidateProfilesTable).set({ currentStage: mappedStage, updatedAt: new Date() }).where(eq(candidateProfilesTable.id, ev.candidateId));
 
         const STAGE_EMAIL_MAP: Record<string, keyof typeof emailTemplates> = { offered: "offered", rejected: "rejected", hired: "hired" };
+        const evalTriggerMap: Record<string, string> = { reject: "eval_reject", hire: "eval_hire", recommended: "eval_recommended" };
         const tmplKey = STAGE_EMAIL_MAP[mappedStage];
         if (tmplKey && typeof emailTemplates[tmplKey] === "function") {
           const [cand] = await db.select({ fullName: candidateProfilesTable.fullName, email: candidateProfilesTable.email }).from(candidateProfilesTable).where(eq(candidateProfilesTable.id, ev.candidateId));
           const [j] = await db.select({ title: publishedJobsTable.title, company: publishedJobsTable.company }).from(publishedJobsTable).where(eq(publishedJobsTable.id, ev.jobId));
           if (cand?.email && j) {
             const tmpl = (emailTemplates[tmplKey] as Function)({ first_name: cand.fullName, job_title: j.title, company_name: j.company });
-            sendEmail({ to: cand.email, ...tmpl }).catch(() => {});
+            const triggerKey = evalTriggerMap[finalDecision] || mappedStage;
+            sendTriggeredEmail(triggerKey, { to: cand.email, ...tmpl }).catch(() => {});
           }
         }
       }
@@ -1735,34 +1739,29 @@ router.post("/requirements/:id/convert", async (req, res) => {
 
 router.get("/email/config", async (_req, res) => {
   try {
-    const { isEmailConfigured, verifySmtpConnection } = await import("../lib/email");
-    const configured = isEmailConfigured();
-
-    const config = {
-      configured,
-      host: process.env.SMTP_HOST || "Not set",
-      port: process.env.SMTP_PORT || "Not set",
-      user: process.env.SMTP_USER ? `${process.env.SMTP_USER.substring(0, 3)}***` : "Not set",
-      fromName: process.env.SMTP_FROM_NAME || "GetHired360",
-      fromEmail: process.env.SMTP_FROM_EMAIL || process.env.SMTP_USER || "Not set",
-      adminNotificationEmail: process.env.ADMIN_NOTIFICATION_EMAIL || "Not set",
-      secure: process.env.SMTP_SECURE === "true",
-      connectionStatus: "unknown" as string,
-    };
-
-    if (configured) {
-      try {
-        const ok = await verifySmtpConnection();
-        config.connectionStatus = ok ? "connected" : "failed";
-      } catch {
-        config.connectionStatus = "failed";
-      }
-    } else {
-      config.connectionStatus = "not_configured";
-    }
-
+    const { getEmailConfigForAdmin } = await import("../lib/email");
+    const config = await getEmailConfigForAdmin();
     res.json(config);
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/email/config", async (req, res) => {
+  try {
+    const { saveEmailSettings, clearEmailCache } = await import("../lib/email");
+    const { smtp_host, smtp_port, smtp_user, smtp_pass, smtp_secure, smtp_from_name, smtp_from_email, admin_notification_email } = req.body;
+    const settings: Record<string, string> = {};
+    if (smtp_host !== undefined) settings.smtp_host = smtp_host;
+    if (smtp_port !== undefined) settings.smtp_port = smtp_port;
+    if (smtp_user !== undefined) settings.smtp_user = smtp_user;
+    if (smtp_pass !== undefined) settings.smtp_pass = smtp_pass;
+    if (smtp_secure !== undefined) settings.smtp_secure = smtp_secure;
+    if (smtp_from_name !== undefined) settings.smtp_from_name = smtp_from_name;
+    if (smtp_from_email !== undefined) settings.smtp_from_email = smtp_from_email;
+    if (admin_notification_email !== undefined) settings.admin_notification_email = admin_notification_email;
+    await saveEmailSettings(settings);
+    clearEmailCache();
+    res.json({ success: true, message: "SMTP configuration saved successfully" });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Failed to save configuration" }); }
 });
 
 router.get("/email/templates", async (_req, res) => {
@@ -1852,24 +1851,47 @@ router.get("/email/templates", async (_req, res) => {
 
 router.get("/email/triggers", async (_req, res) => {
   try {
-    const triggers = [
-      { event: "Candidate Registration", template: "registration_candidate", endpoint: "POST /api/candidates", status: "active" },
-      { event: "Employer Registration", template: "registration_employer", endpoint: "POST /api/employers/register", status: "active" },
-      { event: "Job Application", template: "application_submitted", endpoint: "POST /api/jobs/:id/apply", status: "active" },
-      { event: "Stage: Shortlisted", template: "shortlisted", endpoint: "PUT /api/admin/applications/:id/status", status: "active" },
-      { event: "Stage: Interview", template: "interviewed", endpoint: "PUT /api/admin/applications/:id/status", status: "active" },
-      { event: "Stage: Offered", template: "offered", endpoint: "PUT /api/admin/applications/:id/status", status: "active" },
-      { event: "Stage: Rejected", template: "rejected", endpoint: "PUT /api/admin/applications/:id/status", status: "active" },
-      { event: "Stage: Hired", template: "hired", endpoint: "PUT /api/admin/applications/:id/status", status: "active" },
-      { event: "Evaluation → Reject", template: "rejected", endpoint: "POST/PUT /api/admin/evaluations", status: "active" },
-      { event: "Evaluation → Hire", template: "hired", endpoint: "POST/PUT /api/admin/evaluations", status: "active" },
-      { event: "Evaluation → Recommended", template: "offered", endpoint: "POST/PUT /api/admin/evaluations", status: "active" },
-      { event: "Requirement Submitted", template: "requirementSubmitted", endpoint: "POST /api/employers/requirements", status: "active" },
-      { event: "Admin Alert (New Requirement)", template: "adminNotification", endpoint: "POST /api/employers/requirements", status: "active" },
-      { event: "Forgot Password", template: "forgot_password", endpoint: "Not yet implemented", status: "pending" },
+    const { getDisabledTriggers } = await import("../lib/email");
+    const disabled = await getDisabledTriggers();
+    const allTriggers = [
+      { key: "registration_candidate", event: "Candidate Registration", template: "registration_candidate", endpoint: "POST /api/candidates" },
+      { key: "registration_employer", event: "Employer Registration", template: "registration_employer", endpoint: "POST /api/employers/register" },
+      { key: "application_submitted", event: "Job Application", template: "application_submitted", endpoint: "POST /api/jobs/:id/apply" },
+      { key: "shortlisted", event: "Stage: Shortlisted", template: "shortlisted", endpoint: "PUT /api/admin/applications/:id/status" },
+      { key: "interviewed", event: "Stage: Interview", template: "interviewed", endpoint: "PUT /api/admin/applications/:id/status" },
+      { key: "offered", event: "Stage: Offered", template: "offered", endpoint: "PUT /api/admin/applications/:id/status" },
+      { key: "rejected", event: "Stage: Rejected", template: "rejected", endpoint: "PUT /api/admin/applications/:id/status" },
+      { key: "hired", event: "Stage: Hired", template: "hired", endpoint: "PUT /api/admin/applications/:id/status" },
+      { key: "eval_reject", event: "Evaluation → Reject", template: "rejected", endpoint: "POST/PUT /api/admin/evaluations" },
+      { key: "eval_hire", event: "Evaluation → Hire", template: "hired", endpoint: "POST/PUT /api/admin/evaluations" },
+      { key: "eval_recommended", event: "Evaluation → Recommended", template: "offered", endpoint: "POST/PUT /api/admin/evaluations" },
+      { key: "requirementSubmitted", event: "Requirement Submitted", template: "requirementSubmitted", endpoint: "POST /api/employers/requirements" },
+      { key: "adminNotification", event: "Admin Alert (New Requirement)", template: "adminNotification", endpoint: "POST /api/employers/requirements" },
+      { key: "forgot_password", event: "Forgot Password", template: "forgot_password", endpoint: "Not yet implemented" },
     ];
+    const triggers = allTriggers.map(t => ({
+      ...t,
+      status: t.key === "forgot_password" ? "pending" : disabled.includes(t.key) ? "disabled" : "active",
+    }));
     res.json({ triggers });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/email/triggers/:key", async (req, res) => {
+  try {
+    const { getDisabledTriggers, setDisabledTriggers } = await import("../lib/email");
+    const { key } = req.params;
+    const { enabled } = req.body;
+    const disabled = await getDisabledTriggers();
+    if (enabled) {
+      await setDisabledTriggers(disabled.filter(k => k !== key));
+    } else {
+      if (!disabled.includes(key)) {
+        await setDisabledTriggers([...disabled, key]);
+      }
+    }
+    res.json({ success: true, message: `Trigger ${enabled ? "enabled" : "disabled"}` });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Failed to update trigger" }); }
 });
 
 router.post("/email/test", async (req, res) => {
@@ -1878,8 +1900,8 @@ router.post("/email/test", async (req, res) => {
     if (!to) return res.status(400).json({ error: "Recipient email required" });
 
     const { sendEmail, emailTemplates: templates, isEmailConfigured } = await import("../lib/email");
-    if (!isEmailConfigured()) {
-      return res.status(400).json({ error: "SMTP is not configured. Please set SMTP_USER and SMTP_PASS environment variables." });
+    if (!(await isEmailConfigured())) {
+      return res.status(400).json({ error: "SMTP is not configured. Please configure your SMTP settings first." });
     }
 
     const sampleVars = {
