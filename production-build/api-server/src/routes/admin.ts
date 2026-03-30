@@ -1,0 +1,2026 @@
+import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
+import { sendEmail, sendTriggeredEmail, emailTemplates } from "../lib/email";
+import { db } from "../../../db/index";
+import {
+  adminUsersTable,
+  publishedJobsTable,
+  jobApplicationsTable,
+  candidateProfilesTable,
+  candidateSkillsTable,
+  candidateExperienceTable,
+  candidateEducationTable,
+  candidateJobPreferencesTable,
+  activityLogsTable,
+  candidateProfileInsightsTable,
+  candidateCertificationsTable,
+  candidateProjectsTable,
+  candidateStrengthsTable,
+  candidateDocumentsTable,
+  candidatePrivacySettingsTable,
+  candidateSecuritySettingsTable,
+  jobCategoriesTable,
+  employersTable,
+  jobSkillsTable,
+  masterSkillCategoriesTable,
+  masterSkillSubcategoriesTable,
+  masterSkillsTable,
+  interviewEvaluationsTable,
+  employerRequirementsTable,
+  proposalCommentsTable,
+} from "../../../db/index";
+import { eq, and, like, or, sql, desc, asc, count, inArray, isNotNull } from "drizzle-orm";
+import bcrypt from "bcryptjs";
+import crypto from "crypto";
+import { insertAndReturn, updateAndReturn } from "../../../db/db-helpers";
+
+const router: IRouter = Router();
+
+const DEGREE_RANK: Record<string, number> = {
+  "primary": 1,
+  "middle": 2,
+  "matric / ssc": 3, "matric": 3, "ssc": 3,
+  "intermediate / hssc": 4, "intermediate": 4, "hssc": 4,
+  "dae / diploma": 5, "dae": 5, "diploma": 5,
+  "certificate": 6,
+  "associate degree": 7, "associate": 7,
+  "bachelor's degree": 8, "bachelors degree": 8, "bachelor": 8, "bachelors": 8, "bs": 8, "bsc": 8, "ba": 8, "bba": 8, "bcom": 8,
+  "master's degree": 9, "masters degree": 9, "master": 9, "masters": 9, "ms": 9, "msc": 9, "ma": 9, "mba": 9,
+  "mphil": 10, "m.phil": 10,
+  "phd": 11, "ph.d": 11, "doctorate": 11,
+  "post doctorate": 12, "post doc": 12, "postdoc": 12, "post doctoral": 12,
+};
+
+function getDegreeRank(degreeLevel: string | null | undefined): number {
+  if (!degreeLevel) return -1;
+  const lower = degreeLevel.toLowerCase().trim();
+  if (DEGREE_RANK[lower] !== undefined) return DEGREE_RANK[lower];
+  for (const [key, rank] of Object.entries(DEGREE_RANK)) {
+    if (lower.includes(key) || key.includes(lower)) return rank;
+  }
+  return 0;
+}
+
+const adminSessions = new Map<string, { userId: number; role: string; email: string; fullName: string; expiresAt: number }>();
+
+function generateToken(): string {
+  return crypto.randomBytes(32).toString("hex");
+}
+
+function adminAuth(req: Request, res: Response, next: NextFunction) {
+  const token = req.headers.authorization?.replace("Bearer ", "");
+  if (!token) return res.status(401).json({ error: "Authentication required" });
+  const session = adminSessions.get(token);
+  if (!session || session.expiresAt < Date.now()) {
+    if (session) adminSessions.delete(token);
+    return res.status(401).json({ error: "Session expired" });
+  }
+  (req as any).adminUser = session;
+  next();
+}
+
+function logActivity(entityType: string, entityId: number, action: string, description: string, performedBy?: number, performedByName?: string) {
+  db.insert(activityLogsTable).values({ entityType, entityId, action, description, performedBy, performedByName }).catch(console.error);
+}
+
+router.post("/login", async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    if (!email || !password) return res.status(400).json({ error: "Email and password required" });
+    const [user] = await db.select().from(adminUsersTable).where(eq(adminUsersTable.email, email));
+    if (!user) return res.status(401).json({ error: "Invalid credentials" });
+    const valid = await bcrypt.compare(password, user.passwordHash);
+    if (!valid) return res.status(401).json({ error: "Invalid credentials" });
+    if (!user.isActive) return res.status(403).json({ error: "Account disabled" });
+    const token = generateToken();
+    adminSessions.set(token, { userId: user.id, role: user.role, email: user.email, fullName: user.fullName, expiresAt: Date.now() + 24 * 60 * 60 * 1000 });
+    res.json({ id: user.id, fullName: user.fullName, email: user.email, role: user.role, avatar: user.avatar, token });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.use(adminAuth);
+
+router.get("/recruiters", async (_req, res) => {
+  try {
+    const users = await db.select({ id: adminUsersTable.id, fullName: adminUsersTable.fullName, email: adminUsersTable.email, role: adminUsersTable.role }).from(adminUsersTable).where(eq(adminUsersTable.isActive, true));
+    res.json(users);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/dashboard/summary", async (_req, res) => {
+  try {
+    const allJobs = await db.select().from(publishedJobsTable);
+    const totalApps = await db.select({ count: count() }).from(jobApplicationsTable);
+    const now = new Date();
+    const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    const sevenDaysFromNow = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+
+    const draft = allJobs.filter(j => j.status === "draft").length;
+    const open = allJobs.filter(j => j.status === "open" || j.status === "active").length;
+    const closed = allJobs.filter(j => j.status === "closed").length;
+    const closingSoon = allJobs.filter(j => j.applicationDeadline && new Date(j.applicationDeadline) <= sevenDaysFromNow && new Date(j.applicationDeadline) > now && (j.status === "open" || j.status === "active")).length;
+    const recentlyPosted = allJobs.filter(j => j.createdAt >= thirtyDaysAgo).length;
+
+    const shortlisted = await db.select({ count: count() }).from(jobApplicationsTable).where(eq(jobApplicationsTable.status, "shortlisted"));
+    const hired = await db.select({ count: count() }).from(jobApplicationsTable).where(eq(jobApplicationsTable.status, "hired"));
+
+    res.json({
+      totalJobs: allJobs.length,
+      draftJobs: draft,
+      openJobs: open,
+      closedJobs: closed,
+      closingSoon,
+      recentlyPosted,
+      totalApplications: totalApps[0]?.count ?? 0,
+      totalShortlisted: shortlisted[0]?.count ?? 0,
+      totalRecommended: 0,
+      totalHired: hired[0]?.count ?? 0,
+    });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/jobs", async (req, res) => {
+  try {
+    const { search, status, jobType, workMode, location, category, recruiterId, page = "1", limit = "20", sortBy = "createdAt", sortOrder = "desc" } = req.query as Record<string, string>;
+
+    let allJobs = await db.select().from(publishedJobsTable).orderBy(sortOrder === "asc" ? asc(publishedJobsTable.createdAt) : desc(publishedJobsTable.createdAt));
+
+    if (search) allJobs = allJobs.filter(j => j.title.toLowerCase().includes(search.toLowerCase()));
+    if (status) allJobs = allJobs.filter(j => j.status === status);
+    if (jobType) allJobs = allJobs.filter(j => j.jobType === jobType);
+    if (workMode) allJobs = allJobs.filter(j => j.workMode === workMode);
+    if (location) allJobs = allJobs.filter(j => j.location?.toLowerCase().includes(location.toLowerCase()));
+    if (category) allJobs = allJobs.filter(j => j.jobCategory === category);
+    if (recruiterId) allJobs = allJobs.filter(j => j.assignedRecruiterId === parseInt(recruiterId));
+
+    const apps = await db.select({ jobId: jobApplicationsTable.jobId, status: jobApplicationsTable.status }).from(jobApplicationsTable);
+    const appsByJob: Record<number, { total: number; shortlisted: number; recommended: number }> = {};
+    apps.forEach(a => {
+      if (!appsByJob[a.jobId]) appsByJob[a.jobId] = { total: 0, shortlisted: 0, recommended: 0 };
+      appsByJob[a.jobId].total++;
+      if (a.status === "shortlisted" || a.status === "interview") appsByJob[a.jobId].shortlisted++;
+    });
+
+    const pageNum = Math.max(1, parseInt(page));
+    const lim = Math.min(100, Math.max(1, parseInt(limit)));
+    const start = (pageNum - 1) * lim;
+    const paginated = allJobs.slice(start, start + lim);
+
+    const recruiters = await db.select({ id: adminUsersTable.id, fullName: adminUsersTable.fullName }).from(adminUsersTable);
+    const recruiterMap: Record<number, string> = {};
+    recruiters.forEach(r => { recruiterMap[r.id] = r.fullName; });
+
+    const jobs = paginated.map(j => {
+      const now = new Date();
+      const deadline = j.applicationDeadline ? new Date(j.applicationDeadline) : null;
+      const daysToDeadline = deadline ? Math.ceil((deadline.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)) : null;
+
+      return {
+        id: j.id,
+        title: j.title,
+        company: j.company,
+        location: j.location,
+        jobCategory: j.jobCategory,
+        jobType: j.jobType,
+        workMode: j.workMode,
+        numberOfPositions: j.numberOfPositions,
+        salaryMin: j.salaryMin,
+        salaryMax: j.salaryMax,
+        salaryNegotiable: j.salaryNegotiable,
+        status: j.status,
+        applicationDeadline: j.applicationDeadline,
+        daysToDeadline,
+        assignedRecruiterId: j.assignedRecruiterId,
+        assignedRecruiterName: j.assignedRecruiterId ? recruiterMap[j.assignedRecruiterId] ?? null : null,
+        applicantsCount: appsByJob[j.id]?.total ?? 0,
+        shortlistedCount: appsByJob[j.id]?.shortlisted ?? 0,
+        recommendedCount: appsByJob[j.id]?.recommended ?? 0,
+        createdAt: j.createdAt,
+        updatedAt: j.updatedAt,
+      };
+    });
+
+    res.json({ jobs, total: allJobs.length, page: pageNum, totalPages: Math.ceil(allJobs.length / lim) });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/jobs", async (req, res) => {
+  try {
+    const data = req.body;
+    const job = await insertAndReturn(publishedJobsTable, {
+      title: data.title,
+      company: data.company || "GetHired360",
+      location: data.location || "",
+      salaryMin: data.salaryMin || null,
+      salaryMax: data.salaryMax || null,
+      salaryNegotiable: data.salaryNegotiable ?? false,
+      jobType: data.jobType || "Full-time",
+      workMode: data.workMode || "On-site",
+      industry: data.industry || null,
+      jobCategory: data.jobCategory || null,
+      jobSubcategory: data.jobSubcategory || null,
+      numberOfPositions: data.numberOfPositions || 1,
+      experienceLevel: data.experienceLevel || null,
+      experienceMin: data.experienceMin || null,
+      experienceMax: data.experienceMax || null,
+      requiredExperienceYears: data.requiredExperienceYears || null,
+      requiredEducation: data.requiredEducation || null,
+      requiredDegree: data.requiredDegree || null,
+      requiredSkills: data.requiredSkills || [],
+      optionalCertifications: data.optionalCertifications || [],
+      requiredCertifications: data.requiredCertifications || [],
+      requiredSubjects: data.requiredSubjects || [],
+      description: data.description || "",
+      jobOverview: data.jobOverview || null,
+      responsibilities: data.responsibilities || null,
+      requirements: data.requirements || null,
+      benefits: data.benefits || null,
+      notes: data.notes || null,
+      status: data.status || "draft",
+      applicationDeadline: data.applicationDeadline ? new Date(data.applicationDeadline) : null,
+      postedBy: data.postedBy || null,
+      assignedRecruiterId: data.assignedRecruiterId || null,
+      employerId: data.employerId || null,
+      department: data.department || null,
+      joiningDate: data.joiningDate ? new Date(data.joiningDate) : null,
+      createdById: data.createdById || null,
+      lastUpdatedById: data.createdById || null,
+    });
+
+    if (data.skillIds?.length > 0) {
+      const skillRows = await db.select({
+        id: masterSkillsTable.id,
+        name: masterSkillsTable.name,
+        catName: masterSkillCategoriesTable.name,
+        subName: masterSkillSubcategoriesTable.name,
+      }).from(masterSkillsTable)
+        .innerJoin(masterSkillCategoriesTable, eq(masterSkillsTable.categoryId, masterSkillCategoriesTable.id))
+        .innerJoin(masterSkillSubcategoriesTable, eq(masterSkillsTable.subcategoryId, masterSkillSubcategoriesTable.id))
+        .where(inArray(masterSkillsTable.id, data.skillIds));
+      if (skillRows.length > 0) {
+        await db.insert(jobSkillsTable).values(skillRows.map((s: any) => ({
+          jobId: job.id,
+          skillId: s.id,
+          skillName: s.name,
+          categoryName: s.catName,
+          subcategoryName: s.subName,
+        })));
+      }
+    }
+
+    logActivity("job", job.id, "created", `Job "${job.title}" created`, data.createdById, data.createdByName);
+    res.status(201).json(job);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/jobs/list", async (req, res) => {
+  try {
+    const allJobs = await db.select({
+      id: publishedJobsTable.id,
+      title: publishedJobsTable.title,
+      status: publishedJobsTable.status,
+      createdAt: publishedJobsTable.createdAt,
+    }).from(publishedJobsTable).orderBy(desc(publishedJobsTable.createdAt));
+
+    const jobs = allJobs.map(j => ({
+      id: j.id,
+      title: j.title,
+      status: j.status || "draft",
+      postedDate: j.createdAt ? new Date(j.createdAt).toISOString().slice(0, 10) : "",
+    }));
+
+    res.json({ jobs });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/jobs/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const [job] = await db.select().from(publishedJobsTable).where(eq(publishedJobsTable.id, id));
+    if (!job) return res.status(404).json({ error: "Job not found" });
+
+    const recruiters = await db.select({ id: adminUsersTable.id, fullName: adminUsersTable.fullName }).from(adminUsersTable);
+    const recruiterMap: Record<number, string> = {};
+    recruiters.forEach(r => { recruiterMap[r.id] = r.fullName; });
+
+    const jobSkills = await db.select().from(jobSkillsTable).where(eq(jobSkillsTable.jobId, id));
+
+    let employer = null;
+    if (job.employerId) {
+      const [emp] = await db.select().from(employersTable).where(eq(employersTable.id, job.employerId));
+      employer = emp || null;
+    }
+
+    res.json({
+      ...job,
+      assignedRecruiterName: job.assignedRecruiterId ? recruiterMap[job.assignedRecruiterId] ?? null : null,
+      jobSkills,
+      employer,
+    });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.patch("/jobs/:id/section", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const { section, data } = req.body;
+    if (!section || !data) return res.status(400).json({ error: "Section and data required" });
+
+    const updateData: Record<string, any> = { updatedAt: new Date() };
+    if (data.lastUpdatedById) updateData.lastUpdatedById = data.lastUpdatedById;
+
+    const allowedFields: Record<string, string[]> = {
+      basicInfo: ["title", "company", "employerId", "department", "location", "jobType", "workMode", "jobCategory", "jobSubcategory", "numberOfPositions", "salaryMin", "salaryMax", "salaryNegotiable", "assignedRecruiterId"],
+      requirements: ["requiredSkills", "experienceMin", "experienceMax", "requiredEducation", "requiredDegree", "requiredSubjects", "requiredCertifications", "optionalCertifications", "applicationDeadline"],
+      description: ["jobOverview", "description", "responsibilities", "requirements", "benefits"],
+      settings: ["applicationDeadline", "status", "visibility", "autoCloseOnDeadline", "notes"],
+    };
+
+    const fields = allowedFields[section];
+    if (!fields) return res.status(400).json({ error: "Invalid section" });
+
+    for (const field of fields) {
+      if (data[field] !== undefined) {
+        if (field === "applicationDeadline") {
+          updateData[field] = data[field] ? new Date(data[field]) : null;
+        } else {
+          updateData[field] = data[field];
+        }
+      }
+    }
+
+    if (data.joiningDate !== undefined) {
+      updateData.joiningDate = data.joiningDate ? new Date(data.joiningDate) : null;
+    }
+
+    const job = await updateAndReturn(publishedJobsTable, updateData, eq(publishedJobsTable.id, id));
+    if (!job) return res.status(404).json({ error: "Job not found" });
+
+    if (section === "requirements" && data.skillIds !== undefined) {
+      await db.delete(jobSkillsTable).where(eq(jobSkillsTable.jobId, id));
+      if (data.skillIds.length > 0) {
+        const skillRows = await db.select({
+          id: masterSkillsTable.id,
+          name: masterSkillsTable.name,
+          catName: masterSkillCategoriesTable.name,
+          subName: masterSkillSubcategoriesTable.name,
+        }).from(masterSkillsTable)
+          .innerJoin(masterSkillCategoriesTable, eq(masterSkillsTable.categoryId, masterSkillCategoriesTable.id))
+          .innerJoin(masterSkillSubcategoriesTable, eq(masterSkillsTable.subcategoryId, masterSkillSubcategoriesTable.id))
+          .where(inArray(masterSkillsTable.id, data.skillIds));
+        if (skillRows.length > 0) {
+          await db.insert(jobSkillsTable).values(skillRows.map((s: any) => ({
+            jobId: id,
+            skillId: s.id,
+            skillName: s.name,
+            categoryName: s.catName,
+            subcategoryName: s.subName,
+          })));
+        }
+      }
+    }
+
+    logActivity("job", job.id, "updated", `Job "${job.title}" section "${section}" updated`, data.lastUpdatedById);
+    res.json(job);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/jobs/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const { skillIds, ...data } = req.body;
+    data.applicationDeadline = data.applicationDeadline ? new Date(data.applicationDeadline) : null;
+    data.joiningDate = data.joiningDate ? new Date(data.joiningDate) : null;
+    data.updatedAt = new Date();
+    const job = await updateAndReturn(publishedJobsTable, data, eq(publishedJobsTable.id, id));
+    if (!job) return res.status(404).json({ error: "Job not found" });
+
+    if (skillIds !== undefined) {
+      await db.delete(jobSkillsTable).where(eq(jobSkillsTable.jobId, id));
+      if (skillIds.length > 0) {
+        const skillRows = await db.select({
+          id: masterSkillsTable.id,
+          name: masterSkillsTable.name,
+          catName: masterSkillCategoriesTable.name,
+          subName: masterSkillSubcategoriesTable.name,
+        }).from(masterSkillsTable)
+          .innerJoin(masterSkillCategoriesTable, eq(masterSkillsTable.categoryId, masterSkillCategoriesTable.id))
+          .innerJoin(masterSkillSubcategoriesTable, eq(masterSkillsTable.subcategoryId, masterSkillSubcategoriesTable.id))
+          .where(inArray(masterSkillsTable.id, skillIds));
+        if (skillRows.length > 0) {
+          await db.insert(jobSkillsTable).values(skillRows.map((s: any) => ({
+            jobId: id,
+            skillId: s.id,
+            skillName: s.name,
+            categoryName: s.catName,
+            subcategoryName: s.subName,
+          })));
+        }
+      }
+    }
+
+    logActivity("job", job.id, "updated", `Job "${job.title}" updated`, data.lastUpdatedById);
+    res.json(job);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.delete("/jobs/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    await db.delete(publishedJobsTable).where(eq(publishedJobsTable.id, id));
+    logActivity("job", id, "deleted", `Job #${id} deleted`);
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/jobs/:id/duplicate", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const [original] = await db.select().from(publishedJobsTable).where(eq(publishedJobsTable.id, id));
+    if (!original) return res.status(404).json({ error: "Job not found" });
+
+    const { id: _id, createdAt: _ca, updatedAt: _ua, ...rest } = original;
+    const job = await insertAndReturn(publishedJobsTable, {
+      ...rest,
+      title: `${rest.title} (Copy)`,
+      status: "draft",
+    });
+
+    logActivity("job", job.id, "duplicated", `Job "${job.title}" duplicated from #${id}`);
+    res.status(201).json(job);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/jobs/:id/status", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const { status } = req.body;
+    if (!["draft", "open", "closed"].includes(status)) return res.status(400).json({ error: "Invalid status" });
+    const job = await updateAndReturn(publishedJobsTable, { status, updatedAt: new Date() }, eq(publishedJobsTable.id, id));
+    if (!job) return res.status(404).json({ error: "Job not found" });
+    logActivity("job", job.id, "status_changed", `Job "${job.title}" status changed to ${status}`);
+    res.json(job);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/jobs/:id/assign", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const { recruiterId } = req.body;
+    const job = await updateAndReturn(publishedJobsTable, { assignedRecruiterId: recruiterId, updatedAt: new Date() }, eq(publishedJobsTable.id, id));
+    if (!job) return res.status(404).json({ error: "Job not found" });
+    logActivity("job", job.id, "assigned", `Job "${job.title}" assigned to recruiter #${recruiterId}`);
+    res.json(job);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/jobs/:id/applicants", async (req, res) => {
+  try {
+    const jobId = parseInt(req.params.id);
+    const apps = await db.select({ a: jobApplicationsTable, c: candidateProfilesTable })
+      .from(jobApplicationsTable)
+      .innerJoin(candidateProfilesTable, eq(jobApplicationsTable.candidateId, candidateProfilesTable.id))
+      .where(eq(jobApplicationsTable.jobId, jobId))
+      .orderBy(desc(jobApplicationsTable.appliedAt));
+
+    const [job] = await db.select().from(publishedJobsTable).where(eq(publishedJobsTable.id, jobId));
+
+    const candidateIds = apps.map(a => a.c.id);
+    let skillsMap: Record<number, any[]> = {};
+    let expMap: Record<number, any[]> = {};
+    let eduMap: Record<number, any[]> = {};
+    let insightsMap: Record<number, any> = {};
+
+    if (candidateIds.length > 0) {
+      const [skills, exps, edus, insights] = await Promise.all([
+        db.select().from(candidateSkillsTable).where(inArray(candidateSkillsTable.candidateId, candidateIds)),
+        db.select().from(candidateExperienceTable).where(inArray(candidateExperienceTable.candidateId, candidateIds)),
+        db.select().from(candidateEducationTable).where(inArray(candidateEducationTable.candidateId, candidateIds)),
+        db.select().from(candidateProfileInsightsTable).where(inArray(candidateProfileInsightsTable.candidateId, candidateIds)),
+      ]);
+      skills.forEach(s => { (skillsMap[s.candidateId] ??= []).push(s); });
+      exps.forEach(e => { (expMap[e.candidateId] ??= []).push(e); });
+      edus.forEach(e => { (eduMap[e.candidateId] ??= []).push(e); });
+      insights.forEach(i => { insightsMap[i.candidateId] = i; });
+    }
+
+    const applicants = apps.map(({ a, c }) => {
+      const cSkills = skillsMap[c.id] ?? [];
+      const cExps = expMap[c.id] ?? [];
+      const cEdus = eduMap[c.id] ?? [];
+      const insight = insightsMap[c.id];
+
+      const expYears = cExps.reduce((total: number, e: any) => {
+        if (!e.startDate) return total;
+        const start = new Date(e.startDate);
+        const end = e.currentlyWorking || !e.endDate ? new Date() : new Date(e.endDate);
+        return total + Math.max(0, (end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24 * 365));
+      }, 0);
+
+      const highestDegree = cEdus.sort((a: any, b: any) => {
+        return getDegreeRank(b.degreeLevel) - getDegreeRank(a.degreeLevel);
+      })[0]?.degreeLevel ?? "";
+
+      let matchScore = 0;
+      if (job) {
+        const jobSkills: string[] = (job.requiredSkills as string[]) ?? [];
+        const candidateSkillNames = cSkills.map((s: any) => s.skillName?.toLowerCase() ?? "");
+        const matched = jobSkills.filter(js => candidateSkillNames.some((cs: string) => cs.includes(js.toLowerCase()) || js.toLowerCase().includes(cs)));
+        const skillScore = jobSkills.length > 0 ? matched.length / jobSkills.length : 0.5;
+        const reqExp = job.requiredExperienceYears ?? 0;
+        const expScore = reqExp === 0 ? 1 : Math.min(1, Math.round(expYears) / reqExp);
+        matchScore = Math.min(99, Math.max(10, Math.round(skillScore * 50 + expScore * 30 + 20)));
+      }
+
+      return {
+        applicationId: a.id,
+        candidateId: c.id,
+        fullName: c.fullName,
+        email: c.email,
+        phone: c.phone,
+        city: c.city,
+        profilePhotoUrl: c.profilePhotoUrl,
+        profileCompletion: insight?.completionPercentage ?? 0,
+        matchScore,
+        highestDegree,
+        experienceYears: Math.round(expYears),
+        skillsCount: cSkills.length,
+        applicationDate: a.appliedAt,
+        status: a.status,
+        pipelineStage: a.status,
+      };
+    });
+
+    applicants.sort((a, b) => b.matchScore - a.matchScore);
+    res.json({ applicants, total: applicants.length });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/applications/:id/status", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const { status } = req.body;
+    const app = await updateAndReturn(jobApplicationsTable, { status, updatedAt: new Date() }, eq(jobApplicationsTable.id, id));
+    if (!app) return res.status(404).json({ error: "Application not found" });
+    await db.update(candidateProfilesTable).set({ currentStage: status, updatedAt: new Date() }).where(eq(candidateProfilesTable.id, app.candidateId));
+    logActivity("application", id, "status_changed", `Application #${id} status changed to ${status}`);
+
+    const STAGE_EMAIL_MAP: Record<string, keyof typeof emailTemplates> = {
+      shortlisted: "shortlisted",
+      interview: "interviewed",
+      offered: "offered",
+      rejected: "rejected",
+      hired: "hired",
+    };
+    const templateKey = STAGE_EMAIL_MAP[status];
+    if (templateKey && typeof emailTemplates[templateKey] === "function") {
+      const [candidate] = await db.select({ fullName: candidateProfilesTable.fullName, email: candidateProfilesTable.email }).from(candidateProfilesTable).where(eq(candidateProfilesTable.id, app.candidateId));
+      const [job] = await db.select({ title: publishedJobsTable.title, company: publishedJobsTable.company }).from(publishedJobsTable).where(eq(publishedJobsTable.id, app.jobId));
+      if (candidate?.email && job) {
+        const tmpl = (emailTemplates[templateKey] as Function)({ first_name: candidate.fullName, job_title: job.title, company_name: job.company });
+        sendTriggeredEmail(templateKey, { to: candidate.email, ...tmpl }).catch(() => {});
+      }
+    }
+
+    res.json(app);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/jobs/:id/activity", async (req, res) => {
+  try {
+    const jobId = parseInt(req.params.id);
+    const logs = await db.select().from(activityLogsTable)
+      .where(and(eq(activityLogsTable.entityType, "job"), eq(activityLogsTable.entityId, jobId)))
+      .orderBy(desc(activityLogsTable.createdAt))
+      .limit(50);
+    res.json(logs);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/jobs/bulk-action", async (req, res) => {
+  try {
+    const { jobIds, action, recruiterId } = req.body;
+    if (!jobIds || !Array.isArray(jobIds) || jobIds.length === 0) return res.status(400).json({ error: "jobIds required" });
+
+    if (action === "open") {
+      await db.update(publishedJobsTable).set({ status: "open", updatedAt: new Date() }).where(inArray(publishedJobsTable.id, jobIds));
+    } else if (action === "close") {
+      await db.update(publishedJobsTable).set({ status: "closed", updatedAt: new Date() }).where(inArray(publishedJobsTable.id, jobIds));
+    } else if (action === "delete") {
+      await db.delete(publishedJobsTable).where(inArray(publishedJobsTable.id, jobIds));
+    } else if (action === "assign" && recruiterId) {
+      await db.update(publishedJobsTable).set({ assignedRecruiterId: recruiterId, updatedAt: new Date() }).where(inArray(publishedJobsTable.id, jobIds));
+    } else {
+      return res.status(400).json({ error: "Invalid action" });
+    }
+
+    res.json({ success: true, affected: jobIds.length });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/candidates/filter-options", async (req, res) => {
+  try {
+    const allSkills = await db.select({ skillName: candidateSkillsTable.skillName, skillCategory: candidateSkillsTable.skillCategory }).from(candidateSkillsTable);
+    const allEducation = await db.select({ degreeLevel: candidateEducationTable.degreeLevel, degreeTitle: candidateEducationTable.degreeTitle, majorSubjects: candidateEducationTable.majorSubjects }).from(candidateEducationTable);
+    const allProfiles = await db.select({ city: candidateProfilesTable.city }).from(candidateProfilesTable);
+    const allJobs = await db.select({ jobCategory: publishedJobsTable.jobCategory, jobSubcategory: publishedJobsTable.jobSubcategory }).from(publishedJobsTable);
+    const categories = await db.select().from(jobCategoriesTable);
+    const masterCategories = await db.select().from(masterSkillCategoriesTable).orderBy(masterSkillCategoriesTable.name);
+
+    const skillNames = [...new Set(allSkills.map(s => s.skillName).filter(Boolean))].sort();
+    const skillCategories = masterCategories.length > 0
+      ? masterCategories.map(c => c.name)
+      : [...new Set(allSkills.map(s => s.skillCategory).filter(Boolean))].sort();
+    const subjects = [...new Set(allEducation.map(e => e.majorSubjects).filter(Boolean))].sort();
+    const degreeNames = [...new Set(allEducation.map(e => e.degreeTitle).filter(Boolean))].sort();
+    const degreeLevels = [...new Set(allEducation.map(e => e.degreeLevel).filter(Boolean))].sort();
+    const cities = [...new Set(allProfiles.map(p => p.city).filter(Boolean))].sort();
+
+    const jobCategories = [...new Set(allJobs.map(j => j.jobCategory).filter(Boolean))].sort();
+    const jobSubcategories = [...new Set(allJobs.map(j => j.jobSubcategory).filter(Boolean))].sort();
+
+    const parentCategories = categories.filter(c => !c.parentId);
+    const subcategoryMap: Record<number, { id: number; name: string }[]> = {};
+    categories.filter(c => c.parentId).forEach(c => {
+      if (!subcategoryMap[c.parentId!]) subcategoryMap[c.parentId!] = [];
+      subcategoryMap[c.parentId!].push({ id: c.id, name: c.name });
+    });
+
+    const categoryOptions = parentCategories.length > 0
+      ? parentCategories.map(c => ({ value: c.name, label: c.name, subcategories: (subcategoryMap[c.id] || []).map(s => s.name) }))
+      : jobCategories.map(c => ({ value: c, label: c, subcategories: [] as string[] }));
+
+    const allSubcategories = parentCategories.length > 0
+      ? categories.filter(c => c.parentId).map(c => c.name)
+      : jobSubcategories;
+
+    res.json({
+      categories: categoryOptions,
+      subcategories: [...new Set(allSubcategories)].sort(),
+      skillCategories,
+      skills: skillNames,
+      subjects,
+      degreeNames,
+      degreeLevels,
+      cities,
+    });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/candidates", async (req, res) => {
+  try {
+    const { search, page = "1", limit = "20", sort, order, city, stage, status, degree, minCompletion, maxCompletion, fromDate, toDate,
+      category, subcategory, skills: skillsFilter, subjects: subjectsFilter, degreeName, jobId, profileStatus: profileStatusFilter, skillBased: skillBasedFilter } = req.query as Record<string, string>;
+
+    const allProfiles = await db.select().from(candidateProfilesTable).orderBy(desc(candidateProfilesTable.createdAt));
+    const allInsights = await db.select().from(candidateProfileInsightsTable);
+    const allSkills = await db.select().from(candidateSkillsTable);
+    const allEducation = await db.select().from(candidateEducationTable);
+    const allExperience = await db.select().from(candidateExperienceTable);
+    const allApplications = await db.select().from(jobApplicationsTable);
+
+    const insightsMap = new Map(allInsights.map(i => [i.candidateId, i]));
+    const skillsMap = new Map<number, any[]>();
+    allSkills.forEach(s => { const arr = skillsMap.get(s.candidateId) || []; arr.push(s); skillsMap.set(s.candidateId, arr); });
+    const educationMap = new Map<number, any[]>();
+    allEducation.forEach(e => { const arr = educationMap.get(e.candidateId) || []; arr.push(e); educationMap.set(e.candidateId, arr); });
+    const experienceMap = new Map<number, any[]>();
+    allExperience.forEach(e => { const arr = experienceMap.get(e.candidateId) || []; arr.push(e); experienceMap.set(e.candidateId, arr); });
+    const appsMap = new Map<number, any[]>();
+    allApplications.forEach(a => { const arr = appsMap.get(a.candidateId) || []; arr.push(a); appsMap.set(a.candidateId, arr); });
+
+    let candidates = allProfiles.map(c => {
+      const insights = insightsMap.get(c.id);
+      const skills = skillsMap.get(c.id) || [];
+      const education = educationMap.get(c.id) || [];
+      const experience = experienceMap.get(c.id) || [];
+      const applications = appsMap.get(c.id) || [];
+      const highestDegree = education.length > 0
+        ? education.reduce((best: any, e: any) => {
+            return getDegreeRank(e.degreeLevel) > getDegreeRank(best?.degreeLevel) ? e : best;
+          }, education[0])
+        : null;
+      const totalExpYears = experience.reduce((sum: number, e: any) => {
+        if (!e.startDate) return sum;
+        const start = new Date(e.startDate);
+        const end = e.currentlyWorking ? new Date() : e.endDate ? new Date(e.endDate) : new Date();
+        return sum + Math.max(0, (end.getTime() - start.getTime()) / (365.25 * 24 * 60 * 60 * 1000));
+      }, 0);
+      const latestApp = applications.length > 0 ? applications.sort((a: any, b: any) => new Date(b.appliedAt).getTime() - new Date(a.appliedAt).getTime())[0] : null;
+
+      return {
+        id: c.id,
+        fullName: c.fullName,
+        email: c.email,
+        phone: c.phone,
+        city: c.city,
+        profilePhotoUrl: c.profilePhotoUrl,
+        profileStatus: c.profileStatus || "new",
+        createdAt: c.createdAt,
+        completionPercentage: insights?.completionPercentage ?? 0,
+        matchScore: insights?.aiJobMatchScore ?? null,
+        highestDegree: highestDegree?.degreeLevel || null,
+        totalExperience: Math.round(totalExpYears * 10) / 10,
+        skillsCount: skills.length,
+        appliedJobsCount: applications.length,
+        currentStage: c.currentStage || latestApp?.status || "applied",
+        skillBased: c.skillBased || null,
+        status: c.profileStatus || "new",
+      };
+    });
+
+    if (jobId) {
+      const jid = parseInt(jobId);
+      if (!isNaN(jid)) {
+        const applicantIds = new Set(
+          allApplications.filter(a => a.jobId === jid).map(a => a.candidateId)
+        );
+        candidates = candidates.filter(c => applicantIds.has(c.id));
+      }
+    }
+
+    if (search) {
+      const s = search.toLowerCase();
+      candidates = candidates.filter(c =>
+        c.fullName.toLowerCase().includes(s) ||
+        c.email.toLowerCase().includes(s) ||
+        (c.phone && c.phone.includes(s)) ||
+        (c.city && c.city.toLowerCase().includes(s)) ||
+        (skillsMap.get(c.id) || []).some((sk: any) => sk.skillName?.toLowerCase().includes(s))
+      );
+    }
+    if (city) candidates = candidates.filter(c => c.city?.toLowerCase().includes(city.toLowerCase()));
+    if (stage && stage !== "all") candidates = candidates.filter(c => c.currentStage === stage);
+    if (status && status !== "all") candidates = candidates.filter(c => c.status === status);
+    if (profileStatusFilter && profileStatusFilter !== "all") candidates = candidates.filter(c => c.profileStatus === profileStatusFilter);
+    if (skillBasedFilter && skillBasedFilter !== "all") candidates = candidates.filter(c => c.skillBased === skillBasedFilter);
+    if (degree && degree !== "all") candidates = candidates.filter(c => c.highestDegree?.toLowerCase() === degree.toLowerCase());
+    if (minCompletion) candidates = candidates.filter(c => c.completionPercentage >= parseInt(minCompletion));
+    if (maxCompletion) candidates = candidates.filter(c => c.completionPercentage <= parseInt(maxCompletion));
+    if (fromDate) candidates = candidates.filter(c => c.createdAt && new Date(c.createdAt) >= new Date(fromDate));
+    if (toDate) candidates = candidates.filter(c => c.createdAt && new Date(c.createdAt) <= new Date(toDate));
+
+    if (skillsFilter) {
+      const filterSkills = skillsFilter.split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+      if (filterSkills.length > 0) {
+        candidates = candidates.filter(c => {
+          const cSkills = (skillsMap.get(c.id) || []).map((sk: any) => sk.skillName?.toLowerCase());
+          return filterSkills.some(fs => cSkills.includes(fs));
+        });
+      }
+    }
+    if (subjectsFilter) {
+      const filterSubjects = subjectsFilter.split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+      if (filterSubjects.length > 0) {
+        candidates = candidates.filter(c => {
+          const cSubjects = (educationMap.get(c.id) || []).map((e: any) => e.majorSubjects?.toLowerCase()).filter(Boolean);
+          return filterSubjects.some(fs => cSubjects.some((cs: string) => cs.includes(fs)));
+        });
+      }
+    }
+    if (degreeName) {
+      const dn = degreeName.toLowerCase();
+      candidates = candidates.filter(c => {
+        const cDegrees = (educationMap.get(c.id) || []).map((e: any) => e.degreeTitle?.toLowerCase()).filter(Boolean);
+        return cDegrees.some((d: string) => d.includes(dn));
+      });
+    }
+    if (category) {
+      const cat = category.toLowerCase();
+      candidates = candidates.filter(c => {
+        const cSkillCats = (skillsMap.get(c.id) || []).map((sk: any) => sk.skillCategory?.toLowerCase()).filter(Boolean);
+        return cSkillCats.some((sc: string) => sc.includes(cat));
+      });
+    }
+    if (subcategory) {
+      const sub = subcategory.toLowerCase();
+      candidates = candidates.filter(c => {
+        const cSkillCats = (skillsMap.get(c.id) || []).map((sk: any) => sk.skillCategory?.toLowerCase()).filter(Boolean);
+        return cSkillCats.some((sc: string) => sc.includes(sub));
+      });
+    }
+
+    if (sort) {
+      const dir = order === "asc" ? 1 : -1;
+      candidates.sort((a: any, b: any) => {
+        const av = a[sort] ?? "";
+        const bv = b[sort] ?? "";
+        if (typeof av === "number" && typeof bv === "number") return (av - bv) * dir;
+        return String(av).localeCompare(String(bv)) * dir;
+      });
+    }
+
+    const pageNum = Math.max(1, parseInt(page));
+    const lim = Math.min(100, Math.max(1, parseInt(limit)));
+    const start = (pageNum - 1) * lim;
+    const paginated = candidates.slice(start, start + lim);
+
+    res.json({
+      candidates: paginated,
+      total: candidates.length,
+      page: pageNum,
+      totalPages: Math.ceil(candidates.length / lim),
+    });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/candidates/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const [profile] = await db.select().from(candidateProfilesTable).where(eq(candidateProfilesTable.id, id));
+    if (!profile) return res.status(404).json({ error: "Candidate not found" });
+
+    const education = await db.select().from(candidateEducationTable).where(eq(candidateEducationTable.candidateId, id));
+    const experience = await db.select().from(candidateExperienceTable).where(eq(candidateExperienceTable.candidateId, id));
+    const skills = await db.select().from(candidateSkillsTable).where(eq(candidateSkillsTable.candidateId, id));
+    const certifications = await db.select().from(candidateCertificationsTable).where(eq(candidateCertificationsTable.candidateId, id));
+    const projects = await db.select().from(candidateProjectsTable).where(eq(candidateProjectsTable.candidateId, id));
+    const strengths = await db.select().from(candidateStrengthsTable).where(eq(candidateStrengthsTable.candidateId, id));
+    const [preferences] = await db.select().from(candidateJobPreferencesTable).where(eq(candidateJobPreferencesTable.candidateId, id));
+    const [insights] = await db.select().from(candidateProfileInsightsTable).where(eq(candidateProfileInsightsTable.candidateId, id));
+    const documents = await db.select().from(candidateDocumentsTable).where(eq(candidateDocumentsTable.candidateId, id));
+    const [privacy] = await db.select().from(candidatePrivacySettingsTable).where(eq(candidatePrivacySettingsTable.candidateId, id));
+
+    const applications = await db.select().from(jobApplicationsTable).where(eq(jobApplicationsTable.candidateId, id)).orderBy(desc(jobApplicationsTable.appliedAt));
+    const jobIds = applications.map(a => a.jobId);
+    let appliedJobs: any[] = [];
+    if (jobIds.length > 0) {
+      const jobs = await db.select().from(publishedJobsTable).where(inArray(publishedJobsTable.id, jobIds));
+      appliedJobs = applications.map(app => {
+        const job = jobs.find(j => j.id === app.jobId);
+        return {
+          applicationId: app.id,
+          jobId: app.jobId,
+          jobTitle: job?.title || "Unknown",
+          company: job?.company || "",
+          status: app.status,
+          appliedAt: app.appliedAt,
+          interviewDate: app.interviewDate,
+          recruiterNotes: app.recruiterNotes,
+          coverLetter: app.coverLetter,
+        };
+      });
+    }
+
+    res.json({
+      profile: {
+        id: profile.id,
+        fullName: profile.fullName,
+        email: profile.email,
+        phone: profile.phone,
+        cnic: profile.cnic,
+        dateOfBirth: profile.dateOfBirth,
+        gender: profile.gender,
+        country: profile.country,
+        state: profile.state,
+        city: profile.city,
+        area: profile.area,
+        currentAddress: profile.currentAddress,
+        socialProfile: profile.socialProfile,
+        portfolioWebsite: profile.portfolioWebsite,
+        professionalSummary: profile.professionalSummary,
+        professionalOverview: profile.professionalOverview,
+        profilePhotoUrl: profile.profilePhotoUrl,
+        profileStatus: profile.profileStatus,
+        adminNotes: profile.adminNotes || "",
+        adminAreasOfStrength: profile.adminAreasOfStrength || strengths.filter(s => s.type === "strength").map(s => s.title).join(", "),
+        adminAreasOfImprovement: profile.adminAreasOfImprovement || strengths.filter(s => s.type === "improvement").map(s => s.title).join(", "),
+        createdAt: profile.createdAt,
+        updatedAt: profile.updatedAt,
+      },
+      education,
+      experience,
+      skills,
+      certifications,
+      projects,
+      strengths,
+      preferences,
+      insights,
+      documents,
+      privacy,
+      appliedJobs,
+    });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.delete("/candidates/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const [profile] = await db.select().from(candidateProfilesTable).where(eq(candidateProfilesTable.id, id));
+    if (!profile) return res.status(404).json({ error: "Candidate not found" });
+    await db.delete(candidateProfilesTable).where(eq(candidateProfilesTable.id, id));
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/candidates/:id/stage", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const { stage, applicationId } = req.body;
+    await db.update(candidateProfilesTable).set({ currentStage: stage, updatedAt: new Date() }).where(eq(candidateProfilesTable.id, id));
+    if (applicationId) {
+      await db.update(jobApplicationsTable).set({ status: stage, updatedAt: new Date() }).where(eq(jobApplicationsTable.id, applicationId));
+    } else {
+      const apps = await db.select().from(jobApplicationsTable).where(eq(jobApplicationsTable.candidateId, id)).orderBy(desc(jobApplicationsTable.appliedAt));
+      if (apps.length > 0) {
+        await db.update(jobApplicationsTable).set({ status: stage, updatedAt: new Date() }).where(eq(jobApplicationsTable.id, apps[0].id));
+      }
+    }
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/candidates/:id/profile-status", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const { profileStatus } = req.body;
+    const validStatuses = ["new", "reviewed", "verified", "blacklisted"];
+    if (!validStatuses.includes(profileStatus)) return res.status(400).json({ error: "Invalid profile status" });
+    await db.update(candidateProfilesTable).set({ profileStatus, updatedAt: new Date() }).where(eq(candidateProfilesTable.id, id));
+    logActivity("candidate", id, "profile_status_updated", `Profile status changed to ${profileStatus}`);
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/candidates/:id/skill-based", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const { skillBased } = req.body;
+    const validValues = ["blue_collar", "grey_collar", "white_collar", "new_collar", null];
+    if (!validValues.includes(skillBased)) return res.status(400).json({ error: "Invalid skill based value" });
+    await db.update(candidateProfilesTable).set({ skillBased, updatedAt: new Date() }).where(eq(candidateProfilesTable.id, id));
+    logActivity("candidate", id, "skill_based_updated", `Skill classification changed to ${skillBased || "unset"}`);
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/candidates/:id/admin-notes", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const { adminNotes, adminAreasOfStrength, adminAreasOfImprovement } = req.body;
+    await db.update(candidateProfilesTable)
+      .set({
+        adminNotes: adminNotes ?? null,
+        adminAreasOfStrength: adminAreasOfStrength ?? null,
+        adminAreasOfImprovement: adminAreasOfImprovement ?? null,
+        updatedAt: new Date(),
+      })
+      .where(eq(candidateProfilesTable.id, id));
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/candidates/bulk-action", async (req, res) => {
+  try {
+    const { candidateIds, action, stage } = req.body;
+    if (!candidateIds?.length) return res.status(400).json({ error: "No candidates selected" });
+
+    if (action === "delete") {
+      await db.delete(candidateProfilesTable).where(inArray(candidateProfilesTable.id, candidateIds));
+    } else if (action === "updateStage" && stage) {
+      await db.update(candidateProfilesTable).set({ currentStage: stage, updatedAt: new Date() }).where(inArray(candidateProfilesTable.id, candidateIds));
+      for (const cid of candidateIds) {
+        const apps = await db.select().from(jobApplicationsTable).where(eq(jobApplicationsTable.candidateId, cid)).orderBy(desc(jobApplicationsTable.appliedAt));
+        if (apps.length > 0) {
+          await db.update(jobApplicationsTable).set({ status: stage, updatedAt: new Date() }).where(eq(jobApplicationsTable.id, apps[0].id));
+        }
+      }
+    } else {
+      return res.status(400).json({ error: "Invalid action" });
+    }
+    res.json({ success: true, affected: candidateIds.length });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// INTERVIEW EVALUATION MODULE
+// ═══════════════════════════════════════════════════════════════════════════
+
+router.get("/candidates/:id/eval-prefill", async (req, res) => {
+  try {
+    const candidateId = parseInt(req.params.id);
+    const [profile] = await db.select().from(candidateProfilesTable).where(eq(candidateProfilesTable.id, candidateId));
+    if (!profile) return res.status(404).json({ error: "Candidate not found" });
+
+    const [preferences] = await db.select().from(candidateJobPreferencesTable).where(eq(candidateJobPreferencesTable.candidateId, candidateId));
+    const experience = await db.select().from(candidateExperienceTable).where(eq(candidateExperienceTable.candidateId, candidateId)).orderBy(desc(candidateExperienceTable.createdAt));
+    const strengths = await db.select().from(candidateStrengthsTable).where(eq(candidateStrengthsTable.candidateId, candidateId));
+
+    const latestExp = experience[0];
+    const currentJobStatus = latestExp?.currentlyWorking ? "Currently Employed" : experience.length > 0 ? "Not Currently Employed" : "No Experience";
+    const lastDrawnSalary = latestExp?.lastDrawnSalary || "";
+    const salaryExpectation = preferences?.expectedSalary || "";
+    const whenCanJoin = preferences?.availableToJoin || preferences?.availability || "";
+    const areasOfStrength = strengths.filter(s => s.type === "strength").map(s => s.title).join(", ");
+    const areasOfImprovement = strengths.filter(s => s.type === "improvement").map(s => s.title).join(", ");
+
+    res.json({
+      currentJobStatus,
+      lastDrawnSalary,
+      salaryExpectation,
+      whenCanJoin,
+      areasOfStrength,
+      areasOfImprovement,
+    });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/jobs/:jobId/evaluations", async (req, res) => {
+  try {
+    const jobId = parseInt(req.params.jobId);
+    const evals = await db.select().from(interviewEvaluationsTable)
+      .where(eq(interviewEvaluationsTable.jobId, jobId))
+      .orderBy(desc(interviewEvaluationsTable.createdAt));
+
+    const evalsByCandidate: Record<number, any> = {};
+    for (const ev of evals) {
+      if (!evalsByCandidate[ev.candidateId]) {
+        evalsByCandidate[ev.candidateId] = {
+          latestRound: ev.interviewRound,
+          overallRating: ev.overallRating,
+          finalDecision: ev.finalDecision,
+          interviewerName: ev.interviewerName,
+          lastEvaluatedDate: ev.updatedAt || ev.createdAt,
+          totalRounds: 0,
+        };
+      }
+      evalsByCandidate[ev.candidateId].totalRounds++;
+    }
+
+    res.json({ evaluations: evals, summary: evalsByCandidate });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/evaluations/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const [ev] = await db.select().from(interviewEvaluationsTable).where(eq(interviewEvaluationsTable.id, id));
+    if (!ev) return res.status(404).json({ error: "Evaluation not found" });
+    res.json(ev);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/evaluations/candidate/:candidateId/job/:jobId", async (req, res) => {
+  try {
+    const candidateId = parseInt(req.params.candidateId);
+    const jobId = parseInt(req.params.jobId);
+    const evals = await db.select().from(interviewEvaluationsTable)
+      .where(and(eq(interviewEvaluationsTable.candidateId, candidateId), eq(interviewEvaluationsTable.jobId, jobId)))
+      .orderBy(desc(interviewEvaluationsTable.interviewRound));
+    res.json({ evaluations: evals });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/evaluations", async (req, res) => {
+  try {
+    const {
+      candidateId, jobId, applicationId, interviewDate, interviewRound, interviewType,
+      interviewerName, generalNotes, profileInsights, skillsEvaluation, candidateSkillsEvaluation,
+      otherEvaluation, redFlags, redFlagOther, overallRating, finalDecision,
+    } = req.body;
+
+    if (!candidateId || !jobId || !interviewDate || !interviewerName) {
+      return res.status(400).json({ error: "Missing required fields" });
+    }
+
+    const ev = await insertAndReturn(interviewEvaluationsTable, {
+      candidateId, jobId, applicationId: applicationId || null,
+      interviewDate, interviewRound: interviewRound || 1,
+      interviewType: interviewType || "physical",
+      interviewerName, generalNotes: generalNotes || null,
+      profileInsights: profileInsights || {},
+      skillsEvaluation: skillsEvaluation || [],
+      candidateSkillsEvaluation: candidateSkillsEvaluation || [],
+      otherEvaluation: otherEvaluation || [],
+      redFlags: redFlags || [],
+      redFlagOther: redFlagOther || null,
+      overallRating: overallRating || null,
+      finalDecision: finalDecision || null,
+    });
+
+    logActivity("evaluation", ev.id, "created", `Interview evaluation created for candidate ${candidateId} - Round ${interviewRound || 1}`, undefined, interviewerName);
+
+    const DECISION_STAGE_MAP: Record<string, string> = { reject: "rejected", hire: "hired", recommended: "offered", next_interview: "interview" };
+    const mappedStage = DECISION_STAGE_MAP[finalDecision];
+    if (mappedStage && (applicationId || ev.applicationId)) {
+      const appId = applicationId || ev.applicationId;
+      await db.update(jobApplicationsTable).set({ status: mappedStage, updatedAt: new Date() }).where(eq(jobApplicationsTable.id, appId));
+      await db.update(candidateProfilesTable).set({ currentStage: mappedStage, updatedAt: new Date() }).where(eq(candidateProfilesTable.id, candidateId));
+
+      const STAGE_EMAIL_MAP: Record<string, keyof typeof emailTemplates> = { offered: "offered", rejected: "rejected", hired: "hired" };
+      const evalTriggerMap: Record<string, string> = { reject: "eval_reject", hire: "eval_hire", recommended: "eval_recommended" };
+      const tmplKey = STAGE_EMAIL_MAP[mappedStage];
+      if (tmplKey && typeof emailTemplates[tmplKey] === "function") {
+        const [cand] = await db.select({ fullName: candidateProfilesTable.fullName, email: candidateProfilesTable.email }).from(candidateProfilesTable).where(eq(candidateProfilesTable.id, candidateId));
+        const [j] = await db.select({ title: publishedJobsTable.title, company: publishedJobsTable.company }).from(publishedJobsTable).where(eq(publishedJobsTable.id, jobId));
+        if (cand?.email && j) {
+          const tmpl = (emailTemplates[tmplKey] as Function)({ first_name: cand.fullName, job_title: j.title, company_name: j.company });
+          const triggerKey = evalTriggerMap[finalDecision] || mappedStage;
+          sendTriggeredEmail(triggerKey, { to: cand.email, ...tmpl }).catch(() => {});
+        }
+      }
+    }
+
+    res.json(ev);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/evaluations/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const {
+      interviewDate, interviewRound, interviewType, interviewerName, generalNotes,
+      profileInsights, skillsEvaluation, candidateSkillsEvaluation, otherEvaluation,
+      redFlags, redFlagOther, overallRating, finalDecision,
+    } = req.body;
+
+    const updates: any = { updatedAt: new Date() };
+    if (interviewDate !== undefined) updates.interviewDate = interviewDate;
+    if (interviewRound !== undefined) updates.interviewRound = interviewRound;
+    if (interviewType !== undefined) updates.interviewType = interviewType;
+    if (interviewerName !== undefined) updates.interviewerName = interviewerName;
+    if (generalNotes !== undefined) updates.generalNotes = generalNotes;
+    if (profileInsights !== undefined) updates.profileInsights = profileInsights;
+    if (skillsEvaluation !== undefined) updates.skillsEvaluation = skillsEvaluation;
+    if (candidateSkillsEvaluation !== undefined) updates.candidateSkillsEvaluation = candidateSkillsEvaluation;
+    if (otherEvaluation !== undefined) updates.otherEvaluation = otherEvaluation;
+    if (redFlags !== undefined) updates.redFlags = redFlags;
+    if (redFlagOther !== undefined) updates.redFlagOther = redFlagOther;
+    if (overallRating !== undefined) updates.overallRating = overallRating;
+    if (finalDecision !== undefined) updates.finalDecision = finalDecision;
+
+    const ev = await updateAndReturn(interviewEvaluationsTable, updates, eq(interviewEvaluationsTable.id, id));
+    if (!ev) return res.status(404).json({ error: "Evaluation not found" });
+
+    if (finalDecision) {
+      const DECISION_STAGE_MAP: Record<string, string> = { reject: "rejected", hire: "hired", recommended: "offered", next_interview: "interview" };
+      const mappedStage = DECISION_STAGE_MAP[finalDecision];
+      if (mappedStage && ev.applicationId) {
+        await db.update(jobApplicationsTable).set({ status: mappedStage, updatedAt: new Date() }).where(eq(jobApplicationsTable.id, ev.applicationId));
+        await db.update(candidateProfilesTable).set({ currentStage: mappedStage, updatedAt: new Date() }).where(eq(candidateProfilesTable.id, ev.candidateId));
+
+        const STAGE_EMAIL_MAP: Record<string, keyof typeof emailTemplates> = { offered: "offered", rejected: "rejected", hired: "hired" };
+        const evalTriggerMap: Record<string, string> = { reject: "eval_reject", hire: "eval_hire", recommended: "eval_recommended" };
+        const tmplKey = STAGE_EMAIL_MAP[mappedStage];
+        if (tmplKey && typeof emailTemplates[tmplKey] === "function") {
+          const [cand] = await db.select({ fullName: candidateProfilesTable.fullName, email: candidateProfilesTable.email }).from(candidateProfilesTable).where(eq(candidateProfilesTable.id, ev.candidateId));
+          const [j] = await db.select({ title: publishedJobsTable.title, company: publishedJobsTable.company }).from(publishedJobsTable).where(eq(publishedJobsTable.id, ev.jobId));
+          if (cand?.email && j) {
+            const tmpl = (emailTemplates[tmplKey] as Function)({ first_name: cand.fullName, job_title: j.title, company_name: j.company });
+            const triggerKey = evalTriggerMap[finalDecision] || mappedStage;
+            sendTriggeredEmail(triggerKey, { to: cand.email, ...tmpl }).catch(() => {});
+          }
+        }
+      }
+    }
+
+    res.json(ev);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// SKILLS MANAGEMENT MODULE
+// ═══════════════════════════════════════════════════════════════════════════
+
+router.get("/skills/all", async (req, res) => {
+  try {
+    const { search, categoryId, subcategoryId } = req.query;
+    const conditions: any[] = [];
+    if (categoryId) conditions.push(eq(masterSkillsTable.categoryId, Number(categoryId)));
+    if (subcategoryId) conditions.push(eq(masterSkillsTable.subcategoryId, Number(subcategoryId)));
+    if (search) conditions.push(like(masterSkillsTable.name, `%${search}%`));
+
+    const skills = await db
+      .select({
+        id: masterSkillsTable.id,
+        name: masterSkillsTable.name,
+        categoryId: masterSkillsTable.categoryId,
+        subcategoryId: masterSkillsTable.subcategoryId,
+        categoryName: masterSkillCategoriesTable.name,
+        subcategoryName: masterSkillSubcategoriesTable.name,
+        createdAt: masterSkillsTable.createdAt,
+      })
+      .from(masterSkillsTable)
+      .leftJoin(masterSkillCategoriesTable, eq(masterSkillsTable.categoryId, masterSkillCategoriesTable.id))
+      .leftJoin(masterSkillSubcategoriesTable, eq(masterSkillsTable.subcategoryId, masterSkillSubcategoriesTable.id))
+      .where(conditions.length ? and(...conditions) : undefined)
+      .orderBy(asc(masterSkillCategoriesTable.name), asc(masterSkillSubcategoriesTable.name), asc(masterSkillsTable.name));
+
+    res.json(skills);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/skills/categories", async (_req, res) => {
+  try {
+    const cats = await db.select().from(masterSkillCategoriesTable).orderBy(asc(masterSkillCategoriesTable.name));
+    res.json(cats);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/skills/subcategories", async (req, res) => {
+  try {
+    const { categoryId } = req.query;
+    const conditions: any[] = [];
+    if (categoryId) conditions.push(eq(masterSkillSubcategoriesTable.categoryId, Number(categoryId)));
+    const subs = await db
+      .select({
+        id: masterSkillSubcategoriesTable.id,
+        categoryId: masterSkillSubcategoriesTable.categoryId,
+        name: masterSkillSubcategoriesTable.name,
+        categoryName: masterSkillCategoriesTable.name,
+        createdAt: masterSkillSubcategoriesTable.createdAt,
+      })
+      .from(masterSkillSubcategoriesTable)
+      .leftJoin(masterSkillCategoriesTable, eq(masterSkillSubcategoriesTable.categoryId, masterSkillCategoriesTable.id))
+      .where(conditions.length ? and(...conditions) : undefined)
+      .orderBy(asc(masterSkillCategoriesTable.name), asc(masterSkillSubcategoriesTable.name));
+    res.json(subs);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/skills/categories", async (req, res) => {
+  try {
+    const { name } = req.body;
+    if (!name?.trim()) return res.status(400).json({ error: "Name is required" });
+    const cat = await insertAndReturn(masterSkillCategoriesTable, { name: name.trim() });
+    res.json(cat);
+  } catch (e: any) {
+    if (e?.constraint || e?.code === "23505") return res.status(409).json({ error: "Category already exists" });
+    console.error(e); res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.put("/skills/categories/:id", async (req, res) => {
+  try {
+    const { name } = req.body;
+    if (!name?.trim()) return res.status(400).json({ error: "Name is required" });
+    const cat = await updateAndReturn(masterSkillCategoriesTable, { name: name.trim() }, eq(masterSkillCategoriesTable.id, Number(req.params.id)));
+    if (!cat) return res.status(404).json({ error: "Not found" });
+    res.json(cat);
+  } catch (e: any) {
+    if (e?.constraint || e?.code === "23505") return res.status(409).json({ error: "Category name already exists" });
+    console.error(e); res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.delete("/skills/categories/:id", async (req, res) => {
+  try {
+    await db.delete(masterSkillCategoriesTable).where(eq(masterSkillCategoriesTable.id, Number(req.params.id)));
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/skills/subcategories", async (req, res) => {
+  try {
+    const { name, categoryId } = req.body;
+    if (!name?.trim() || !categoryId) return res.status(400).json({ error: "Name and categoryId required" });
+    const sub = await insertAndReturn(masterSkillSubcategoriesTable, { name: name.trim(), categoryId: Number(categoryId) });
+    res.json(sub);
+  } catch (e: any) {
+    if (e?.constraint || e?.code === "23505") return res.status(409).json({ error: "Subcategory already exists" });
+    console.error(e); res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.put("/skills/subcategories/:id", async (req, res) => {
+  try {
+    const { name, categoryId } = req.body;
+    if (!name?.trim()) return res.status(400).json({ error: "Name is required" });
+    const updates: any = { name: name.trim() };
+    if (categoryId) updates.categoryId = Number(categoryId);
+    const sub = await updateAndReturn(masterSkillSubcategoriesTable, updates, eq(masterSkillSubcategoriesTable.id, Number(req.params.id)));
+    if (!sub) return res.status(404).json({ error: "Not found" });
+    res.json(sub);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.delete("/skills/subcategories/:id", async (req, res) => {
+  try {
+    await db.delete(masterSkillSubcategoriesTable).where(eq(masterSkillSubcategoriesTable.id, Number(req.params.id)));
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/skills", async (req, res) => {
+  try {
+    const { name, categoryId, subcategoryId } = req.body;
+    if (!name?.trim() || !categoryId || !subcategoryId) return res.status(400).json({ error: "Name, categoryId, and subcategoryId required" });
+    const [sub] = await db.select().from(masterSkillSubcategoriesTable).where(eq(masterSkillSubcategoriesTable.id, Number(subcategoryId)));
+    if (!sub || sub.categoryId !== Number(categoryId)) return res.status(400).json({ error: "Subcategory does not belong to the selected category" });
+    const skill = await insertAndReturn(masterSkillsTable, { name: name.trim(), categoryId: Number(categoryId), subcategoryId: Number(subcategoryId) });
+    res.json(skill);
+  } catch (e: any) {
+    if (e?.constraint || e?.code === "23505") return res.status(409).json({ error: "Skill already exists in this subcategory" });
+    console.error(e); res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.put("/skills/:id", async (req, res) => {
+  try {
+    const { name, categoryId, subcategoryId } = req.body;
+    if (!name?.trim()) return res.status(400).json({ error: "Name is required" });
+    if (categoryId && subcategoryId) {
+      const [sub] = await db.select().from(masterSkillSubcategoriesTable).where(eq(masterSkillSubcategoriesTable.id, Number(subcategoryId)));
+      if (!sub || sub.categoryId !== Number(categoryId)) return res.status(400).json({ error: "Subcategory does not belong to the selected category" });
+    }
+    const updates: any = { name: name.trim() };
+    if (categoryId) updates.categoryId = Number(categoryId);
+    if (subcategoryId) updates.subcategoryId = Number(subcategoryId);
+    const skill = await updateAndReturn(masterSkillsTable, updates, eq(masterSkillsTable.id, Number(req.params.id)));
+    if (!skill) return res.status(404).json({ error: "Not found" });
+    res.json(skill);
+  } catch (e: any) {
+    if (e?.constraint || e?.code === "23505") return res.status(409).json({ error: "Skill already exists in this subcategory" });
+    console.error(e); res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.delete("/skills/:id", async (req, res) => {
+  try {
+    await db.delete(masterSkillsTable).where(eq(masterSkillsTable.id, Number(req.params.id)));
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/skills/bulk-import", async (req, res) => {
+  try {
+    const { records } = req.body;
+    if (!Array.isArray(records) || records.length === 0) return res.status(400).json({ error: "No records provided" });
+
+    let imported = 0, skipped = 0, duplicates = 0, failed = 0;
+    const errors: string[] = [];
+
+    for (const record of records) {
+      const categoryName = record.category?.trim();
+      const subcategoryName = record.subcategory?.trim();
+      const skillName = record.skill?.trim();
+
+      if (!categoryName || !subcategoryName || !skillName) { skipped++; continue; }
+
+      try {
+        let [cat] = await db.select().from(masterSkillCategoriesTable).where(like(masterSkillCategoriesTable.name, categoryName));
+        if (!cat) {
+          cat = await insertAndReturn(masterSkillCategoriesTable, { name: categoryName });
+        }
+
+        let [sub] = await db.select().from(masterSkillSubcategoriesTable).where(and(eq(masterSkillSubcategoriesTable.categoryId, cat.id), like(masterSkillSubcategoriesTable.name, subcategoryName)));
+        if (!sub) {
+          sub = await insertAndReturn(masterSkillSubcategoriesTable, { name: subcategoryName, categoryId: cat.id });
+        }
+
+        const [existing] = await db.select().from(masterSkillsTable).where(and(eq(masterSkillsTable.subcategoryId, sub.id), like(masterSkillsTable.name, skillName)));
+        if (existing) { duplicates++; continue; }
+
+        await db.insert(masterSkillsTable).values({ name: skillName, categoryId: cat.id, subcategoryId: sub.id });
+        imported++;
+      } catch (e: any) {
+        failed++;
+        errors.push(`Row: ${categoryName}/${subcategoryName}/${skillName}: ${e?.message || "Unknown error"}`);
+      }
+    }
+
+    res.json({ imported, skipped, duplicates, failed, total: records.length, errors: errors.slice(0, 10) });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/skills/stats", async (_req, res) => {
+  try {
+    const [catCount] = await db.select({ count: count() }).from(masterSkillCategoriesTable);
+    const [subCount] = await db.select({ count: count() }).from(masterSkillSubcategoriesTable);
+    const [skillCount] = await db.select({ count: count() }).from(masterSkillsTable);
+    res.json({
+      categories: { total: catCount.count },
+      subcategories: { total: subCount.count },
+      skills: { total: skillCount.count },
+    });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// EMPLOYERS MODULE
+// ═══════════════════════════════════════════════════════════════════════════
+
+router.get("/employers", async (req, res) => {
+  try {
+    const { search, industry, page = "1", limit = "20" } = req.query as Record<string, string>;
+    const pageNum = Math.max(1, parseInt(page));
+    const limitNum = Math.min(100, Math.max(1, parseInt(limit)));
+    const offset = (pageNum - 1) * limitNum;
+
+    let query = db.select().from(employersTable).$dynamic();
+    const conditions: any[] = [];
+
+    if (search) {
+      conditions.push(
+        or(
+          like(employersTable.employerName, `%${search}%`),
+          like(employersTable.companyName, `%${search}%`),
+          like(employersTable.email, `%${search}%`),
+        )
+      );
+    }
+    if (industry) {
+      conditions.push(eq(employersTable.industry, industry));
+    }
+
+    if (conditions.length > 0) {
+      query = query.where(and(...conditions)) as any;
+    }
+
+    const employers = await (query as any).orderBy(desc(employersTable.createdAt)).limit(limitNum).offset(offset);
+
+    const [totalResult] = conditions.length > 0
+      ? await db.select({ count: count() }).from(employersTable).where(and(...conditions))
+      : await db.select({ count: count() }).from(employersTable);
+
+    const jobCounts = await db
+      .select({ employerId: publishedJobsTable.employerId, count: count() })
+      .from(publishedJobsTable)
+      .where(isNotNull(publishedJobsTable.employerId))
+      .groupBy(publishedJobsTable.employerId);
+
+    const jobCountMap = Object.fromEntries(jobCounts.map(j => [j.employerId, j.count]));
+
+    const enriched = employers.map((emp: any) => ({
+      ...emp,
+      jobCount: jobCountMap[emp.id] || 0,
+    }));
+
+    res.json({
+      employers: enriched,
+      pagination: {
+        page: pageNum,
+        limit: limitNum,
+        total: totalResult.count,
+        totalPages: Math.ceil(totalResult.count / limitNum),
+      },
+    });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/employers/list", async (_req, res) => {
+  try {
+    const employers = await db.select({
+      id: employersTable.id,
+      employerName: employersTable.employerName,
+      companyName: employersTable.companyName,
+    }).from(employersTable).where(eq(employersTable.isActive, true)).orderBy(employersTable.companyName);
+    res.json(employers);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/employers/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const [employer] = await db.select().from(employersTable).where(eq(employersTable.id, id));
+    if (!employer) return res.status(404).json({ error: "Employer not found" });
+
+    const jobs = await db.select({
+      id: publishedJobsTable.id,
+      title: publishedJobsTable.title,
+      status: publishedJobsTable.status,
+      jobType: publishedJobsTable.jobType,
+      location: publishedJobsTable.location,
+      createdAt: publishedJobsTable.createdAt,
+    }).from(publishedJobsTable).where(eq(publishedJobsTable.employerId, id)).orderBy(desc(publishedJobsTable.createdAt));
+
+    res.json({ ...employer, jobs });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/employers", async (req, res) => {
+  try {
+    const { employerName, email, phone, designation, companyName, industry, companySize, website, location, aboutCompany } = req.body;
+    if (!employerName || !email || !companyName) return res.status(400).json({ error: "Employer name, email, and company name are required" });
+
+    const employer = await insertAndReturn(employersTable, {
+      employerName, email, phone, designation, companyName, industry, companySize, website, location, aboutCompany,
+    });
+    res.json(employer);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/employers/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const { employerName, email, phone, designation, companyName, industry, companySize, website, location, aboutCompany, isActive } = req.body;
+
+    const employer = await updateAndReturn(employersTable, {
+        ...(employerName !== undefined && { employerName }),
+        ...(email !== undefined && { email }),
+        ...(phone !== undefined && { phone }),
+        ...(designation !== undefined && { designation }),
+        ...(companyName !== undefined && { companyName }),
+        ...(industry !== undefined && { industry }),
+        ...(companySize !== undefined && { companySize }),
+        ...(website !== undefined && { website }),
+        ...(location !== undefined && { location }),
+        ...(aboutCompany !== undefined && { aboutCompany }),
+        ...(isActive !== undefined && { isActive }),
+        updatedAt: new Date(),
+      }, eq(employersTable.id, id));
+    if (!employer) return res.status(404).json({ error: "Employer not found" });
+    res.json(employer);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.delete("/employers/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    await db.update(publishedJobsTable).set({ employerId: null }).where(eq(publishedJobsTable.employerId, id));
+    await db.delete(employersTable).where(eq(employersTable.id, id));
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/employers/:id/password", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const { password } = req.body;
+    if (!password || password.length < 6) return res.status(400).json({ error: "Password must be at least 6 characters" });
+    const hash = await bcrypt.hash(password, 10);
+    const employer = await updateAndReturn(employersTable, { passwordHash: hash, updatedAt: new Date() }, eq(employersTable.id, id));
+    if (!employer) return res.status(404).json({ error: "Employer not found" });
+    logActivity("employer", id, "password_changed", `Password changed for employer "${employer.employerName}"`, (req as any).adminUser?.userId);
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/candidates/:id/password", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const { password } = req.body;
+    if (!password || password.length < 6) return res.status(400).json({ error: "Password must be at least 6 characters" });
+    const hash = await bcrypt.hash(password, 10);
+    const candidate = await updateAndReturn(candidateProfilesTable, { passwordHash: hash, updatedAt: new Date() }, eq(candidateProfilesTable.id, id));
+    if (!candidate) return res.status(404).json({ error: "Candidate not found" });
+    logActivity("candidate", id, "password_changed", `Password changed for candidate "${candidate.fullName}"`, (req as any).adminUser?.userId);
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// EMPLOYER REQUIREMENTS MODULE
+// ═══════════════════════════════════════════════════════════════════════════
+
+router.get("/requirements", async (req, res) => {
+  try {
+    const { search, status, priority, employerId, page = "1", limit = "20" } = req.query;
+    const conditions: any[] = [];
+    if (search) {
+      conditions.push(or(
+        like(employerRequirementsTable.jobTitle, `%${search}%`),
+        like(employerRequirementsTable.companyName, `%${search}%`),
+        like(employerRequirementsTable.contactPerson, `%${search}%`)
+      ));
+    }
+    if (status && status !== "all") conditions.push(eq(employerRequirementsTable.status, status as string));
+    if (priority && priority !== "all") conditions.push(eq(employerRequirementsTable.priority, priority as string));
+    if (employerId) conditions.push(eq(employerRequirementsTable.employerId, Number(employerId)));
+
+    const where = conditions.length > 0 ? and(...conditions) : undefined;
+    const offset = (Number(page) - 1) * Number(limit);
+
+    const [requirements, [{ total }]] = await Promise.all([
+      db.select().from(employerRequirementsTable).where(where).orderBy(desc(employerRequirementsTable.createdAt)).limit(Number(limit)).offset(offset),
+      db.select({ total: count() }).from(employerRequirementsTable).where(where),
+    ]);
+
+    res.json({ requirements, total, page: Number(page), limit: Number(limit) });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/requirements/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const [req_item] = await db.select().from(employerRequirementsTable).where(eq(employerRequirementsTable.id, id));
+    if (!req_item) return res.status(404).json({ error: "Requirement not found" });
+
+    let employer = null;
+    if (req_item.employerId) {
+      const [emp] = await db.select().from(employersTable).where(eq(employersTable.id, req_item.employerId));
+      employer = emp || null;
+    }
+
+    res.json({ ...req_item, employer });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/requirements", async (req, res) => {
+  try {
+    const {
+      employerId, companyName, contactPerson, contactEmail, contactPhone,
+      jobTitle, department, jobCategory, jobSubcategory, numberOfPositions,
+      jobType, workMode, location, experienceMin, experienceMax,
+      requiredEducation, requiredDegree, requiredSkills, skillIds,
+      preferredCertifications, salaryMin, salaryMax, salaryNegotiable,
+      joiningDate, jobDescription, responsibilities, additionalRequirements,
+      benefits, priority, termsAndConditions, proposedCharges, chargesType,
+      chargesNotes, paymentStatus, payments, adminNotes, submittedBy,
+    } = req.body;
+
+    if (!jobTitle || !companyName) {
+      return res.status(400).json({ error: "Job title and company name are required" });
+    }
+
+    const created = await insertAndReturn(employerRequirementsTable, {
+      employerId: employerId || null,
+      companyName, contactPerson: contactPerson || null,
+      contactEmail: contactEmail || null, contactPhone: contactPhone || null,
+      jobTitle, department: department || null,
+      jobCategory: jobCategory || null, jobSubcategory: jobSubcategory || null,
+      numberOfPositions: numberOfPositions || 1,
+      jobType: jobType || "Full-time", workMode: workMode || "On-site",
+      location: location || null,
+      experienceMin: experienceMin || null, experienceMax: experienceMax || null,
+      requiredEducation: requiredEducation || null, requiredDegree: requiredDegree || null,
+      requiredSkills: requiredSkills || [], skillIds: skillIds || [],
+      preferredCertifications: preferredCertifications || [],
+      salaryMin: salaryMin || null, salaryMax: salaryMax || null,
+      salaryNegotiable: salaryNegotiable || false,
+      joiningDate: joiningDate || null,
+      jobDescription: jobDescription || null,
+      responsibilities: responsibilities || null,
+      additionalRequirements: additionalRequirements || null,
+      benefits: benefits || null,
+      priority: priority || "normal",
+      termsAndConditions: termsAndConditions || null,
+      proposedCharges: proposedCharges || null,
+      chargesType: chargesType || "per_hire",
+      chargesNotes: chargesNotes || null,
+      paymentStatus: paymentStatus || "unpaid",
+      payments: payments || [],
+      adminNotes: adminNotes || null,
+      submittedBy: submittedBy || null,
+    });
+
+    logActivity("requirement", created.id, "created", `Job requirement "${jobTitle}" created for ${companyName}`, undefined, submittedBy);
+    res.json(created);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/requirements/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const updates: any = { updatedAt: new Date() };
+    const fields = [
+      "employerId", "companyName", "contactPerson", "contactEmail", "contactPhone",
+      "jobTitle", "department", "jobCategory", "jobSubcategory", "numberOfPositions",
+      "jobType", "workMode", "location", "experienceMin", "experienceMax",
+      "requiredEducation", "requiredDegree", "requiredSkills", "skillIds",
+      "preferredCertifications", "salaryMin", "salaryMax", "salaryNegotiable",
+      "joiningDate", "jobDescription", "responsibilities", "additionalRequirements",
+      "benefits", "status", "priority", "termsAndConditions", "proposedCharges",
+      "chargesType", "chargesNotes", "paymentStatus", "payments", "selectedPackage", "jobStage", "adminNotes", "submittedBy",
+    ];
+    fields.forEach(f => { if (req.body[f] !== undefined) updates[f] = req.body[f]; });
+
+    const updated = await updateAndReturn(employerRequirementsTable, updates, eq(employerRequirementsTable.id, id));
+    if (!updated) return res.status(404).json({ error: "Requirement not found" });
+    res.json(updated);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.delete("/requirements/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    await db.delete(employerRequirementsTable).where(eq(employerRequirementsTable.id, id));
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/requirements/:id/convert", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const [requirement] = await db.select().from(employerRequirementsTable).where(eq(employerRequirementsTable.id, id));
+    if (!requirement) return res.status(404).json({ error: "Requirement not found" });
+
+    const adminUser = (req as any).adminUser;
+
+    const job = await insertAndReturn(publishedJobsTable, {
+      title: requirement.jobTitle,
+      company: requirement.companyName,
+      employerId: requirement.employerId,
+      department: requirement.department,
+      location: requirement.location || "",
+      jobType: requirement.jobType,
+      workMode: requirement.workMode,
+      jobCategory: requirement.jobCategory,
+      jobSubcategory: requirement.jobSubcategory,
+      numberOfPositions: requirement.numberOfPositions,
+      experienceMin: requirement.experienceMin,
+      experienceMax: requirement.experienceMax,
+      requiredEducation: requirement.requiredEducation,
+      requiredDegree: requirement.requiredDegree,
+      requiredSkills: requirement.requiredSkills,
+      salaryMin: requirement.salaryMin,
+      salaryMax: requirement.salaryMax,
+      salaryNegotiable: requirement.salaryNegotiable,
+      joiningDate: requirement.joiningDate ? new Date(requirement.joiningDate) : null,
+      description: requirement.jobDescription || "",
+      responsibilities: requirement.responsibilities,
+      requirements: requirement.additionalRequirements,
+      benefits: requirement.benefits,
+      status: "draft",
+      createdById: adminUser?.id,
+    });
+
+    if (requirement.skillIds && Array.isArray(requirement.skillIds) && requirement.skillIds.length > 0) {
+      const skillIdsArr = requirement.skillIds as number[];
+      const skills = await db.select().from(masterSkillsTable).where(inArray(masterSkillsTable.id, skillIdsArr));
+      if (skills.length > 0) {
+        const skillCategories = await db.select().from(masterSkillCategoriesTable);
+        const skillSubcats = await db.select().from(masterSkillSubcategoriesTable);
+        const catMap: Record<number, string> = {};
+        skillCategories.forEach(c => { catMap[c.id] = c.name; });
+        const subMap: Record<number, string> = {};
+        skillSubcats.forEach(s => { subMap[s.id] = s.name; });
+
+        await db.insert(jobSkillsTable).values(
+          skills.map(sk => ({
+            jobId: job.id,
+            skillId: sk.id,
+            skillName: sk.name,
+            categoryName: catMap[sk.categoryId] || "",
+            subcategoryName: subMap[sk.subcategoryId] || "",
+          }))
+        );
+      }
+    }
+
+    await db.update(employerRequirementsTable).set({
+      status: "converted",
+      convertedJobId: job.id,
+      updatedAt: new Date(),
+    }).where(eq(employerRequirementsTable.id, id));
+
+    logActivity("requirement", id, "converted", `Requirement "${requirement.jobTitle}" converted to Job #${job.id}`, adminUser?.id, adminUser?.fullName);
+    res.json({ requirement: { ...requirement, status: "converted", convertedJobId: job.id }, job });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// EMAIL MANAGEMENT MODULE
+// ═══════════════════════════════════════════════════════════════════════════
+
+router.get("/email/config", async (_req, res) => {
+  try {
+    const { getEmailConfigForAdmin } = await import("../lib/email");
+    const config = await getEmailConfigForAdmin();
+    res.json(config);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/email/config", async (req, res) => {
+  try {
+    const { saveEmailSettings, clearEmailCache } = await import("../lib/email");
+    const { smtp_host, smtp_port, smtp_user, smtp_pass, smtp_secure, smtp_from_name, smtp_from_email, admin_notification_email } = req.body;
+    const settings: Record<string, string> = {};
+    if (smtp_host !== undefined) settings.smtp_host = smtp_host;
+    if (smtp_port !== undefined) settings.smtp_port = smtp_port;
+    if (smtp_user !== undefined) settings.smtp_user = smtp_user;
+    if (smtp_pass !== undefined) settings.smtp_pass = smtp_pass;
+    if (smtp_secure !== undefined) settings.smtp_secure = smtp_secure;
+    if (smtp_from_name !== undefined) settings.smtp_from_name = smtp_from_name;
+    if (smtp_from_email !== undefined) settings.smtp_from_email = smtp_from_email;
+    if (admin_notification_email !== undefined) settings.admin_notification_email = admin_notification_email;
+    await saveEmailSettings(settings);
+    clearEmailCache();
+    res.json({ success: true, message: "SMTP configuration saved successfully" });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Failed to save configuration" }); }
+});
+
+router.get("/email/templates", async (_req, res) => {
+  try {
+    const templates = [
+      {
+        id: "registration_candidate",
+        name: "Candidate Registration",
+        trigger: "When a new candidate registers",
+        variables: ["first_name", "login_link"],
+        category: "Registration",
+      },
+      {
+        id: "registration_employer",
+        name: "Employer Registration",
+        trigger: "When a new employer registers",
+        variables: ["first_name", "company_name", "login_link"],
+        category: "Registration",
+      },
+      {
+        id: "forgot_password",
+        name: "Forgot Password",
+        trigger: "When a user requests a password reset",
+        variables: ["first_name", "reset_link"],
+        category: "Authentication",
+      },
+      {
+        id: "application_submitted",
+        name: "Application Submitted",
+        trigger: "When a candidate applies for a job",
+        variables: ["first_name", "job_title", "company_name", "login_link"],
+        category: "Applications",
+      },
+      {
+        id: "shortlisted",
+        name: "Candidate Shortlisted",
+        trigger: "When application status changes to shortlisted",
+        variables: ["first_name", "job_title", "company_name", "login_link"],
+        category: "Pipeline",
+      },
+      {
+        id: "interviewed",
+        name: "Interview Completed",
+        trigger: "When application status changes to interview",
+        variables: ["first_name", "job_title", "company_name", "login_link"],
+        category: "Pipeline",
+      },
+      {
+        id: "offered",
+        name: "Job Offer",
+        trigger: "When application status changes to offered or evaluation decision is 'Recommended'",
+        variables: ["first_name", "job_title", "company_name", "login_link"],
+        category: "Pipeline",
+      },
+      {
+        id: "rejected",
+        name: "Application Rejected",
+        trigger: "When application status changes to rejected or evaluation decision is 'Reject'",
+        variables: ["first_name", "job_title", "company_name", "login_link"],
+        category: "Pipeline",
+      },
+      {
+        id: "hired",
+        name: "Candidate Hired",
+        trigger: "When application status changes to hired or evaluation decision is 'Hire'",
+        variables: ["first_name", "job_title", "company_name", "login_link"],
+        category: "Pipeline",
+      },
+      {
+        id: "requirementSubmitted",
+        name: "Requirement Received",
+        trigger: "When an employer submits a hiring requirement",
+        variables: ["first_name", "job_title", "company_name"],
+        category: "Requirements",
+      },
+      {
+        id: "adminNotification",
+        name: "Admin Notification",
+        trigger: "System notifications sent to admin email",
+        variables: ["subject", "message"],
+        category: "System",
+      },
+    ];
+    res.json({ templates });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/email/triggers", async (_req, res) => {
+  try {
+    const { getDisabledTriggers } = await import("../lib/email");
+    const disabled = await getDisabledTriggers();
+    const allTriggers = [
+      { key: "registration_candidate", event: "Candidate Registration", template: "registration_candidate", endpoint: "POST /api/candidates" },
+      { key: "registration_employer", event: "Employer Registration", template: "registration_employer", endpoint: "POST /api/employers/register" },
+      { key: "application_submitted", event: "Job Application", template: "application_submitted", endpoint: "POST /api/jobs/:id/apply" },
+      { key: "shortlisted", event: "Stage: Shortlisted", template: "shortlisted", endpoint: "PUT /api/admin/applications/:id/status" },
+      { key: "interviewed", event: "Stage: Interview", template: "interviewed", endpoint: "PUT /api/admin/applications/:id/status" },
+      { key: "offered", event: "Stage: Offered", template: "offered", endpoint: "PUT /api/admin/applications/:id/status" },
+      { key: "rejected", event: "Stage: Rejected", template: "rejected", endpoint: "PUT /api/admin/applications/:id/status" },
+      { key: "hired", event: "Stage: Hired", template: "hired", endpoint: "PUT /api/admin/applications/:id/status" },
+      { key: "eval_reject", event: "Evaluation → Reject", template: "rejected", endpoint: "POST/PUT /api/admin/evaluations" },
+      { key: "eval_hire", event: "Evaluation → Hire", template: "hired", endpoint: "POST/PUT /api/admin/evaluations" },
+      { key: "eval_recommended", event: "Evaluation → Recommended", template: "offered", endpoint: "POST/PUT /api/admin/evaluations" },
+      { key: "requirementSubmitted", event: "Requirement Submitted", template: "requirementSubmitted", endpoint: "POST /api/employers/requirements" },
+      { key: "adminNotification", event: "Admin Alert (New Requirement)", template: "adminNotification", endpoint: "POST /api/employers/requirements" },
+      { key: "forgot_password", event: "Forgot Password", template: "forgot_password", endpoint: "Not yet implemented" },
+    ];
+    const triggers = allTriggers.map(t => ({
+      ...t,
+      status: t.key === "forgot_password" ? "pending" : disabled.includes(t.key) ? "disabled" : "active",
+    }));
+    res.json({ triggers });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/email/triggers/:key", async (req, res) => {
+  try {
+    const { getDisabledTriggers, setDisabledTriggers } = await import("../lib/email");
+    const { key } = req.params;
+    const { enabled } = req.body;
+    const disabled = await getDisabledTriggers();
+    if (enabled) {
+      await setDisabledTriggers(disabled.filter(k => k !== key));
+    } else {
+      if (!disabled.includes(key)) {
+        await setDisabledTriggers([...disabled, key]);
+      }
+    }
+    res.json({ success: true, message: `Trigger ${enabled ? "enabled" : "disabled"}` });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Failed to update trigger" }); }
+});
+
+router.post("/email/test", async (req, res) => {
+  try {
+    const { to, templateId } = req.body;
+    if (!to) return res.status(400).json({ error: "Recipient email required" });
+
+    const { sendEmail, emailTemplates: templates, isEmailConfigured } = await import("../lib/email");
+    if (!(await isEmailConfigured())) {
+      return res.status(400).json({ error: "SMTP is not configured. Please configure your SMTP settings first." });
+    }
+
+    const sampleVars = {
+      first_name: "Test User",
+      job_title: "Software Engineer",
+      company_name: "Acme Corp",
+      login_link: process.env.APP_URL || "https://gethired360.com",
+      reset_link: (process.env.APP_URL || "https://gethired360.com") + "/reset-password?token=sample",
+    };
+
+    let email: { subject: string; html: string };
+    const tmplKey = templateId as keyof typeof templates;
+    if (tmplKey && typeof templates[tmplKey] === "function") {
+      if (tmplKey === "adminNotification") {
+        email = (templates[tmplKey] as Function)("Test Admin Notification", "This is a test notification from GetHired360 email system.");
+      } else {
+        email = (templates[tmplKey] as Function)(sampleVars);
+      }
+    } else {
+      email = (templates.registration_candidate as Function)(sampleVars);
+    }
+
+    const ok = await sendEmail({ to, ...email });
+    if (ok) {
+      res.json({ success: true, message: `Test email sent to ${to}` });
+    } else {
+      res.status(500).json({ error: "Failed to send test email. Check SMTP configuration." });
+    }
+  } catch (e: any) {
+    console.error(e);
+    res.status(500).json({ error: e.message || "Failed to send test email" });
+  }
+});
+
+router.get("/email/preview/:templateId", async (req, res) => {
+  try {
+    const { emailTemplates: templates } = await import("../lib/email");
+    const templateId = req.params.templateId;
+
+    const sampleVars = {
+      first_name: "Ahmed Hassan",
+      job_title: "Senior Software Engineer",
+      company_name: "TechVentures Pakistan",
+      login_link: process.env.APP_URL || "https://gethired360.com",
+      reset_link: (process.env.APP_URL || "https://gethired360.com") + "/reset-password?token=sample123",
+    };
+
+    const tmplKey = templateId as keyof typeof templates;
+    if (!tmplKey || typeof templates[tmplKey] !== "function") {
+      return res.status(404).json({ error: "Template not found" });
+    }
+
+    let email: { subject: string; html: string };
+    if (tmplKey === "adminNotification") {
+      email = (templates[tmplKey] as Function)("New Hiring Requirement Received", "A new requirement for Senior Software Engineer has been submitted by TechVentures Pakistan.");
+    } else {
+      email = (templates[tmplKey] as Function)(sampleVars);
+    }
+
+    res.json({ subject: email.subject, html: email.html });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+// PROPOSAL COMMENTS MODERATION
+router.get("/requirements/:id/comments", async (req, res) => {
+  try {
+    const requirementId = parseInt(req.params.id);
+    const comments = await db.select()
+      .from(proposalCommentsTable)
+      .where(eq(proposalCommentsTable.requirementId, requirementId))
+      .orderBy(desc(proposalCommentsTable.createdAt));
+    res.json(comments);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/comments/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const { status } = req.body;
+    if (!["approved", "rejected", "spam"].includes(status)) {
+      return res.status(400).json({ error: "Invalid status" });
+    }
+    const updated = await updateAndReturn(proposalCommentsTable, { status }, eq(proposalCommentsTable.id, id));
+    if (!updated) return res.status(404).json({ error: "Comment not found" });
+    res.json(updated);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.delete("/comments/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    await db.delete(proposalCommentsTable).where(eq(proposalCommentsTable.id, id));
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+export default router;

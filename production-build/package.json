@@ -1,21 +1,34 @@
 {
-  "name": "gethired360-production",
+  "name": "gethired360",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
-    "start": "node server/server.js"
+    "start": "tsx server.ts",
+    "dev": "tsx watch server.ts",
+    "seed": "tsx api-server/src/seed.ts",
+    "db:push": "drizzle-kit push --config db/drizzle.config.ts",
+    "db:push-force": "drizzle-kit push --force --config db/drizzle.config.ts"
   },
   "dependencies": {
-    "bcryptjs": "^3.0.2",
     "cors": "^2.8.5",
     "drizzle-orm": "^0.44.2",
+    "drizzle-zod": "^0.8.3",
     "express": "^5.1.0",
-    "jsonwebtoken": "^9.0.2",
+    "mysql2": "^3.11.0",
     "nodemailer": "^7.0.3",
-    "@neondatabase/serverless": "^1.0.0",
-    "pg": "^8.16.0"
+    "zod": "^3.25.67"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.18",
+    "@types/express": "^5.0.2",
+    "@types/node": "^22.16.4",
+    "@types/nodemailer": "^6.4.17",
+    "drizzle-kit": "^0.31.9",
+    "tsx": "^4.21.0",
+    "typescript": "^5.8.3"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=18.0.0"
   }
 }

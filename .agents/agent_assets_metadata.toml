@@ -6,3 +6,9 @@ id = "_yVF_Up7nqHruoXRKgHR9"
 uri = "file://production-build.tar.gz"
 type = "unspecified"
 title = "GetHired360 Production Build"
+
+[[outputs]]
+id = "OdZklqjRJUoz-6itH_TYn"
+uri = "file://gethired360-mysql-production.tar.gz"
+type = "unspecified"
+title = "GetHired360 - Production Build (MySQL)"
