@@ -566,27 +566,11 @@ export default function Proposal() {
             <div>
               <h3 className="text-sm font-semibold text-slate-700 mb-3">Salary Range</h3>
               <div className="bg-slate-50 rounded-lg p-4">
-                <div className="flex items-center justify-between mb-4">
-                  <span className="text-xs text-slate-500 uppercase tracking-wide">Salary is negotiable?</span>
-                  <button
-                    onClick={() => isLoggedIn && updateField("salaryNegotiable", !proposal.salaryNegotiable)}
-                    disabled={!isLoggedIn}
-                    className={`flex items-center gap-2 text-sm font-medium transition-colors ${proposal.salaryNegotiable ? "text-primary" : "text-slate-400"} ${!isLoggedIn ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
-                  >
-                    {proposal.salaryNegotiable ? <ToggleRight className="w-6 h-6" /> : <ToggleLeft className="w-6 h-6" />}
-                    {proposal.salaryNegotiable ? "Yes" : "No"}
-                  </button>
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <EditableField label="Minimum Salary (PKR)" value={String(proposal.salaryMin || "")} onSave={v => updateField("salaryMin", parseInt(v.replace(/,/g, "")) || 0)} type="number" disabled={!isLoggedIn} placeholder="e.g. 50000" />
+                  <EditableField label="Maximum Salary (PKR)" value={String(proposal.salaryMax || "")} onSave={v => updateField("salaryMax", parseInt(v.replace(/,/g, "")) || 0)} type="number" disabled={!isLoggedIn} placeholder="e.g. 80000" />
                 </div>
-                {!proposal.salaryNegotiable && (
-                  <div className="grid sm:grid-cols-2 gap-4">
-                    <EditableField label="Minimum Salary (PKR)" value={String(proposal.salaryMin || "")} onSave={v => updateField("salaryMin", parseInt(v.replace(/,/g, "")) || 0)} type="number" disabled={!isLoggedIn} placeholder="e.g. 50000" />
-                    <EditableField label="Maximum Salary (PKR)" value={String(proposal.salaryMax || "")} onSave={v => updateField("salaryMax", parseInt(v.replace(/,/g, "")) || 0)} type="number" disabled={!isLoggedIn} placeholder="e.g. 80000" />
-                  </div>
-                )}
-                {proposal.salaryNegotiable && (
-                  <p className="text-sm text-slate-500 italic">Salary will be discussed during the hiring process.</p>
-                )}
-                {!proposal.salaryNegotiable && (proposal.salaryMin || proposal.salaryMax) && (
+                {(proposal.salaryMin || proposal.salaryMax) && (
                   <p className="text-xs text-slate-500 mt-3 flex items-center gap-1.5">
                     <CreditCard className="w-3.5 h-3.5" />
                     Salary Range: <span className="font-semibold text-slate-700">PKR {(proposal.salaryMin || 0).toLocaleString()} — PKR {(proposal.salaryMax || 0).toLocaleString()}</span>
@@ -622,7 +606,7 @@ export default function Proposal() {
           <p className="text-xs text-slate-500 mb-4">Click on a package to select it as your preferred hiring plan.</p>
 
           {(() => {
-            const avgSalary = (!proposal.salaryNegotiable && proposal.salaryMin && proposal.salaryMax)
+            const avgSalary = (proposal.salaryMin && proposal.salaryMax)
               ? Math.round((proposal.salaryMin + proposal.salaryMax) / 2)
               : null;
             const hasSalary = avgSalary !== null && avgSalary > 0;
