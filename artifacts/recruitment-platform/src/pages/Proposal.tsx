@@ -241,23 +241,20 @@ function SkillsPicker({ selectedSkills, onSave }: { selectedSkills: string[]; on
                   <ChevronDown className={`w-3.5 h-3.5 transition-transform ${expandedCat === cat.id ? "" : "-rotate-90"}`} />
                   {cat.name}
                 </button>
-                {expandedCat === cat.id && cat.subcategories.map(sub => (
-                  <div key={sub.id} className="ml-5 mb-2">
-                    <p className="text-xs font-medium text-slate-500 mb-1">{sub.name}</p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {sub.skills.map(skill => (
-                        <button key={skill.id} onClick={() => toggleSkill(skill.name)}
-                          className={`px-2.5 py-1 text-xs rounded-full border transition-colors ${
-                            selected.includes(skill.name)
-                              ? "bg-primary text-white border-primary"
-                              : "bg-white text-slate-600 border-slate-200 hover:border-primary hover:text-primary"
-                          }`}>
-                          {skill.name}
-                        </button>
-                      ))}
-                    </div>
+                {expandedCat === cat.id && (
+                  <div className="ml-5 flex flex-wrap gap-1.5 mt-1 mb-2">
+                    {cat.subcategories.flatMap(sub => sub.skills).map(skill => (
+                      <button key={skill.id} onClick={() => toggleSkill(skill.name)}
+                        className={`px-2.5 py-1 text-xs rounded-full border transition-colors ${
+                          selected.includes(skill.name)
+                            ? "bg-primary text-white border-primary"
+                            : "bg-white text-slate-600 border-slate-200 hover:border-primary hover:text-primary"
+                        }`}>
+                        {skill.name}
+                      </button>
+                    ))}
                   </div>
-                ))}
+                )}
               </div>
             ))}
             {filteredCategories.length === 0 && <p className="text-xs text-slate-400 text-center py-2">No skills found</p>}
