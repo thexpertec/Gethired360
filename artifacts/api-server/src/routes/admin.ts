@@ -1646,7 +1646,7 @@ router.put("/requirements/:id", async (req, res) => {
       "preferredCertifications", "salaryMin", "salaryMax", "salaryNegotiable",
       "joiningDate", "jobDescription", "responsibilities", "additionalRequirements",
       "benefits", "status", "priority", "termsAndConditions", "proposedCharges",
-      "chargesType", "chargesNotes", "paymentStatus", "payments", "selectedPackage", "adminNotes", "submittedBy",
+      "chargesType", "chargesNotes", "paymentStatus", "payments", "selectedPackage", "jobStage", "adminNotes", "submittedBy",
     ];
     fields.forEach(f => { if (req.body[f] !== undefined) updates[f] = req.body[f]; });
 

@@ -16,7 +16,7 @@ import {
   Plus, Search, X, ChevronDown, ChevronRight, ChevronLeft, ChevronLeftIcon, ChevronRightIcon,
   Briefcase, Building2, User, MapPin, GraduationCap, DollarSign, Calendar,
   FileText, AlertCircle, ArrowRight, Trash2, Edit, Eye, MoreVertical,
-  Shield, CreditCard, Receipt, ExternalLink, Copy, MessageSquare, Check,
+  Shield, CreditCard, Receipt, ExternalLink, Copy, MessageSquare, Check, Clock,
 } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator,
@@ -849,6 +849,8 @@ function DetailView({ data, onBack, onEdit, onConvert, onStatusChange, isConvert
         ))}
       </div>
 
+      <JobStageSelector requirementId={data.id} currentStage={data.jobStage || "requirement"} />
+
       <div className="grid lg:grid-cols-2 gap-5">
         <Card>
           <CardContent className="p-5 space-y-1">
@@ -1009,6 +1011,69 @@ function DetailView({ data, onBack, onEdit, onConvert, onStatusChange, isConvert
         <span>Updated: {new Date(data.updatedAt).toLocaleString()}</span>
       </div>
     </div>
+  );
+}
+
+const JOB_STAGES = [
+  { id: "requirement", label: "Requirement Gathering", color: "bg-blue-100 text-blue-700" },
+  { id: "sourcing", label: "Candidate Sourcing", color: "bg-indigo-100 text-indigo-700" },
+  { id: "screening", label: "Screening", color: "bg-purple-100 text-purple-700" },
+  { id: "shortlisted", label: "Shortlisted", color: "bg-cyan-100 text-cyan-700" },
+  { id: "interview_scheduled", label: "Interview Scheduled", color: "bg-amber-100 text-amber-700" },
+  { id: "interview_completed", label: "Interview Completed", color: "bg-orange-100 text-orange-700" },
+  { id: "evaluation", label: "Evaluation", color: "bg-rose-100 text-rose-700" },
+  { id: "offered", label: "Offered", color: "bg-emerald-100 text-emerald-700" },
+  { id: "hired", label: "Hired", color: "bg-green-100 text-green-700" },
+  { id: "closed", label: "Closed", color: "bg-slate-100 text-slate-700" },
+];
+
+function JobStageSelector({ requirementId, currentStage }: { requirementId: number; currentStage: string }) {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const updateStage = useMutation({
+    mutationFn: async (stage: string) => api.updateRequirement(requirementId, { jobStage: stage }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["requirement", requirementId] });
+      queryClient.invalidateQueries({ queryKey: ["requirements"] });
+      toast({ title: "Job stage updated" });
+    },
+  });
+
+  const currentIdx = JOB_STAGES.findIndex(s => s.id === currentStage);
+
+  return (
+    <Card>
+      <CardContent className="p-5">
+        <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+          <Clock className="w-4 h-4 text-primary" /> Job Stage
+        </h3>
+        <div className="flex flex-wrap gap-1.5">
+          {JOB_STAGES.map((stage, idx) => {
+            const isActive = stage.id === currentStage;
+            const isPast = currentIdx > idx;
+            return (
+              <div key={stage.id} className="flex items-center gap-1">
+                <button
+                  onClick={() => updateStage.mutate(stage.id)}
+                  disabled={updateStage.isPending}
+                  className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all cursor-pointer ${
+                    isActive
+                      ? `${stage.color} border-current shadow-sm ring-2 ring-primary/20`
+                      : isPast
+                        ? "bg-green-50 text-green-600 border-green-200 hover:bg-green-100"
+                        : "bg-white text-slate-400 border-slate-200 hover:border-slate-300 hover:text-slate-600"
+                  }`}
+                >
+                  {isPast && <Check className="w-3 h-3 inline mr-1" />}
+                  {stage.label}
+                </button>
+                {idx < JOB_STAGES.length - 1 && <span className="text-slate-300 text-xs">→</span>}
+              </div>
+            );
+          })}
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 

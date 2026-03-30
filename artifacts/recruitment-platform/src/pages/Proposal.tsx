@@ -433,20 +433,18 @@ export default function Proposal() {
           <h2 className="text-lg font-bold text-slate-800 mb-2 flex items-center gap-2">
             <Clock className="w-5 h-5 text-primary" /> Job Stage
           </h2>
-          <p className="text-xs text-slate-500 mb-2">Click a stage to update the current job status.</p>
-          <div className="flex flex-wrap gap-2 mt-1">
+          <div className="flex flex-wrap gap-2 mt-3">
             {JOB_STAGES.map((stage, idx) => {
               const isActive = stage.id === currentStage.id;
               const isPast = JOB_STAGES.indexOf(currentStage) > idx;
               return (
                 <div key={stage.id} className="flex items-center gap-1">
-                  <button onClick={() => updateField("jobStage", stage.id)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer hover:shadow-sm ${
-                    isActive ? `${stage.color} ring-2 ring-primary/30` : isPast ? "bg-green-50 text-green-600 hover:bg-green-100" : "bg-slate-50 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                  <span className={`px-3 py-1.5 rounded-full text-xs font-medium ${
+                    isActive ? `${stage.color} ring-2 ring-primary/30` : isPast ? "bg-green-50 text-green-600" : "bg-slate-50 text-slate-400"
                   }`}>
                     {isPast && <CheckCircle className="w-3 h-3 inline mr-1" />}
                     {stage.label}
-                  </button>
+                  </span>
                   {idx < JOB_STAGES.length - 1 && <span className="text-slate-300 text-xs">→</span>}
                 </div>
               );

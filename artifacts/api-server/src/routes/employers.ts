@@ -263,7 +263,7 @@ router.put("/proposal/:id", async (req, res) => {
       "requiredSkills", "skillIds", "preferredCertifications",
       "salaryMin", "salaryMax", "salaryNegotiable", "joiningDate",
       "jobDescription", "responsibilities", "additionalRequirements", "benefits",
-      "selectedPackage", "jobStage",
+      "selectedPackage",
     ];
     const updates: Record<string, any> = {};
     for (const f of allowedFields) {
@@ -274,7 +274,7 @@ router.put("/proposal/:id", async (req, res) => {
     if (updates.jobType && !VALID_JOB_TYPES.includes(updates.jobType)) return res.status(400).json({ error: "Invalid job type" });
     if (updates.workMode && !VALID_WORK_MODES.includes(updates.workMode)) return res.status(400).json({ error: "Invalid work mode" });
     if (updates.selectedPackage && !VALID_PACKAGES.includes(updates.selectedPackage)) return res.status(400).json({ error: "Invalid package" });
-    if (updates.jobStage && !VALID_STAGES.includes(updates.jobStage)) return res.status(400).json({ error: "Invalid job stage" });
+    
     if (updates.numberOfPositions !== undefined) updates.numberOfPositions = Math.max(1, parseInt(updates.numberOfPositions) || 1);
     if (updates.experienceMin !== undefined) updates.experienceMin = Math.max(0, parseInt(updates.experienceMin) || 0);
     if (updates.experienceMax !== undefined) updates.experienceMax = updates.experienceMax === null ? null : Math.max(0, parseInt(updates.experienceMax) || 0);
