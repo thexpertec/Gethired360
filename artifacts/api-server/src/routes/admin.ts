@@ -26,6 +26,7 @@ import {
   masterSkillsTable,
   interviewEvaluationsTable,
   employerRequirementsTable,
+  proposalCommentsTable,
 } from "@workspace/db";
 import { eq, and, ilike, or, sql, desc, asc, count, inArray, isNotNull } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -1645,7 +1646,7 @@ router.put("/requirements/:id", async (req, res) => {
       "preferredCertifications", "salaryMin", "salaryMax", "salaryNegotiable",
       "joiningDate", "jobDescription", "responsibilities", "additionalRequirements",
       "benefits", "status", "priority", "termsAndConditions", "proposedCharges",
-      "chargesType", "chargesNotes", "paymentStatus", "payments", "adminNotes", "submittedBy",
+      "chargesType", "chargesNotes", "paymentStatus", "payments", "selectedPackage", "adminNotes", "submittedBy",
     ];
     fields.forEach(f => { if (req.body[f] !== undefined) updates[f] = req.body[f]; });
 
@@ -1962,6 +1963,42 @@ router.get("/email/preview/:templateId", async (req, res) => {
     }
 
     res.json({ subject: email.subject, html: email.html });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+// PROPOSAL COMMENTS MODERATION
+router.get("/requirements/:id/comments", async (req, res) => {
+  try {
+    const requirementId = parseInt(req.params.id);
+    const comments = await db.select()
+      .from(proposalCommentsTable)
+      .where(eq(proposalCommentsTable.requirementId, requirementId))
+      .orderBy(desc(proposalCommentsTable.createdAt));
+    res.json(comments);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/comments/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const { status } = req.body;
+    if (!["approved", "rejected", "spam"].includes(status)) {
+      return res.status(400).json({ error: "Invalid status" });
+    }
+    const [updated] = await db.update(proposalCommentsTable)
+      .set({ status })
+      .where(eq(proposalCommentsTable.id, id))
+      .returning();
+    if (!updated) return res.status(404).json({ error: "Comment not found" });
+    res.json(updated);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.delete("/comments/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    await db.delete(proposalCommentsTable).where(eq(proposalCommentsTable.id, id));
+    res.json({ success: true });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
 

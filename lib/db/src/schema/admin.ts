@@ -119,10 +119,20 @@ export const employerRequirementsTable = pgTable("employer_requirements", {
   chargesNotes: text("charges_notes"),
   paymentStatus: text("payment_status").notNull().default("unpaid"),
   payments: jsonb("payments").notNull().default([]),
+  selectedPackage: text("selected_package"),
   adminNotes: text("admin_notes"),
   submittedBy: text("submitted_by"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const proposalCommentsTable = pgTable("proposal_comments", {
+  id: serial("id").primaryKey(),
+  requirementId: integer("requirement_id").notNull().references(() => employerRequirementsTable.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  comment: text("comment").notNull(),
+  status: text("status").notNull().default("approved"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
 export const insertAdminUserSchema = createInsertSchema(adminUsersTable).omit({ id: true, createdAt: true, updatedAt: true });

@@ -101,6 +101,10 @@ export const api = {
   deleteSkill: (id: number) => request(`/skills/${id}`, { method: "DELETE" }),
   bulkImportSkills: (records: { category: string; subcategory: string; skill: string }[]) => request("/skills/bulk-import", { method: "POST", body: JSON.stringify({ records }) }),
 
+  getRequirementComments: (requirementId: number) => request(`/requirements/${requirementId}/comments`),
+  updateCommentStatus: (id: number, status: string) => request(`/comments/${id}`, { method: "PUT", body: JSON.stringify({ status }) }),
+  deleteComment: (id: number) => request(`/comments/${id}`, { method: "DELETE" }),
+
   getEmailConfig: () => request("/email/config"),
   saveEmailConfig: (data: Record<string, string>) => request("/email/config", { method: "PUT", body: JSON.stringify(data) }),
   getEmailTemplates: () => request("/email/templates"),

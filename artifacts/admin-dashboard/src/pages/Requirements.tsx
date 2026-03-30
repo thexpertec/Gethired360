@@ -16,7 +16,7 @@ import {
   Plus, Search, X, ChevronDown, ChevronRight, ChevronLeft, ChevronLeftIcon, ChevronRightIcon,
   Briefcase, Building2, User, MapPin, GraduationCap, DollarSign, Calendar,
   FileText, AlertCircle, ArrowRight, Trash2, Edit, Eye, MoreVertical,
-  Shield, CreditCard, Receipt,
+  Shield, CreditCard, Receipt, ExternalLink, Copy, MessageSquare, Check,
 } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator,
@@ -809,6 +809,16 @@ function DetailView({ data, onBack, onEdit, onConvert, onStatusChange, isConvert
           <p className="text-sm text-muted-foreground mt-0.5">{data.companyName} &middot; Req #{data.id}</p>
         </div>
         <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={() => {
+            const base = window.location.origin.replace(/\/admin\/?.*$/, "");
+            navigator.clipboard.writeText(`${base}/proposal/${data.id}`);
+            (window as any).__proposalCopied = true;
+            alert("Proposal link copied!");
+          }} className="gap-1.5"><Copy className="w-3.5 h-3.5" /> Copy Link</Button>
+          <Button variant="outline" size="sm" onClick={() => {
+            const base = window.location.origin.replace(/\/admin\/?.*$/, "");
+            window.open(`${base}/proposal/${data.id}`, "_blank");
+          }} className="gap-1.5"><ExternalLink className="w-3.5 h-3.5" /> View Proposal</Button>
           <Button variant="outline" size="sm" onClick={onEdit} className="gap-1.5"><Edit className="w-3.5 h-3.5" /> Edit</Button>
           {data.status !== "converted" && (
             <Button size="sm" onClick={onConvert} disabled={isConverting} className="gap-1.5"><ArrowRight className="w-3.5 h-3.5" /> {isConverting ? "Converting..." : "Convert to Job"}</Button>
@@ -991,12 +1001,93 @@ function DetailView({ data, onBack, onEdit, onConvert, onStatusChange, isConvert
         </Card>
       )}
 
+      <CommentsModeration requirementId={data.id} />
+
       <div className="text-xs text-muted-foreground flex gap-4">
         <span>Created: {new Date(data.createdAt).toLocaleString()}</span>
         {data.submittedBy && <span>By: {data.submittedBy}</span>}
         <span>Updated: {new Date(data.updatedAt).toLocaleString()}</span>
       </div>
     </div>
+  );
+}
+
+function CommentsModeration({ requirementId }: { requirementId: number }) {
+  const queryClient = useQueryClient();
+  const { data: comments = [] } = useQuery({
+    queryKey: ["requirement-comments", requirementId],
+    queryFn: async () => {
+      const res = await api.getRequirementComments(requirementId);
+      return res;
+    },
+  });
+
+  const updateStatus = useMutation({
+    mutationFn: async ({ id, status }: { id: number; status: string }) => {
+      return api.updateCommentStatus(id, status);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["requirement-comments", requirementId] }),
+  });
+
+  const deleteComment = useMutation({
+    mutationFn: async (id: number) => api.deleteComment(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["requirement-comments", requirementId] }),
+  });
+
+  const STATUS_COLORS: Record<string, string> = {
+    approved: "bg-green-100 text-green-700",
+    rejected: "bg-red-100 text-red-700",
+    spam: "bg-slate-100 text-slate-500",
+  };
+
+  return (
+    <Card>
+      <CardContent className="p-5 space-y-3">
+        <h3 className="text-sm font-semibold flex items-center gap-2">
+          <MessageSquare className="w-4 h-4 text-primary" /> Proposal Comments ({comments.length})
+        </h3>
+        {comments.length === 0 ? (
+          <p className="text-xs text-muted-foreground text-center py-3">No comments on this proposal yet.</p>
+        ) : (
+          <div className="space-y-2">
+            {comments.map((c: any) => (
+              <div key={c.id} className="flex items-start gap-3 border rounded-lg p-3 hover:bg-muted/20 transition-colors">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="font-medium text-sm">{c.name}</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${STATUS_COLORS[c.status] || ""}`}>{c.status}</span>
+                    <span className="text-[10px] text-muted-foreground ml-auto">
+                      {new Date(c.createdAt).toLocaleDateString()}
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">{c.comment}</p>
+                </div>
+                <div className="flex items-center gap-1 flex-shrink-0">
+                  {c.status !== "approved" && (
+                    <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => updateStatus.mutate({ id: c.id, status: "approved" })} title="Approve">
+                      <Check className="w-3.5 h-3.5 text-green-600" />
+                    </Button>
+                  )}
+                  {c.status !== "rejected" && (
+                    <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => updateStatus.mutate({ id: c.id, status: "rejected" })} title="Reject">
+                      <X className="w-3.5 h-3.5 text-red-500" />
+                    </Button>
+                  )}
+                  {c.status !== "spam" && (
+                    <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => updateStatus.mutate({ id: c.id, status: "spam" })} title="Mark as spam">
+                      <Shield className="w-3.5 h-3.5 text-slate-400" />
+                    </Button>
+                  )}
+                  <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => deleteComment.mutate(c.id)} title="Delete">
+                    <Trash2 className="w-3.5 h-3.5 text-red-400" />
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 

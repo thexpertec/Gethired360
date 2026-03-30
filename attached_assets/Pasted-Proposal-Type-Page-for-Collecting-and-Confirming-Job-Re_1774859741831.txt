@@ -1,0 +1,78 @@
+Proposal Type Page for Collecting and Confirming Job Requirements
+1. Header Section
+•	Gethired360 Logo
+•	Address: [Company Address]
+•	Phone Number: [Phone Number]
+•	Client Information: [Client-specific data]
+________________________________________
+2. Job Information Section
+•	Job Title:
+o	Display the job title prominently
+•	Job Status:
+o	Status: [Submitted, In Review, Approved, Converted, Rejected, On Hold]
+•	Employer Information:
+o	Company Name
+o	City
+o	Location
+o	Contact Info
+o	Website (optional)
+________________________________________
+3. Job Details Section
+•	Job Description:
+o	Brief description of the role
+•	Responsibilities:
+o	List of key responsibilities
+•	Skills Required:
+o	List of required skills
+•	Additional Requirements:
+o	Any other specific qualifications or criteria
+________________________________________
+4. Compensation & Benefits Section
+•	Compensation:
+o	Salary range (or "Negotiable")
+o	Bonus structure (if applicable)
+•	Benefits:
+o	Health benefits
+o	Paid time off
+o	Retirement plans
+o	Any other perks
+________________________________________
+5. Selection of Package Section
+•	Job Package Type:
+o	[Dynamic Package Selection]
+(The available job packages such as Starter Hiring Plan, Professional Hiring Plan, and Premium Hiring Plan will be dynamically populated from the website's existing packages.)
+o	Dropdown/Radio Button Options:
+	Starter Hiring Plan
+	Professional Hiring Plan
+	Premium Hiring Plan
+o	Package Description: (Short descriptions or highlights of each package)
+	Example:
+	Starter Hiring Plan: Basic features for small-scale recruitment.
+	Professional Hiring Plan: Advanced features for larger hiring campaigns.
+	Premium Hiring Plan: Full features including premium visibility, custom support, and more.
+________________________________________
+6. Payment Information Section
+•	Payment Table:
+o	A table displaying payment status and related details (pulled from the package selection).
+________________________________________
+7. Comments Section
+•	Add a Comment (For visitors to leave a comment)
+o	Name: [Textbox for Name]
+o	Comment: [Textbox for the comment]
+o	[Post Comment Button]
+o	After posting, the comment appears in a list below.
+•	Recent Comments:
+o	List of comments by users (newest first)
+________________________________________
+8. Footer Section
+•	Actual Website Footer (Includes links to Privacy Policy, Terms of Use, and Contact Information)
+•	Header Menu: (No change required)
+________________________________________
+Design Considerations
+•	Responsive Design: The page should be designed to adjust to different screen sizes (desktop, tablet, mobile).
+•	View Without Login: Users should be able to view all job listing details without logging in. However, commenting or applying for the job may require registration.
+•	Comment Moderation: Admin should have the ability to approve, reject, or mark comments as spam.
+________________________________________
+Package Selection Connection
+•	The Job Package Type section will automatically fetch the available packages from the website's existing database or configuration. This ensures that users can select the most up-to-date and relevant packages without manual input on this page.
+

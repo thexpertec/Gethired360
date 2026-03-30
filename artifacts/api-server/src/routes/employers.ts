@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { employersTable, employerRequirementsTable } from "@workspace/db/schema";
-import { eq, desc } from "drizzle-orm";
+import { employersTable, employerRequirementsTable, proposalCommentsTable } from "@workspace/db/schema";
+import { eq, desc, and } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { sendTriggeredEmail, emailTemplates, getAdminNotificationEmail } from "../lib/email";
 
@@ -220,6 +220,59 @@ router.get("/requirements/:employerId", async (req, res) => {
     console.error("Employer requirements list error:", err);
     return res.status(500).json({ error: "Failed to fetch requirements." });
   }
+});
+
+router.get("/proposal/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const [requirement] = await db.select().from(employerRequirementsTable).where(eq(employerRequirementsTable.id, id));
+    if (!requirement) return res.status(404).json({ error: "Proposal not found" });
+
+    let employer = null;
+    if (requirement.employerId) {
+      const [emp] = await db.select({
+        companyName: employersTable.companyName,
+        location: employersTable.location,
+        website: employersTable.website,
+        industry: employersTable.industry,
+      }).from(employersTable).where(eq(employersTable.id, requirement.employerId));
+      employer = emp || null;
+    }
+
+    const { adminNotes, ...publicData } = requirement;
+    res.json({ ...publicData, employer });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/proposal/:id/comments", async (req, res) => {
+  try {
+    const requirementId = parseInt(req.params.id);
+    const comments = await db.select()
+      .from(proposalCommentsTable)
+      .where(and(
+        eq(proposalCommentsTable.requirementId, requirementId),
+        eq(proposalCommentsTable.status, "approved")
+      ))
+      .orderBy(desc(proposalCommentsTable.createdAt));
+    res.json(comments);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/proposal/:id/comments", async (req, res) => {
+  try {
+    const requirementId = parseInt(req.params.id);
+    const { name, comment } = req.body;
+    if (!name?.trim() || !comment?.trim()) {
+      return res.status(400).json({ error: "Name and comment are required" });
+    }
+    const [created] = await db.insert(proposalCommentsTable).values({
+      requirementId,
+      name: name.trim(),
+      comment: comment.trim(),
+      status: "approved",
+    }).returning();
+    res.json(created);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
 
 export default router;
