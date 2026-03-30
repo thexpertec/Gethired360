@@ -23,6 +23,7 @@ import {
 } from "@workspace/db";
 import { eq, sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
+import { insertAndReturn, updateAndReturn } from "./lib/db-helpers";
 
 const hash = (pw: string) => bcrypt.hashSync(pw, 10);
 const DEFAULT_PW = hash("password123");
@@ -100,10 +101,16 @@ async function seedSkillCategories() {
   ];
 
   for (const cat of categories) {
-    const [catRow] = await db.insert(masterSkillCategoriesTable).values({ name: cat.name }).onConflictDoNothing().returning();
+    let catRow;
+    try {
+      catRow = await insertAndReturn(masterSkillCategoriesTable, { name: cat.name });
+    } catch (e: any) {
+      if (e?.code === "ER_DUP_ENTRY") continue;
+      throw e;
+    }
     if (!catRow) continue;
     for (const sub of cat.subcategories) {
-      const [subRow] = await db.insert(masterSkillSubcategoriesTable).values({ categoryId: catRow.id, name: sub.name }).returning();
+      const subRow = await insertAndReturn(masterSkillSubcategoriesTable, { categoryId: catRow.id, name: sub.name });
       for (const skill of sub.skills) {
         await db.insert(masterSkillsTable).values({ categoryId: catRow.id, subcategoryId: subRow.id, name: skill });
       }
@@ -417,13 +424,13 @@ async function seedCandidates() {
     const existing = await db.select({ id: candidateProfilesTable.id }).from(candidateProfilesTable).where(eq(candidateProfilesTable.email, c.email));
     if (existing.length > 0) { createdIds.push(existing[0].id); continue; }
 
-    const [profile] = await db.insert(candidateProfilesTable).values({
+    const profile = await insertAndReturn(candidateProfilesTable, {
       fullName: c.fullName, email: c.email, phone: c.phone, passwordHash: DEFAULT_PW,
       cnic: c.cnic, dateOfBirth: c.dateOfBirth, gender: c.gender,
       country: c.country, state: c.state, city: c.city, area: c.area,
       professionalSummary: c.professionalSummary,
       profileStatus: c.profileStatus, currentStage: c.currentStage, skillBased: c.skillBased || null,
-    }).returning();
+    });
     createdIds.push(profile.id);
 
     for (const edu of c.education) {
@@ -443,15 +450,15 @@ async function seedCandidates() {
     if (c.preferences) {
       await db.insert(candidateJobPreferencesTable).values({ candidateId: profile.id, ...c.preferences });
     }
-    await db.insert(candidatePrivacySettingsTable).values({ candidateId: profile.id, profileVisibility: "public" }).onConflictDoNothing();
-    await db.insert(candidateSecuritySettingsTable).values({ candidateId: profile.id }).onConflictDoNothing();
-    await db.insert(candidateProfileInsightsTable).values({
+    try { await db.insert(candidatePrivacySettingsTable).values({ candidateId: profile.id, profileVisibility: "public" }); } catch {}
+    try { await db.insert(candidateSecuritySettingsTable).values({ candidateId: profile.id }); } catch {}
+    try { await db.insert(candidateProfileInsightsTable).values({
       candidateId: profile.id,
       completionPercentage: Math.min(95, 60 + Math.floor(Math.random() * 35)),
       basicInfoComplete: true, educationComplete: true, experienceComplete: true,
       skillsComplete: true, certificationsComplete: !!c.certifications,
       preferencesComplete: !!c.preferences,
-    }).onConflictDoNothing();
+    }); } catch {}
   }
   console.log(`  ✓ ${candidates.length} candidates seeded`);
   return createdIds;
@@ -474,7 +481,7 @@ async function seedEmployers() {
   for (const emp of employers) {
     const existing = await db.select({ id: employersTable.id }).from(employersTable).where(eq(employersTable.email, emp.email));
     if (existing.length > 0) { createdIds.push(existing[0].id); continue; }
-    const [row] = await db.insert(employersTable).values({ ...emp, passwordHash: hash("employer123") }).returning();
+    const row = await insertAndReturn(employersTable, { ...emp, passwordHash: hash("employer123") });
     createdIds.push(row.id);
   }
   console.log(`  ✓ ${employers.length} employers seeded`);

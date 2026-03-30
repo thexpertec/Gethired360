@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
 import { masterSkillCategoriesTable, masterSkillSubcategoriesTable, masterSkillsTable } from "@workspace/db";
-import { eq, ilike, and } from "drizzle-orm";
+import { eq, like, and } from "drizzle-orm";
 
 const router: IRouter = Router();
 
@@ -49,7 +49,7 @@ router.get("/search", async (req, res) => {
     const conditions: any[] = [];
 
     if (q && typeof q === "string" && q.trim()) {
-      conditions.push(ilike(masterSkillsTable.name, `%${q.trim()}%`));
+      conditions.push(like(masterSkillsTable.name, `%${q.trim()}%`));
     }
     if (categoryId) {
       const catId = parsePositiveInt(categoryId);

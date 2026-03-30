@@ -1,7 +1,7 @@
 import app from "./app";
 import { db } from "@workspace/db";
 import { adminUsersTable, masterSkillCategoriesTable, masterSkillSubcategoriesTable, masterSkillsTable } from "@workspace/db";
-import { eq, ilike } from "drizzle-orm";
+import { eq, like } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import skillsSeedData from "./skills-seed-data.json" with { type: "json" };
 
@@ -48,9 +48,10 @@ async function seedSkillsData() {
     for (const record of records) {
       const catKey = record.category;
       if (!catCache[catKey]) {
-        let [cat] = await db.select().from(masterSkillCategoriesTable).where(ilike(masterSkillCategoriesTable.name, catKey));
+        let [cat] = await db.select().from(masterSkillCategoriesTable).where(like(masterSkillCategoriesTable.name, catKey));
         if (!cat) {
-          [cat] = await db.insert(masterSkillCategoriesTable).values({ name: catKey }).returning();
+          const catResult: any = await db.insert(masterSkillCategoriesTable).values({ name: catKey });
+          [cat] = await db.select().from(masterSkillCategoriesTable).where(eq(masterSkillCategoriesTable.id, catResult[0].insertId));
         }
         catCache[catKey] = cat.id;
       }
@@ -58,12 +59,13 @@ async function seedSkillsData() {
       const subKey = `${catCache[catKey]}:${record.subcategory}`;
       if (!subCache[subKey]) {
         let [sub] = await db.select().from(masterSkillSubcategoriesTable).where(eq(masterSkillSubcategoriesTable.categoryId, catCache[catKey]));
-        const matchSub = await db.select().from(masterSkillSubcategoriesTable).where(ilike(masterSkillSubcategoriesTable.name, record.subcategory));
+        const matchSub = await db.select().from(masterSkillSubcategoriesTable).where(like(masterSkillSubcategoriesTable.name, record.subcategory));
         const found = matchSub.find(s => s.categoryId === catCache[catKey]);
         if (found) {
           subCache[subKey] = found.id;
         } else {
-          const [newSub] = await db.insert(masterSkillSubcategoriesTable).values({ name: record.subcategory, categoryId: catCache[catKey] }).returning();
+          const subResult: any = await db.insert(masterSkillSubcategoriesTable).values({ name: record.subcategory, categoryId: catCache[catKey] });
+          const [newSub] = await db.select().from(masterSkillSubcategoriesTable).where(eq(masterSkillSubcategoriesTable.id, subResult[0].insertId));
           subCache[subKey] = newSub.id;
         }
       }
@@ -75,7 +77,7 @@ async function seedSkillsData() {
           subcategoryId: subCache[subKey],
         });
       } catch (e: any) {
-        if (e?.code !== "23505") throw e;
+        if (e?.code !== "ER_DUP_ENTRY" && e?.code !== "23505") throw e;
       }
     }
     console.log(`Seeded ${records.length} skills`);

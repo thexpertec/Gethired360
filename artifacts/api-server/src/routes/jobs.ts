@@ -13,6 +13,7 @@ import {
 } from "@workspace/db";
 import { eq, and, or, sql } from "drizzle-orm";
 import { sendTriggeredEmail, emailTemplates } from "../lib/email";
+import { insertAndReturn, updateAndReturn } from "../lib/db-helpers";
 
 const router: IRouter = Router();
 
@@ -505,9 +506,7 @@ router.post("/:id/apply", async (req, res) => {
       .where(and(eq(jobApplicationsTable.candidateId, candidateId), eq(jobApplicationsTable.jobId, jobId)));
     if (existing.length > 0) return res.status(409).json({ error: "Already applied" });
 
-    const [app] = await db.insert(jobApplicationsTable)
-      .values({ candidateId, jobId, status: "pending", coverLetter: coverLetter ?? null })
-      .returning();
+    const app = await insertAndReturn(jobApplicationsTable, { candidateId, jobId, status: "pending", coverLetter: coverLetter ?? null });
 
     db.select().from(publishedJobsTable).where(eq(publishedJobsTable.id, jobId)).then(([job]) => {
       if (job) {
@@ -543,7 +542,7 @@ router.post("/:id/save", async (req, res) => {
       .where(and(eq(savedJobsTable.candidateId, candidateId), eq(savedJobsTable.jobId, jobId)));
     if (existing.length > 0) return res.status(409).json({ error: "Already saved" });
 
-    const [saved] = await db.insert(savedJobsTable).values({ candidateId, jobId }).returning();
+    const saved = await insertAndReturn(savedJobsTable, { candidateId, jobId });
     res.status(201).json(saved);
   } catch (e) {
     console.error(e);

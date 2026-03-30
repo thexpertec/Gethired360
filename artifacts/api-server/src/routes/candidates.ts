@@ -14,9 +14,10 @@ import {
   candidateProfileInsightsTable,
   candidateDocumentsTable,
 } from "@workspace/db";
-import { eq, and, ilike, or, sql } from "drizzle-orm";
+import { eq, and, like, or, sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { sendTriggeredEmail, emailTemplates } from "../lib/email";
+import { insertAndReturn, updateAndReturn } from "../lib/db-helpers";
 
 const router: IRouter = Router();
 
@@ -101,11 +102,11 @@ router.get("/", async (req, res) => {
     const conditions: any[] = [];
     if (search) {
       conditions.push(or(
-        ilike(candidateProfilesTable.fullName, `%${search}%`),
-        ilike(candidateProfilesTable.email, `%${search}%`)
+        like(candidateProfilesTable.fullName, `%${search}%`),
+        like(candidateProfilesTable.email, `%${search}%`)
       ));
     }
-    if (city) conditions.push(ilike(candidateProfilesTable.city, `%${city}%`));
+    if (city) conditions.push(like(candidateProfilesTable.city, `%${city}%`));
 
     const candidates = await db
       .select()
@@ -142,7 +143,7 @@ router.post("/login", async (req, res) => {
       .from(candidateProfilesTable)
       .where(
         email
-          ? ilike(candidateProfilesTable.email, identifier)
+          ? like(candidateProfilesTable.email, identifier)
           : eq(candidateProfilesTable.phone, identifier)
       )
       .limit(1);
@@ -201,9 +202,7 @@ router.post("/", async (req, res) => {
 
     const passwordHash = await bcrypt.hash(data.password, 10);
 
-    const [candidate] = await db
-      .insert(candidateProfilesTable)
-      .values({
+    const candidate = await insertAndReturn(candidateProfilesTable, {
         fullName: data.fullName.trim(),
         email: data.email.trim().toLowerCase(),
         phone: data.phone,
@@ -224,8 +223,7 @@ router.post("/", async (req, res) => {
         emailVerified: data.emailVerified ?? false,
         phoneVerified: data.phoneVerified ?? false,
         profileStatus: data.profileStatus ?? "draft",
-      })
-      .returning();
+      });
 
     const welcomeEmail = emailTemplates.registration_candidate({ first_name: candidate.fullName });
     sendTriggeredEmail("registration_candidate", { to: candidate.email, ...welcomeEmail }).catch(() => {});
@@ -233,7 +231,7 @@ router.post("/", async (req, res) => {
     res.status(201).json(formatCandidate(candidate));
   } catch (e: any) {
     console.error(e);
-    if (e?.code === "23505") {
+    if (e?.code === "ER_DUP_ENTRY" || e?.code === "23505") {
       const detail = String(e?.detail || e?.constraint || "");
       if (detail.includes("email")) {
         return res.status(409).json({ error: "This email is already registered", code: "EMAIL_EXISTS", fieldErrors: { email: "This email is already registered. Try signing in instead." } });
@@ -276,16 +274,13 @@ router.get("/:id", async (req, res) => {
 
     let [insights] = await db.select().from(candidateProfileInsightsTable).where(eq(candidateProfileInsightsTable.candidateId, id));
     if (!insights) {
-      const [created] = await db.insert(candidateProfileInsightsTable).values({
+      const created = await insertAndReturn(candidateProfileInsightsTable, {
         candidateId: id,
         ...insightData,
-      }).returning();
+      });
       insights = created;
     } else {
-      const [updated] = await db.update(candidateProfileInsightsTable)
-        .set({ ...insightData, updatedAt: new Date() })
-        .where(eq(candidateProfileInsightsTable.candidateId, id))
-        .returning();
+      const updated = await updateAndReturn(candidateProfileInsightsTable, { ...insightData, updatedAt: new Date() }, eq(candidateProfileInsightsTable.candidateId, id));
       insights = updated;
     }
 
@@ -314,9 +309,7 @@ router.put("/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     const data = req.body;
-    const [candidate] = await db
-      .update(candidateProfilesTable)
-      .set({
+    const candidate = await updateAndReturn(candidateProfilesTable, {
         fullName: data.fullName,
         email: data.email,
         phone: data.phone,
@@ -337,9 +330,7 @@ router.put("/:id", async (req, res) => {
         phoneVerified: data.phoneVerified ?? false,
         profileStatus: data.profileStatus ?? "active",
         updatedAt: new Date(),
-      })
-      .where(eq(candidateProfilesTable.id, id))
-      .returning();
+      }, eq(candidateProfilesTable.id, id));
     if (!candidate) return res.status(404).json({ error: "Not found", message: "Candidate not found" });
     res.json(formatCandidate(candidate));
   } catch (e) {
@@ -358,14 +349,14 @@ router.get("/:id/education", async (req, res) => {
 router.post("/:id/education", async (req, res) => {
   const id = parseInt(req.params.id);
   if (req.body.percentage) req.body.percentage = normalizePercentage(req.body.percentage);
-  const [record] = await db.insert(candidateEducationTable).values({ candidateId: id, ...req.body }).returning();
+  const record = await insertAndReturn(candidateEducationTable, { candidateId: id, ...req.body });
   res.status(201).json(formatEducation(record));
 });
 
 router.put("/:id/education/:educationId", async (req, res) => {
   const educationId = parseInt(req.params.educationId);
   if (req.body.percentage) req.body.percentage = normalizePercentage(req.body.percentage);
-  const [record] = await db.update(candidateEducationTable).set(req.body).where(eq(candidateEducationTable.id, educationId)).returning();
+  const record = await updateAndReturn(candidateEducationTable, req.body, eq(candidateEducationTable.id, educationId));
   res.json(formatEducation(record));
 });
 
@@ -384,13 +375,13 @@ router.get("/:id/experience", async (req, res) => {
 
 router.post("/:id/experience", async (req, res) => {
   const id = parseInt(req.params.id);
-  const [record] = await db.insert(candidateExperienceTable).values({ candidateId: id, ...req.body }).returning();
+  const record = await insertAndReturn(candidateExperienceTable, { candidateId: id, ...req.body });
   res.status(201).json(formatExperience(record));
 });
 
 router.put("/:id/experience/:experienceId", async (req, res) => {
   const experienceId = parseInt(req.params.experienceId);
-  const [record] = await db.update(candidateExperienceTable).set(req.body).where(eq(candidateExperienceTable.id, experienceId)).returning();
+  const record = await updateAndReturn(candidateExperienceTable, req.body, eq(candidateExperienceTable.id, experienceId));
   res.json(formatExperience(record));
 });
 
@@ -409,13 +400,13 @@ router.get("/:id/skills", async (req, res) => {
 
 router.post("/:id/skills", async (req, res) => {
   const id = parseInt(req.params.id);
-  const [record] = await db.insert(candidateSkillsTable).values({ candidateId: id, ...req.body }).returning();
+  const record = await insertAndReturn(candidateSkillsTable, { candidateId: id, ...req.body });
   res.status(201).json(formatSkill(record));
 });
 
 router.put("/:id/skills/:skillId", async (req, res) => {
   const skillId = parseInt(req.params.skillId);
-  const [record] = await db.update(candidateSkillsTable).set(req.body).where(eq(candidateSkillsTable.id, skillId)).returning();
+  const record = await updateAndReturn(candidateSkillsTable, req.body, eq(candidateSkillsTable.id, skillId));
   res.json(formatSkill(record));
 });
 
@@ -434,13 +425,13 @@ router.get("/:id/certifications", async (req, res) => {
 
 router.post("/:id/certifications", async (req, res) => {
   const id = parseInt(req.params.id);
-  const [record] = await db.insert(candidateCertificationsTable).values({ candidateId: id, ...req.body }).returning();
+  const record = await insertAndReturn(candidateCertificationsTable, { candidateId: id, ...req.body });
   res.status(201).json(formatCertification(record));
 });
 
 router.put("/:id/certifications/:certificationId", async (req, res) => {
   const certificationId = parseInt(req.params.certificationId);
-  const [record] = await db.update(candidateCertificationsTable).set(req.body).where(eq(candidateCertificationsTable.id, certificationId)).returning();
+  const record = await updateAndReturn(candidateCertificationsTable, req.body, eq(candidateCertificationsTable.id, certificationId));
   res.json(formatCertification(record));
 });
 
@@ -459,13 +450,13 @@ router.get("/:id/projects", async (req, res) => {
 
 router.post("/:id/projects", async (req, res) => {
   const id = parseInt(req.params.id);
-  const [record] = await db.insert(candidateProjectsTable).values({ candidateId: id, ...req.body }).returning();
+  const record = await insertAndReturn(candidateProjectsTable, { candidateId: id, ...req.body });
   res.status(201).json(formatProject(record));
 });
 
 router.put("/:id/projects/:projectId", async (req, res) => {
   const projectId = parseInt(req.params.projectId);
-  const [record] = await db.update(candidateProjectsTable).set(req.body).where(eq(candidateProjectsTable.id, projectId)).returning();
+  const record = await updateAndReturn(candidateProjectsTable, req.body, eq(candidateProjectsTable.id, projectId));
   res.json(formatProject(record));
 });
 
@@ -486,13 +477,13 @@ router.get("/:id/strengths", async (req, res) => {
 
 router.post("/:id/strengths", async (req, res) => {
   const id = parseInt(req.params.id);
-  const [record] = await db.insert(candidateStrengthsTable).values({ candidateId: id, ...req.body }).returning();
+  const record = await insertAndReturn(candidateStrengthsTable, { candidateId: id, ...req.body });
   res.status(201).json(formatStrength(record));
 });
 
 router.put("/:id/strengths/:strengthId", async (req, res) => {
   const strengthId = parseInt(req.params.strengthId);
-  const [record] = await db.update(candidateStrengthsTable).set(req.body).where(eq(candidateStrengthsTable.id, strengthId)).returning();
+  const record = await updateAndReturn(candidateStrengthsTable, req.body, eq(candidateStrengthsTable.id, strengthId));
   res.json(formatStrength(record));
 });
 
@@ -515,9 +506,9 @@ router.put("/:id/preferences", async (req, res) => {
   const [existing] = await db.select().from(candidateJobPreferencesTable).where(eq(candidateJobPreferencesTable.candidateId, id));
   let record;
   if (existing) {
-    [record] = await db.update(candidateJobPreferencesTable).set(req.body).where(eq(candidateJobPreferencesTable.candidateId, id)).returning();
+    record = await updateAndReturn(candidateJobPreferencesTable, req.body, eq(candidateJobPreferencesTable.candidateId, id));
   } else {
-    [record] = await db.insert(candidateJobPreferencesTable).values({ candidateId: id, ...req.body }).returning();
+    record = await insertAndReturn(candidateJobPreferencesTable, { candidateId: id, ...req.body });
   }
   res.json(formatPreferences(record));
 });
@@ -535,9 +526,9 @@ router.put("/:id/privacy", async (req, res) => {
   const [existing] = await db.select().from(candidatePrivacySettingsTable).where(eq(candidatePrivacySettingsTable.candidateId, id));
   let record;
   if (existing) {
-    [record] = await db.update(candidatePrivacySettingsTable).set({ ...req.body, updatedAt: new Date() }).where(eq(candidatePrivacySettingsTable.candidateId, id)).returning();
+    record = await updateAndReturn(candidatePrivacySettingsTable, { ...req.body, updatedAt: new Date() }, eq(candidatePrivacySettingsTable.candidateId, id));
   } else {
-    [record] = await db.insert(candidatePrivacySettingsTable).values({ candidateId: id, ...req.body }).returning();
+    record = await insertAndReturn(candidatePrivacySettingsTable, { candidateId: id, ...req.body });
   }
   res.json(formatPrivacy(record));
 });
@@ -555,9 +546,9 @@ router.put("/:id/security", async (req, res) => {
   const [existing] = await db.select().from(candidateSecuritySettingsTable).where(eq(candidateSecuritySettingsTable.candidateId, id));
   let record;
   if (existing) {
-    [record] = await db.update(candidateSecuritySettingsTable).set({ ...req.body, updatedAt: new Date() }).where(eq(candidateSecuritySettingsTable.candidateId, id)).returning();
+    record = await updateAndReturn(candidateSecuritySettingsTable, { ...req.body, updatedAt: new Date() }, eq(candidateSecuritySettingsTable.candidateId, id));
   } else {
-    [record] = await db.insert(candidateSecuritySettingsTable).values({ candidateId: id, ...req.body }).returning();
+    record = await insertAndReturn(candidateSecuritySettingsTable, { candidateId: id, ...req.body });
   }
   res.json(formatSecurity(record));
 });
@@ -581,10 +572,10 @@ router.get("/:id/insights", async (req, res) => {
 
   let [insights] = await db.select().from(candidateProfileInsightsTable).where(eq(candidateProfileInsightsTable.candidateId, id));
   if (!insights) {
-    const [created] = await db.insert(candidateProfileInsightsTable).values({ candidateId: id, ...insightData }).returning();
+    const created = await insertAndReturn(candidateProfileInsightsTable, { candidateId: id, ...insightData });
     insights = created;
   } else {
-    const [updated] = await db.update(candidateProfileInsightsTable).set({ ...insightData, updatedAt: new Date() }).where(eq(candidateProfileInsightsTable.candidateId, id)).returning();
+    const updated = await updateAndReturn(candidateProfileInsightsTable, { ...insightData, updatedAt: new Date() }, eq(candidateProfileInsightsTable.candidateId, id));
     insights = updated;
   }
 
@@ -600,7 +591,7 @@ router.get("/:id/documents", async (req, res) => {
 
 router.post("/:id/documents", async (req, res) => {
   const id = parseInt(req.params.id);
-  const [record] = await db.insert(candidateDocumentsTable).values({ candidateId: id, ...req.body }).returning();
+  const record = await insertAndReturn(candidateDocumentsTable, { candidateId: id, ...req.body });
   res.status(201).json(formatDocument(record));
 });
 

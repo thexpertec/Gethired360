@@ -28,9 +28,10 @@ import {
   employerRequirementsTable,
   proposalCommentsTable,
 } from "@workspace/db";
-import { eq, and, ilike, or, sql, desc, asc, count, inArray, isNotNull } from "drizzle-orm";
+import { eq, and, like, or, sql, desc, asc, count, inArray, isNotNull } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
+import { insertAndReturn, updateAndReturn } from "../lib/db-helpers";
 
 const router: IRouter = Router();
 
@@ -205,7 +206,7 @@ router.get("/jobs", async (req, res) => {
 router.post("/jobs", async (req, res) => {
   try {
     const data = req.body;
-    const [job] = await db.insert(publishedJobsTable).values({
+    const job = await insertAndReturn(publishedJobsTable, {
       title: data.title,
       company: data.company || "GetHired360",
       location: data.location || "",
@@ -243,7 +244,7 @@ router.post("/jobs", async (req, res) => {
       joiningDate: data.joiningDate ? new Date(data.joiningDate) : null,
       createdById: data.createdById || null,
       lastUpdatedById: data.createdById || null,
-    }).returning();
+    });
 
     if (data.skillIds?.length > 0) {
       const skillRows = await db.select({
@@ -351,7 +352,7 @@ router.patch("/jobs/:id/section", async (req, res) => {
       updateData.joiningDate = data.joiningDate ? new Date(data.joiningDate) : null;
     }
 
-    const [job] = await db.update(publishedJobsTable).set(updateData).where(eq(publishedJobsTable.id, id)).returning();
+    const job = await updateAndReturn(publishedJobsTable, updateData, eq(publishedJobsTable.id, id));
     if (!job) return res.status(404).json({ error: "Job not found" });
 
     if (section === "requirements" && data.skillIds !== undefined) {
@@ -390,7 +391,7 @@ router.put("/jobs/:id", async (req, res) => {
     data.applicationDeadline = data.applicationDeadline ? new Date(data.applicationDeadline) : null;
     data.joiningDate = data.joiningDate ? new Date(data.joiningDate) : null;
     data.updatedAt = new Date();
-    const [job] = await db.update(publishedJobsTable).set(data).where(eq(publishedJobsTable.id, id)).returning();
+    const job = await updateAndReturn(publishedJobsTable, data, eq(publishedJobsTable.id, id));
     if (!job) return res.status(404).json({ error: "Job not found" });
 
     if (skillIds !== undefined) {
@@ -438,11 +439,11 @@ router.post("/jobs/:id/duplicate", async (req, res) => {
     if (!original) return res.status(404).json({ error: "Job not found" });
 
     const { id: _id, createdAt: _ca, updatedAt: _ua, ...rest } = original;
-    const [job] = await db.insert(publishedJobsTable).values({
+    const job = await insertAndReturn(publishedJobsTable, {
       ...rest,
       title: `${rest.title} (Copy)`,
       status: "draft",
-    }).returning();
+    });
 
     logActivity("job", job.id, "duplicated", `Job "${job.title}" duplicated from #${id}`);
     res.status(201).json(job);
@@ -454,7 +455,7 @@ router.put("/jobs/:id/status", async (req, res) => {
     const id = parseInt(req.params.id);
     const { status } = req.body;
     if (!["draft", "open", "closed"].includes(status)) return res.status(400).json({ error: "Invalid status" });
-    const [job] = await db.update(publishedJobsTable).set({ status, updatedAt: new Date() }).where(eq(publishedJobsTable.id, id)).returning();
+    const job = await updateAndReturn(publishedJobsTable, { status, updatedAt: new Date() }, eq(publishedJobsTable.id, id));
     if (!job) return res.status(404).json({ error: "Job not found" });
     logActivity("job", job.id, "status_changed", `Job "${job.title}" status changed to ${status}`);
     res.json(job);
@@ -465,7 +466,7 @@ router.put("/jobs/:id/assign", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     const { recruiterId } = req.body;
-    const [job] = await db.update(publishedJobsTable).set({ assignedRecruiterId: recruiterId, updatedAt: new Date() }).where(eq(publishedJobsTable.id, id)).returning();
+    const job = await updateAndReturn(publishedJobsTable, { assignedRecruiterId: recruiterId, updatedAt: new Date() }, eq(publishedJobsTable.id, id));
     if (!job) return res.status(404).json({ error: "Job not found" });
     logActivity("job", job.id, "assigned", `Job "${job.title}" assigned to recruiter #${recruiterId}`);
     res.json(job);
@@ -558,7 +559,7 @@ router.put("/applications/:id/status", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     const { status } = req.body;
-    const [app] = await db.update(jobApplicationsTable).set({ status, updatedAt: new Date() }).where(eq(jobApplicationsTable.id, id)).returning();
+    const app = await updateAndReturn(jobApplicationsTable, { status, updatedAt: new Date() }, eq(jobApplicationsTable.id, id));
     if (!app) return res.status(404).json({ error: "Application not found" });
     await db.update(candidateProfilesTable).set({ currentStage: status, updatedAt: new Date() }).where(eq(candidateProfilesTable.id, app.candidateId));
     logActivity("application", id, "status_changed", `Application #${id} status changed to ${status}`);
@@ -1081,7 +1082,7 @@ router.post("/evaluations", async (req, res) => {
       return res.status(400).json({ error: "Missing required fields" });
     }
 
-    const [ev] = await db.insert(interviewEvaluationsTable).values({
+    const ev = await insertAndReturn(interviewEvaluationsTable, {
       candidateId, jobId, applicationId: applicationId || null,
       interviewDate, interviewRound: interviewRound || 1,
       interviewType: interviewType || "physical",
@@ -1094,7 +1095,7 @@ router.post("/evaluations", async (req, res) => {
       redFlagOther: redFlagOther || null,
       overallRating: overallRating || null,
       finalDecision: finalDecision || null,
-    }).returning();
+    });
 
     logActivity("evaluation", ev.id, "created", `Interview evaluation created for candidate ${candidateId} - Round ${interviewRound || 1}`, undefined, interviewerName);
 
@@ -1147,7 +1148,7 @@ router.put("/evaluations/:id", async (req, res) => {
     if (overallRating !== undefined) updates.overallRating = overallRating;
     if (finalDecision !== undefined) updates.finalDecision = finalDecision;
 
-    const [ev] = await db.update(interviewEvaluationsTable).set(updates).where(eq(interviewEvaluationsTable.id, id)).returning();
+    const ev = await updateAndReturn(interviewEvaluationsTable, updates, eq(interviewEvaluationsTable.id, id));
     if (!ev) return res.status(404).json({ error: "Evaluation not found" });
 
     if (finalDecision) {
@@ -1186,7 +1187,7 @@ router.get("/skills/all", async (req, res) => {
     const conditions: any[] = [];
     if (categoryId) conditions.push(eq(masterSkillsTable.categoryId, Number(categoryId)));
     if (subcategoryId) conditions.push(eq(masterSkillsTable.subcategoryId, Number(subcategoryId)));
-    if (search) conditions.push(ilike(masterSkillsTable.name, `%${search}%`));
+    if (search) conditions.push(like(masterSkillsTable.name, `%${search}%`));
 
     const skills = await db
       .select({
@@ -1240,7 +1241,7 @@ router.post("/skills/categories", async (req, res) => {
   try {
     const { name } = req.body;
     if (!name?.trim()) return res.status(400).json({ error: "Name is required" });
-    const [cat] = await db.insert(masterSkillCategoriesTable).values({ name: name.trim() }).returning();
+    const cat = await insertAndReturn(masterSkillCategoriesTable, { name: name.trim() });
     res.json(cat);
   } catch (e: any) {
     if (e?.constraint || e?.code === "23505") return res.status(409).json({ error: "Category already exists" });
@@ -1252,7 +1253,7 @@ router.put("/skills/categories/:id", async (req, res) => {
   try {
     const { name } = req.body;
     if (!name?.trim()) return res.status(400).json({ error: "Name is required" });
-    const [cat] = await db.update(masterSkillCategoriesTable).set({ name: name.trim() }).where(eq(masterSkillCategoriesTable.id, Number(req.params.id))).returning();
+    const cat = await updateAndReturn(masterSkillCategoriesTable, { name: name.trim() }, eq(masterSkillCategoriesTable.id, Number(req.params.id)));
     if (!cat) return res.status(404).json({ error: "Not found" });
     res.json(cat);
   } catch (e: any) {
@@ -1272,7 +1273,7 @@ router.post("/skills/subcategories", async (req, res) => {
   try {
     const { name, categoryId } = req.body;
     if (!name?.trim() || !categoryId) return res.status(400).json({ error: "Name and categoryId required" });
-    const [sub] = await db.insert(masterSkillSubcategoriesTable).values({ name: name.trim(), categoryId: Number(categoryId) }).returning();
+    const sub = await insertAndReturn(masterSkillSubcategoriesTable, { name: name.trim(), categoryId: Number(categoryId) });
     res.json(sub);
   } catch (e: any) {
     if (e?.constraint || e?.code === "23505") return res.status(409).json({ error: "Subcategory already exists" });
@@ -1286,7 +1287,7 @@ router.put("/skills/subcategories/:id", async (req, res) => {
     if (!name?.trim()) return res.status(400).json({ error: "Name is required" });
     const updates: any = { name: name.trim() };
     if (categoryId) updates.categoryId = Number(categoryId);
-    const [sub] = await db.update(masterSkillSubcategoriesTable).set(updates).where(eq(masterSkillSubcategoriesTable.id, Number(req.params.id))).returning();
+    const sub = await updateAndReturn(masterSkillSubcategoriesTable, updates, eq(masterSkillSubcategoriesTable.id, Number(req.params.id)));
     if (!sub) return res.status(404).json({ error: "Not found" });
     res.json(sub);
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
@@ -1305,7 +1306,7 @@ router.post("/skills", async (req, res) => {
     if (!name?.trim() || !categoryId || !subcategoryId) return res.status(400).json({ error: "Name, categoryId, and subcategoryId required" });
     const [sub] = await db.select().from(masterSkillSubcategoriesTable).where(eq(masterSkillSubcategoriesTable.id, Number(subcategoryId)));
     if (!sub || sub.categoryId !== Number(categoryId)) return res.status(400).json({ error: "Subcategory does not belong to the selected category" });
-    const [skill] = await db.insert(masterSkillsTable).values({ name: name.trim(), categoryId: Number(categoryId), subcategoryId: Number(subcategoryId) }).returning();
+    const skill = await insertAndReturn(masterSkillsTable, { name: name.trim(), categoryId: Number(categoryId), subcategoryId: Number(subcategoryId) });
     res.json(skill);
   } catch (e: any) {
     if (e?.constraint || e?.code === "23505") return res.status(409).json({ error: "Skill already exists in this subcategory" });
@@ -1324,7 +1325,7 @@ router.put("/skills/:id", async (req, res) => {
     const updates: any = { name: name.trim() };
     if (categoryId) updates.categoryId = Number(categoryId);
     if (subcategoryId) updates.subcategoryId = Number(subcategoryId);
-    const [skill] = await db.update(masterSkillsTable).set(updates).where(eq(masterSkillsTable.id, Number(req.params.id))).returning();
+    const skill = await updateAndReturn(masterSkillsTable, updates, eq(masterSkillsTable.id, Number(req.params.id)));
     if (!skill) return res.status(404).json({ error: "Not found" });
     res.json(skill);
   } catch (e: any) {
@@ -1356,17 +1357,17 @@ router.post("/skills/bulk-import", async (req, res) => {
       if (!categoryName || !subcategoryName || !skillName) { skipped++; continue; }
 
       try {
-        let [cat] = await db.select().from(masterSkillCategoriesTable).where(ilike(masterSkillCategoriesTable.name, categoryName));
+        let [cat] = await db.select().from(masterSkillCategoriesTable).where(like(masterSkillCategoriesTable.name, categoryName));
         if (!cat) {
-          [cat] = await db.insert(masterSkillCategoriesTable).values({ name: categoryName }).returning();
+          cat = await insertAndReturn(masterSkillCategoriesTable, { name: categoryName });
         }
 
-        let [sub] = await db.select().from(masterSkillSubcategoriesTable).where(and(eq(masterSkillSubcategoriesTable.categoryId, cat.id), ilike(masterSkillSubcategoriesTable.name, subcategoryName)));
+        let [sub] = await db.select().from(masterSkillSubcategoriesTable).where(and(eq(masterSkillSubcategoriesTable.categoryId, cat.id), like(masterSkillSubcategoriesTable.name, subcategoryName)));
         if (!sub) {
-          [sub] = await db.insert(masterSkillSubcategoriesTable).values({ name: subcategoryName, categoryId: cat.id }).returning();
+          sub = await insertAndReturn(masterSkillSubcategoriesTable, { name: subcategoryName, categoryId: cat.id });
         }
 
-        const [existing] = await db.select().from(masterSkillsTable).where(and(eq(masterSkillsTable.subcategoryId, sub.id), ilike(masterSkillsTable.name, skillName)));
+        const [existing] = await db.select().from(masterSkillsTable).where(and(eq(masterSkillsTable.subcategoryId, sub.id), like(masterSkillsTable.name, skillName)));
         if (existing) { duplicates++; continue; }
 
         await db.insert(masterSkillsTable).values({ name: skillName, categoryId: cat.id, subcategoryId: sub.id });
@@ -1411,9 +1412,9 @@ router.get("/employers", async (req, res) => {
     if (search) {
       conditions.push(
         or(
-          ilike(employersTable.employerName, `%${search}%`),
-          ilike(employersTable.companyName, `%${search}%`),
-          ilike(employersTable.email, `%${search}%`),
+          like(employersTable.employerName, `%${search}%`),
+          like(employersTable.companyName, `%${search}%`),
+          like(employersTable.email, `%${search}%`),
         )
       );
     }
@@ -1491,9 +1492,9 @@ router.post("/employers", async (req, res) => {
     const { employerName, email, phone, designation, companyName, industry, companySize, website, location, aboutCompany } = req.body;
     if (!employerName || !email || !companyName) return res.status(400).json({ error: "Employer name, email, and company name are required" });
 
-    const [employer] = await db.insert(employersTable).values({
+    const employer = await insertAndReturn(employersTable, {
       employerName, email, phone, designation, companyName, industry, companySize, website, location, aboutCompany,
-    }).returning();
+    });
     res.json(employer);
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
@@ -1503,8 +1504,7 @@ router.put("/employers/:id", async (req, res) => {
     const id = parseInt(req.params.id);
     const { employerName, email, phone, designation, companyName, industry, companySize, website, location, aboutCompany, isActive } = req.body;
 
-    const [employer] = await db.update(employersTable)
-      .set({
+    const employer = await updateAndReturn(employersTable, {
         ...(employerName !== undefined && { employerName }),
         ...(email !== undefined && { email }),
         ...(phone !== undefined && { phone }),
@@ -1517,9 +1517,7 @@ router.put("/employers/:id", async (req, res) => {
         ...(aboutCompany !== undefined && { aboutCompany }),
         ...(isActive !== undefined && { isActive }),
         updatedAt: new Date(),
-      })
-      .where(eq(employersTable.id, id))
-      .returning();
+      }, eq(employersTable.id, id));
     if (!employer) return res.status(404).json({ error: "Employer not found" });
     res.json(employer);
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
@@ -1540,7 +1538,7 @@ router.put("/employers/:id/password", async (req, res) => {
     const { password } = req.body;
     if (!password || password.length < 6) return res.status(400).json({ error: "Password must be at least 6 characters" });
     const hash = await bcrypt.hash(password, 10);
-    const [employer] = await db.update(employersTable).set({ passwordHash: hash, updatedAt: new Date() }).where(eq(employersTable.id, id)).returning();
+    const employer = await updateAndReturn(employersTable, { passwordHash: hash, updatedAt: new Date() }, eq(employersTable.id, id));
     if (!employer) return res.status(404).json({ error: "Employer not found" });
     logActivity("employer", id, "password_changed", `Password changed for employer "${employer.employerName}"`, (req as any).adminUser?.userId);
     res.json({ success: true });
@@ -1553,7 +1551,7 @@ router.put("/candidates/:id/password", async (req, res) => {
     const { password } = req.body;
     if (!password || password.length < 6) return res.status(400).json({ error: "Password must be at least 6 characters" });
     const hash = await bcrypt.hash(password, 10);
-    const [candidate] = await db.update(candidateProfilesTable).set({ passwordHash: hash, updatedAt: new Date() }).where(eq(candidateProfilesTable.id, id)).returning();
+    const candidate = await updateAndReturn(candidateProfilesTable, { passwordHash: hash, updatedAt: new Date() }, eq(candidateProfilesTable.id, id));
     if (!candidate) return res.status(404).json({ error: "Candidate not found" });
     logActivity("candidate", id, "password_changed", `Password changed for candidate "${candidate.fullName}"`, (req as any).adminUser?.userId);
     res.json({ success: true });
@@ -1570,9 +1568,9 @@ router.get("/requirements", async (req, res) => {
     const conditions: any[] = [];
     if (search) {
       conditions.push(or(
-        ilike(employerRequirementsTable.jobTitle, `%${search}%`),
-        ilike(employerRequirementsTable.companyName, `%${search}%`),
-        ilike(employerRequirementsTable.contactPerson, `%${search}%`)
+        like(employerRequirementsTable.jobTitle, `%${search}%`),
+        like(employerRequirementsTable.companyName, `%${search}%`),
+        like(employerRequirementsTable.contactPerson, `%${search}%`)
       ));
     }
     if (status && status !== "all") conditions.push(eq(employerRequirementsTable.status, status as string));
@@ -1624,7 +1622,7 @@ router.post("/requirements", async (req, res) => {
       return res.status(400).json({ error: "Job title and company name are required" });
     }
 
-    const [created] = await db.insert(employerRequirementsTable).values({
+    const created = await insertAndReturn(employerRequirementsTable, {
       employerId: employerId || null,
       companyName, contactPerson: contactPerson || null,
       contactEmail: contactEmail || null, contactPhone: contactPhone || null,
@@ -1653,7 +1651,7 @@ router.post("/requirements", async (req, res) => {
       payments: payments || [],
       adminNotes: adminNotes || null,
       submittedBy: submittedBy || null,
-    }).returning();
+    });
 
     logActivity("requirement", created.id, "created", `Job requirement "${jobTitle}" created for ${companyName}`, undefined, submittedBy);
     res.json(created);
@@ -1676,7 +1674,7 @@ router.put("/requirements/:id", async (req, res) => {
     ];
     fields.forEach(f => { if (req.body[f] !== undefined) updates[f] = req.body[f]; });
 
-    const [updated] = await db.update(employerRequirementsTable).set(updates).where(eq(employerRequirementsTable.id, id)).returning();
+    const updated = await updateAndReturn(employerRequirementsTable, updates, eq(employerRequirementsTable.id, id));
     if (!updated) return res.status(404).json({ error: "Requirement not found" });
     res.json(updated);
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
@@ -1698,7 +1696,7 @@ router.post("/requirements/:id/convert", async (req, res) => {
 
     const adminUser = (req as any).adminUser;
 
-    const [job] = await db.insert(publishedJobsTable).values({
+    const job = await insertAndReturn(publishedJobsTable, {
       title: requirement.jobTitle,
       company: requirement.companyName,
       employerId: requirement.employerId,
@@ -1724,7 +1722,7 @@ router.post("/requirements/:id/convert", async (req, res) => {
       benefits: requirement.benefits,
       status: "draft",
       createdById: adminUser?.id,
-    }).returning();
+    });
 
     if (requirement.skillIds && Array.isArray(requirement.skillIds) && requirement.skillIds.length > 0) {
       const skillIdsArr = requirement.skillIds as number[];
@@ -2011,10 +2009,7 @@ router.put("/comments/:id", async (req, res) => {
     if (!["approved", "rejected", "spam"].includes(status)) {
       return res.status(400).json({ error: "Invalid status" });
     }
-    const [updated] = await db.update(proposalCommentsTable)
-      .set({ status })
-      .where(eq(proposalCommentsTable.id, id))
-      .returning();
+    const updated = await updateAndReturn(proposalCommentsTable, { status }, eq(proposalCommentsTable.id, id));
     if (!updated) return res.status(404).json({ error: "Comment not found" });
     res.json(updated);
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }

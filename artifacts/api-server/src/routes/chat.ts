@@ -3,6 +3,7 @@ import { db } from "@workspace/db";
 import { supportMessagesTable } from "@workspace/db/schema";
 import { eq, desc } from "drizzle-orm";
 import { openai } from "@workspace/integrations-openai-ai-server";
+import { insertAndReturn, updateAndReturn } from "../lib/db-helpers";
 
 const router = Router();
 
@@ -76,16 +77,13 @@ router.post("/support", async (req, res) => {
       return res.status(400).json({ error: "All fields are required" });
     }
 
-    const [msg] = await db
-      .insert(supportMessagesTable)
-      .values({
+    const msg = await insertAndReturn(supportMessagesTable, {
         candidateId: candidateId || null,
         senderName,
         senderEmail,
         subject,
         message,
-      })
-      .returning();
+      });
 
     res.json({ success: true, messageId: msg.id });
   } catch (error) {

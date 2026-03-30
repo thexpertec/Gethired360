@@ -4,6 +4,7 @@ import { employersTable, employerRequirementsTable, proposalCommentsTable, maste
 import { eq, desc, and } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { sendTriggeredEmail, emailTemplates, getAdminNotificationEmail } from "../lib/email";
+import { insertAndReturn, updateAndReturn } from "../lib/db-helpers";
 
 const router = Router();
 
@@ -149,9 +150,7 @@ router.post("/requirements", async (req, res) => {
       return res.status(400).json({ error: "Company name and job title are required." });
     }
 
-    const [requirement] = await db
-      .insert(employerRequirementsTable)
-      .values({
+    const requirement = await insertAndReturn(employerRequirementsTable, {
         employerId: employerId ? parseInt(employerId) : null,
         companyName,
         contactPerson: contactPerson || null,
@@ -181,8 +180,7 @@ router.post("/requirements", async (req, res) => {
         benefits: benefits || null,
         submittedBy: contactPerson || companyName,
         status: "submitted",
-      })
-      .returning();
+      });
 
     if (contactEmail) {
       const reqEmail = emailTemplates.requirementSubmitted({ first_name: contactPerson || companyName, job_title: jobTitle, company_name: companyName });
@@ -283,7 +281,7 @@ router.put("/proposal/:id", async (req, res) => {
 
     updates.updatedAt = new Date();
 
-    const [updated] = await db.update(employerRequirementsTable).set(updates).where(eq(employerRequirementsTable.id, id)).returning();
+    const updated = await updateAndReturn(employerRequirementsTable, updates, eq(employerRequirementsTable.id, id));
     const { adminNotes, ...publicData } = updated;
     res.json(publicData);
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
@@ -331,12 +329,12 @@ router.post("/proposal/:id/comments", async (req, res) => {
     if (!name?.trim() || !comment?.trim()) {
       return res.status(400).json({ error: "Name and comment are required" });
     }
-    const [created] = await db.insert(proposalCommentsTable).values({
+    const created = await insertAndReturn(proposalCommentsTable, {
       requirementId,
       name: name.trim(),
       comment: comment.trim(),
       status: "approved",
-    }).returning();
+    });
     res.json(created);
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
