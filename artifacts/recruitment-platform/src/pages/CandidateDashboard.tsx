@@ -294,8 +294,8 @@ export default function CandidateDashboard() {
         <main className="flex-1 p-4 sm:p-8 lg:p-10 space-y-8 pb-32 min-w-0">
 
           {/* Profile Header */}
-          <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-col sm:flex-row items-center sm:items-start justify-between gap-6">
-            <div className="flex items-center gap-5">
+          <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-col items-center sm:flex-row sm:items-start justify-between gap-6">
+            <div className="flex flex-col items-center sm:flex-row sm:items-center gap-4 sm:gap-5 w-full sm:w-auto">
               <label className="relative group cursor-pointer shrink-0">
                 <img
                   src={profile.profilePhotoUrl || `${import.meta.env.BASE_URL}images/avatar-placeholder.png`}
@@ -330,10 +330,10 @@ export default function CandidateDashboard() {
                   }}
                 />
               </label>
-              <div>
+              <div className="text-center sm:text-left">
                 <h1 className="text-2xl font-bold text-slate-900">{profile.fullName}</h1>
                 <p className="text-slate-500 text-sm">{profile.email}</p>
-                <div className="flex flex-wrap items-center gap-2 mt-2">
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-2">
                   {profile.emailVerified ? (
                     <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600">
                       <CheckCircle2 className="w-3 h-3" /> Email Verified
