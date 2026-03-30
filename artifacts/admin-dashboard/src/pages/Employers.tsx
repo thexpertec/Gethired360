@@ -8,8 +8,10 @@ import { useToast } from "@/hooks/use-toast";
 import {
   Building2, Plus, Search, Mail, Phone, Globe, MapPin, Users,
   Pencil, Trash2, X, Loader2, ExternalLink, Briefcase, ChevronLeft, ChevronRight,
+  LogIn, KeyRound, Eye, EyeOff, MoreHorizontal,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useRef } from "react";
+import { createPortal } from "react-dom";
 
 const INDUSTRIES = [
   "Technology", "Healthcare", "Finance", "Education", "Manufacturing",
@@ -38,6 +40,11 @@ export default function Employers() {
   const [form, setForm] = useState(emptyForm);
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
+  const [passwordModal, setPasswordModal] = useState<{ id: number; name: string } | null>(null);
+  const [newPassword, setNewPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [actionMenuId, setActionMenuId] = useState<number | null>(null);
+  const actionBtnRefs = useRef<Map<number, HTMLElement>>(new Map());
 
   const { data, isLoading } = useQuery({
     queryKey: ["employers", search, page],
@@ -79,6 +86,17 @@ export default function Employers() {
       setDeleteConfirm(null);
       if (expandedId) setExpandedId(null);
     },
+  });
+
+  const passwordMutation = useMutation({
+    mutationFn: ({ id, password }: { id: number; password: string }) => api.changeEmployerPassword(id, password),
+    onSuccess: () => {
+      toast({ title: "Password changed successfully" });
+      setPasswordModal(null);
+      setNewPassword("");
+      setShowPassword(false);
+    },
+    onError: (e: Error) => toast({ title: e.message, variant: "destructive" }),
   });
 
   const resetForm = () => {
@@ -302,21 +320,39 @@ export default function Employers() {
                       <Badge variant="secondary" className="text-xs">{emp.jobCount}</Badge>
                     </td>
                     <td className="px-4 py-3 text-right" onClick={e => e.stopPropagation()}>
-                      <div className="flex items-center justify-end gap-1">
-                        <button onClick={() => openEdit(emp)} className="p-1.5 rounded-md hover:bg-slate-100 text-slate-400 hover:text-primary transition-colors" title="Edit">
-                          <Pencil className="w-3.5 h-3.5" />
-                        </button>
-                        {deleteConfirm === emp.id ? (
-                          <div className="flex items-center gap-1">
-                            <button onClick={() => deleteMutation.mutate(emp.id)} className="text-xs text-red-600 hover:text-red-800 font-medium px-2 py-1 rounded bg-red-50">Confirm</button>
-                            <button onClick={() => setDeleteConfirm(null)} className="text-xs text-slate-500 hover:text-slate-700 px-2 py-1">Cancel</button>
-                          </div>
-                        ) : (
-                          <button onClick={() => setDeleteConfirm(emp.id)} className="p-1.5 rounded-md hover:bg-red-50 text-slate-400 hover:text-red-500 transition-colors" title="Delete">
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                      </div>
+                      <button
+                        ref={el => { if (el) actionBtnRefs.current.set(emp.id, el); }}
+                        onClick={() => setActionMenuId(actionMenuId === emp.id ? null : emp.id)}
+                        className="p-1.5 rounded-md hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors"
+                      >
+                        <MoreHorizontal className="w-4 h-4" />
+                      </button>
+                      {actionMenuId === emp.id && (() => {
+                        const anchor = actionBtnRefs.current.get(emp.id);
+                        if (!anchor) return null;
+                        const rect = anchor.getBoundingClientRect();
+                        return createPortal(
+                          <>
+                            <div className="fixed inset-0 z-[9998]" onClick={() => setActionMenuId(null)} />
+                            <div className="fixed z-[9999] bg-white rounded-lg shadow-xl border py-1 w-52" style={{ top: rect.bottom + 4, left: rect.right - 208 }}>
+                              <button className="w-full px-3 py-2 text-left text-sm hover:bg-slate-50 flex items-center gap-2" onClick={() => { setActionMenuId(null); window.open(`/admin-login?type=employer&id=${emp.id}&name=${encodeURIComponent(emp.employerName || "")}&company=${encodeURIComponent(emp.companyName || "")}`, "_blank"); }}>
+                                <LogIn className="w-3.5 h-3.5" /> Login as Employer
+                              </button>
+                              <button className="w-full px-3 py-2 text-left text-sm hover:bg-slate-50 flex items-center gap-2" onClick={() => { setActionMenuId(null); openEdit(emp); }}>
+                                <Pencil className="w-3.5 h-3.5" /> Edit
+                              </button>
+                              <button className="w-full px-3 py-2 text-left text-sm hover:bg-slate-50 flex items-center gap-2" onClick={() => { setActionMenuId(null); setPasswordModal({ id: emp.id, name: emp.employerName }); setNewPassword(""); setShowPassword(false); }}>
+                                <KeyRound className="w-3.5 h-3.5" /> Change Password
+                              </button>
+                              <hr className="my-1" />
+                              <button className="w-full px-3 py-2 text-left text-sm hover:bg-red-50 text-red-600 flex items-center gap-2" onClick={() => { setActionMenuId(null); setDeleteConfirm(emp.id); }}>
+                                <Trash2 className="w-3.5 h-3.5" /> Delete
+                              </button>
+                            </div>
+                          </>,
+                          document.body
+                        );
+                      })()}
                     </td>
                   </tr>
                   {expandedId === emp.id && detailData && (
@@ -387,6 +423,53 @@ export default function Employers() {
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {deleteConfirm && (
+        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={() => setDeleteConfirm(null)}>
+          <div className="bg-white rounded-xl p-6 max-w-sm w-full shadow-xl" onClick={e => e.stopPropagation()}>
+            <h3 className="font-semibold text-lg mb-2">Delete Employer?</h3>
+            <p className="text-sm text-muted-foreground mb-5">This will permanently remove the employer and unlink all their jobs. This action cannot be undone.</p>
+            <div className="flex gap-2 justify-end">
+              <Button variant="outline" size="sm" onClick={() => setDeleteConfirm(null)}>Cancel</Button>
+              <Button variant="destructive" size="sm" onClick={() => deleteMutation.mutate(deleteConfirm)} disabled={deleteMutation.isPending}>
+                {deleteMutation.isPending ? "Deleting..." : "Delete"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {passwordModal && (
+        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={() => { setPasswordModal(null); setNewPassword(""); setShowPassword(false); }}>
+          <div className="bg-white rounded-xl p-6 max-w-sm w-full shadow-xl" onClick={e => e.stopPropagation()}>
+            <h3 className="font-semibold text-lg mb-1">Change Password</h3>
+            <p className="text-sm text-muted-foreground mb-4">Set a new password for <span className="font-medium text-slate-700">{passwordModal.name}</span></p>
+            <form onSubmit={e => { e.preventDefault(); if (newPassword.length >= 6) passwordMutation.mutate({ id: passwordModal.id, password: newPassword }); }}>
+              <div className="relative mb-4">
+                <Input
+                  type={showPassword ? "text" : "password"}
+                  value={newPassword}
+                  onChange={e => setNewPassword(e.target.value)}
+                  placeholder="New password (min 6 characters)"
+                  className="pr-10"
+                  autoFocus
+                  minLength={6}
+                  required
+                />
+                <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600" tabIndex={-1}>
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+              <div className="flex gap-2 justify-end">
+                <Button type="button" variant="outline" size="sm" onClick={() => { setPasswordModal(null); setNewPassword(""); setShowPassword(false); }}>Cancel</Button>
+                <Button type="submit" size="sm" disabled={passwordMutation.isPending || newPassword.length < 6}>
+                  {passwordMutation.isPending ? "Saving..." : "Change Password"}
+                </Button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>

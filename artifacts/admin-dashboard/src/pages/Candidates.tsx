@@ -10,7 +10,7 @@ import { useLocation } from "wouter";
 import {
   Search, ChevronLeft, ChevronRight, ChevronDown, ChevronUp,
   MoreHorizontal, Eye, ExternalLink, Pencil, Trash2, Filter,
-  X, Users, ArrowUpDown, CheckSquare, Square, Check, LogIn,
+  X, Users, ArrowUpDown, CheckSquare, Square, Check, LogIn, KeyRound, EyeOff,
 } from "lucide-react";
 import { createPortal } from "react-dom";
 import { SearchableSelect } from "@/components/SearchableSelect";
@@ -312,6 +312,9 @@ export default function Candidates() {
   const [skillBasedDropdownId, setSkillBasedDropdownId] = useState<number | null>(null);
   const [showBulkStage, setShowBulkStage] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
+  const [passwordModal, setPasswordModal] = useState<{ id: number; name: string } | null>(null);
+  const [newPassword, setNewPassword] = useState("");
+  const [showPasswordField, setShowPasswordField] = useState(false);
 
   const actionBtnRefs = useRef<Map<number, HTMLButtonElement>>(new Map());
   const stageBtnRefs = useRef<Map<number, HTMLButtonElement>>(new Map());
@@ -364,6 +367,17 @@ export default function Candidates() {
       toast({ title: "Candidate deleted" });
       setDeleteConfirm(null);
     },
+  });
+
+  const passwordMutation = useMutation({
+    mutationFn: ({ id, password }: { id: number; password: string }) => api.changeCandidatePassword(id, password),
+    onSuccess: () => {
+      toast({ title: "Password changed successfully" });
+      setPasswordModal(null);
+      setNewPassword("");
+      setShowPasswordField(false);
+    },
+    onError: (e: Error) => toast({ title: e.message, variant: "destructive" }),
   });
 
   const stageMutation = useMutation({
@@ -800,10 +814,13 @@ export default function Candidates() {
                             <ExternalLink className="w-3.5 h-3.5" /> Open Public Profile
                           </button>
                           <button className="w-full px-3 py-2 text-left text-sm hover:bg-slate-50 flex items-center gap-2" onClick={() => { setActionMenuId(null); window.open(`/admin-login?id=${c.id}&name=${encodeURIComponent(c.fullName || "")}`, "_blank"); }}>
-                            <LogIn className="w-3.5 h-3.5" /> Login
+                            <LogIn className="w-3.5 h-3.5" /> Login as Candidate
                           </button>
                           <button className="w-full px-3 py-2 text-left text-sm hover:bg-slate-50 flex items-center gap-2" onClick={() => { setActionMenuId(null); setLocation(`/candidates/${c.id}`); }}>
                             <Pencil className="w-3.5 h-3.5" /> Edit
+                          </button>
+                          <button className="w-full px-3 py-2 text-left text-sm hover:bg-slate-50 flex items-center gap-2" onClick={() => { setActionMenuId(null); setPasswordModal({ id: c.id, name: c.fullName || "" }); setNewPassword(""); setShowPasswordField(false); }}>
+                            <KeyRound className="w-3.5 h-3.5" /> Change Password
                           </button>
                           <hr className="my-1" />
                           <button className="w-full px-3 py-2 text-left text-sm hover:bg-red-50 text-red-600 flex items-center gap-2" onClick={() => { setActionMenuId(null); setDeleteConfirm(c.id); }}>
@@ -854,6 +871,38 @@ export default function Candidates() {
                 {deleteMutation.isPending ? "Deleting..." : "Delete"}
               </Button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {passwordModal && (
+        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={() => { setPasswordModal(null); setNewPassword(""); setShowPasswordField(false); }}>
+          <div className="bg-white rounded-xl p-6 max-w-sm w-full shadow-xl" onClick={e => e.stopPropagation()}>
+            <h3 className="font-semibold text-lg mb-1">Change Password</h3>
+            <p className="text-sm text-muted-foreground mb-4">Set a new password for <span className="font-medium text-slate-700">{passwordModal.name}</span></p>
+            <form onSubmit={e => { e.preventDefault(); if (newPassword.length >= 6) passwordMutation.mutate({ id: passwordModal.id, password: newPassword }); }}>
+              <div className="relative mb-4">
+                <Input
+                  type={showPasswordField ? "text" : "password"}
+                  value={newPassword}
+                  onChange={e => setNewPassword(e.target.value)}
+                  placeholder="New password (min 6 characters)"
+                  className="pr-10"
+                  autoFocus
+                  minLength={6}
+                  required
+                />
+                <button type="button" onClick={() => setShowPasswordField(!showPasswordField)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600" tabIndex={-1}>
+                  {showPasswordField ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+              <div className="flex gap-2 justify-end">
+                <Button type="button" variant="outline" size="sm" onClick={() => { setPasswordModal(null); setNewPassword(""); setShowPasswordField(false); }}>Cancel</Button>
+                <Button type="submit" size="sm" disabled={passwordMutation.isPending || newPassword.length < 6}>
+                  {passwordMutation.isPending ? "Saving..." : "Change Password"}
+                </Button>
+              </div>
+            </form>
           </div>
         </div>
       )}

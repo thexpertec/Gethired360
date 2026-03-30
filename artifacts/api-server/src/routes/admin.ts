@@ -1534,6 +1534,32 @@ router.delete("/employers/:id", async (req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
 
+router.put("/employers/:id/password", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const { password } = req.body;
+    if (!password || password.length < 6) return res.status(400).json({ error: "Password must be at least 6 characters" });
+    const hash = await bcrypt.hash(password, 10);
+    const [employer] = await db.update(employersTable).set({ passwordHash: hash, updatedAt: new Date() }).where(eq(employersTable.id, id)).returning();
+    if (!employer) return res.status(404).json({ error: "Employer not found" });
+    logActivity("employer", id, "password_changed", `Password changed for employer "${employer.employerName}"`, (req as any).adminUser?.userId);
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/candidates/:id/password", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const { password } = req.body;
+    if (!password || password.length < 6) return res.status(400).json({ error: "Password must be at least 6 characters" });
+    const hash = await bcrypt.hash(password, 10);
+    const [candidate] = await db.update(candidateProfilesTable).set({ passwordHash: hash, updatedAt: new Date() }).where(eq(candidateProfilesTable.id, id)).returning();
+    if (!candidate) return res.status(404).json({ error: "Candidate not found" });
+    logActivity("candidate", id, "password_changed", `Password changed for candidate "${candidate.fullName}"`, (req as any).adminUser?.userId);
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
 // ═══════════════════════════════════════════════════════════════════════════
 // EMPLOYER REQUIREMENTS MODULE
 // ═══════════════════════════════════════════════════════════════════════════

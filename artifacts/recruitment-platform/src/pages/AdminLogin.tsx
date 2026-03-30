@@ -8,8 +8,14 @@ export default function AdminLogin() {
     const params = new URLSearchParams(window.location.search);
     const id = params.get("id");
     const name = params.get("name");
+    const type = params.get("type");
 
-    if (id) {
+    if (id && type === "employer") {
+      localStorage.setItem("employerId", id);
+      localStorage.setItem("employerName", name || "");
+      localStorage.setItem("employerCompany", params.get("company") || "");
+      navigate(`/employer/${id}`);
+    } else if (id) {
       localStorage.setItem("candidateId", id);
       localStorage.setItem("candidateName", name || "");
       navigate(`/candidate/${id}`);

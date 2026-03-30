@@ -105,6 +105,9 @@ export const api = {
   updateCommentStatus: (id: number, status: string) => request(`/comments/${id}`, { method: "PUT", body: JSON.stringify({ status }) }),
   deleteComment: (id: number) => request(`/comments/${id}`, { method: "DELETE" }),
 
+  changeEmployerPassword: (id: number, password: string) => request(`/employers/${id}/password`, { method: "PUT", body: JSON.stringify({ password }) }),
+  changeCandidatePassword: (id: number, password: string) => request(`/candidates/${id}/password`, { method: "PUT", body: JSON.stringify({ password }) }),
+
   getEmailConfig: () => request("/email/config"),
   saveEmailConfig: (data: Record<string, string>) => request("/email/config", { method: "PUT", body: JSON.stringify(data) }),
   getEmailTemplates: () => request("/email/templates"),
