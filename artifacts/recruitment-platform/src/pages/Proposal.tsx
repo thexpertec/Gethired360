@@ -93,45 +93,32 @@ interface SkillCategory {
   subcategories: { id: number; name: string; skills: { id: number; name: string }[] }[];
 }
 
-function EditableField({ label, value, onSave, type = "text", multiline = false }: {
-  label: string; value: string; onSave: (v: string) => void; type?: string; multiline?: boolean;
+function EditableField({ label, value, onSave, type = "text", multiline = false, placeholder }: {
+  label: string; value: string; onSave: (v: string) => void; type?: string; multiline?: boolean; placeholder?: string;
 }) {
-  const [editing, setEditing] = useState(false);
   const [val, setVal] = useState(value || "");
-  useEffect(() => setVal(value || ""), [value]);
+  const origRef = useRef(value || "");
+  useEffect(() => { setVal(value || ""); origRef.current = value || ""; }, [value]);
 
-  if (!editing) {
-    return (
-      <div className="group relative">
-        <span className="text-slate-400 text-xs uppercase tracking-wide block mb-1">{label}</span>
-        <div className="flex items-center gap-2">
-          <span className="font-medium text-slate-700 flex-1">{value || <span className="text-slate-300 italic">Not specified</span>}</span>
-          <button onClick={() => setEditing(true)} className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-slate-100 rounded">
-            <Edit3 className="w-3.5 h-3.5 text-slate-400" />
-          </button>
-        </div>
-      </div>
-    );
-  }
+  const handleBlur = () => {
+    if (val.trim() !== origRef.current.trim()) {
+      onSave(val);
+      origRef.current = val;
+    }
+  };
+
+  const ph = placeholder || `Enter ${label.toLowerCase()}`;
 
   return (
     <div>
-      <span className="text-slate-400 text-xs uppercase tracking-wide block mb-1">{label}</span>
-      <div className="flex items-center gap-2">
-        {multiline ? (
-          <textarea value={val} onChange={e => setVal(e.target.value)} rows={3}
-            className="flex-1 px-2 py-1.5 text-sm border border-primary/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 bg-white resize-none" />
-        ) : (
-          <input type={type} value={val} onChange={e => setVal(e.target.value)}
-            className="flex-1 px-2 py-1.5 text-sm border border-primary/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 bg-white" />
-        )}
-        <button onClick={() => { onSave(val); setEditing(false); }} className="p-1.5 bg-primary text-white rounded-lg hover:bg-primary/90">
-          <Save className="w-3.5 h-3.5" />
-        </button>
-        <button onClick={() => { setVal(value || ""); setEditing(false); }} className="p-1.5 bg-slate-200 text-slate-600 rounded-lg hover:bg-slate-300">
-          <X className="w-3.5 h-3.5" />
-        </button>
-      </div>
+      {label && <label className="text-slate-400 text-xs uppercase tracking-wide block mb-1">{label}</label>}
+      {multiline ? (
+        <textarea value={val} onChange={e => setVal(e.target.value)} onBlur={handleBlur} rows={3} placeholder={ph}
+          className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-white resize-none transition-colors placeholder:text-slate-300" />
+      ) : (
+        <input type={type} value={val} onChange={e => setVal(e.target.value)} onBlur={handleBlur} placeholder={ph}
+          className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-white transition-colors placeholder:text-slate-300" />
+      )}
     </div>
   );
 }
@@ -139,40 +126,13 @@ function EditableField({ label, value, onSave, type = "text", multiline = false 
 function EditableSelect({ label, value, options, onSave }: {
   label: string; value: string; options: { value: string; label: string }[]; onSave: (v: string) => void;
 }) {
-  const [editing, setEditing] = useState(false);
-  const [val, setVal] = useState(value || "");
-  useEffect(() => setVal(value || ""), [value]);
-  const display = options.find(o => o.value === value)?.label || value || "Not specified";
-
-  if (!editing) {
-    return (
-      <div className="group relative">
-        <span className="text-slate-400 text-xs uppercase tracking-wide block mb-1">{label}</span>
-        <div className="flex items-center gap-2">
-          <span className="font-medium text-slate-700 flex-1">{display}</span>
-          <button onClick={() => setEditing(true)} className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-slate-100 rounded">
-            <Edit3 className="w-3.5 h-3.5 text-slate-400" />
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div>
-      <span className="text-slate-400 text-xs uppercase tracking-wide block mb-1">{label}</span>
-      <div className="flex items-center gap-2">
-        <select value={val} onChange={e => setVal(e.target.value)}
-          className="flex-1 px-2 py-1.5 text-sm border border-primary/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 bg-white">
-          {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
-        <button onClick={() => { onSave(val); setEditing(false); }} className="p-1.5 bg-primary text-white rounded-lg hover:bg-primary/90">
-          <Save className="w-3.5 h-3.5" />
-        </button>
-        <button onClick={() => { setVal(value || ""); setEditing(false); }} className="p-1.5 bg-slate-200 text-slate-600 rounded-lg hover:bg-slate-300">
-          <X className="w-3.5 h-3.5" />
-        </button>
-      </div>
+      {label && <label className="text-slate-400 text-xs uppercase tracking-wide block mb-1">{label}</label>}
+      <select value={value} onChange={e => onSave(e.target.value)}
+        className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-white transition-colors">
+        {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
     </div>
   );
 }
