@@ -118,11 +118,11 @@ export default function EmployerDashboard() {
             <div className="w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center mb-4">
               <FileText className="w-6 h-6 text-green-600" />
             </div>
-            <h3 className="font-bold text-slate-900 mb-1">Submit Requirements</h3>
-            <p className="text-sm text-slate-500 mb-4">Tell us what you need and we'll find the perfect candidates.</p>
+            <h3 className="font-bold text-slate-900 mb-1">Job Requirements</h3>
+            <p className="text-sm text-slate-500 mb-4">Submit new requirements or view & edit your existing ones.</p>
             <Link href={`/employer/${profile.id}/requirements`}>
               <button className="w-full py-2.5 bg-green-600 text-white text-sm font-bold rounded-xl hover:bg-green-700 transition-colors">
-                Submit Requirements
+                Manage Requirements
               </button>
             </Link>
           </div>
