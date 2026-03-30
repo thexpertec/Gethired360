@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Link, useLocation } from "wouter";
 import { ArrowRight } from "lucide-react";
 
@@ -35,10 +35,26 @@ export function Header() {
     return () => window.removeEventListener("scroll", h);
   }, []);
 
+  const [, navigate] = useLocation();
+
+  const handleHashNav = useCallback((e: React.MouseEvent, hash: string) => {
+    e.preventDefault();
+    if (isHome) {
+      const el = document.getElementById(hash);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else {
+      navigate("/");
+      setTimeout(() => {
+        const el = document.getElementById(hash);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 300);
+    }
+  }, [isHome, navigate]);
+
   const navLinks = [
     { label: "Home", href: "/" },
     { label: "Jobs", href: "/jobs" },
-    { label: "CV Builder", href: isHome ? "#cv-builder" : "/#cv-builder" },
+    { label: "CV Builder", href: "#cv-builder", isHash: true, hash: "cv-builder" },
     { label: "Services", href: "/services" },
   ];
 
@@ -50,18 +66,14 @@ export function Header() {
 
       <nav className="hidden md:flex items-center gap-1">
         {navLinks.map(link => (
-          link.href.startsWith("#") ? (
-            <a key={link.label} href={link.href} className="px-4 py-2 text-sm font-medium text-slate-600 hover:text-primary rounded-lg hover:bg-primary/5 transition-colors">
+          (link as any).isHash ? (
+            <a key={link.label} href={link.href} onClick={(e) => handleHashNav(e, (link as any).hash)} className="px-4 py-2 text-sm font-medium text-slate-600 hover:text-primary rounded-lg hover:bg-primary/5 transition-colors cursor-pointer">
               {link.label}
             </a>
-          ) : link.href.startsWith("/") && !link.href.startsWith("/#") ? (
+          ) : (
             <Link key={link.label} href={link.href} className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${location === link.href ? "text-primary bg-primary/5" : "text-slate-600 hover:text-primary hover:bg-primary/5"}`}>
               {link.label}
             </Link>
-          ) : (
-            <a key={link.label} href={`${import.meta.env.BASE_URL?.replace(/\/$/, "") || ""}${link.href}`} className="px-4 py-2 text-sm font-medium text-slate-600 hover:text-primary rounded-lg hover:bg-primary/5 transition-colors">
-              {link.label}
-            </a>
           )
         ))}
       </nav>

@@ -1,4 +1,5 @@
 import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
+import { useEffect, useRef } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -36,6 +37,32 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+function ScrollToTop() {
+  const [location] = useLocation();
+  const prevLocation = useRef(location);
+
+  useEffect(() => {
+    const currentPath = location.split("#")[0];
+    const prevPath = prevLocation.current.split("#")[0];
+
+    if (currentPath !== prevPath) {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    }
+
+    const hash = window.location.hash;
+    if (hash) {
+      setTimeout(() => {
+        const el = document.getElementById(hash.slice(1));
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 100);
+    }
+
+    prevLocation.current = location;
+  }, [location]);
+
+  return null;
+}
 
 function SiteLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -110,6 +137,7 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+          <ScrollToTop />
           <SiteLayout>
             <Router />
           </SiteLayout>
