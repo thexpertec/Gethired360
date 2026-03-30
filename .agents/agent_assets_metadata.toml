@@ -11,4 +11,10 @@ title = "GetHired360 Production Build"
 id = "OdZklqjRJUoz-6itH_TYn"
 uri = "file://gethired360-mysql-production.tar.gz"
 type = "unspecified"
-title = "GetHired360 - MySQL Production Build (2.7MB)"
+title = "GetHired360 - MySQL Production Build (2.7MB) - Updated"
+
+[[outputs]]
+id = "P98ElL2z6fv7fKANntffo"
+uri = "file://gethired360-mysql-schema.tar.gz"
+type = "unspecified"
+title = "GetHired360 - MySQL Schema SQL (3.2KB)"
