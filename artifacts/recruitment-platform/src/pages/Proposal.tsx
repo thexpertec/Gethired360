@@ -4,7 +4,7 @@ import {
   Building2, MapPin, Phone, Mail, Globe, Briefcase, FileText,
   CheckCircle, Clock, Shield, Users, Star, Send, MessageSquare,
   Package, CreditCard, AlertCircle, Loader2, Edit3, Save, X,
-  ChevronDown, Plus, Trash2, GraduationCap
+  ChevronDown, Plus, Trash2, GraduationCap, Home, ChevronRight
 } from "lucide-react";
 
 const API = `${import.meta.env.BASE_URL}api/employers`;
@@ -381,22 +381,6 @@ export default function Proposal() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <div className="bg-white border-b border-slate-200 print:border-none">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-            <div className="flex items-center gap-3">
-              <img src={`${import.meta.env.BASE_URL}images/logo.png`} alt="GetHired360" className="h-10 sm:h-12" />
-            </div>
-            <div className="flex-1 text-sm text-slate-500 sm:text-right space-y-0.5">
-              <p className="font-medium text-slate-700">GetHired360</p>
-              <p>Islamabad, Pakistan | Hull, UK</p>
-              <p>0325 5088848 | 0326 5088848</p>
-              <p>info@gethired360.com</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
       {saving && (
         <div className="fixed top-4 right-4 z-50 bg-primary text-white px-4 py-2 rounded-lg shadow-lg text-sm flex items-center gap-2">
           <Loader2 className="w-4 h-4 animate-spin" /> Saving...
@@ -409,6 +393,16 @@ export default function Proposal() {
       )}
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        <nav className="flex items-center gap-1.5 text-sm text-slate-500">
+          <Link href="/" className="flex items-center gap-1 hover:text-primary transition-colors">
+            <Home className="w-3.5 h-3.5" /> Home
+          </Link>
+          <ChevronRight className="w-3.5 h-3.5 text-slate-300" />
+          <Link href="/services" className="hover:text-primary transition-colors">Services</Link>
+          <ChevronRight className="w-3.5 h-3.5 text-slate-300" />
+          <span className="text-slate-800 font-medium">Job Requirement</span>
+        </nav>
+
         <div className="bg-white rounded-xl border border-slate-200 p-6 sm:p-8">
           <div className="flex flex-col sm:flex-row items-start gap-4">
             <div className="flex-1">
@@ -744,24 +738,6 @@ export default function Proposal() {
         </div>
       </div>
 
-      <footer className="bg-slate-900 text-white py-10 mt-8">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <img src={`${import.meta.env.BASE_URL}images/logo.png`} alt="GetHired360" className="h-8 brightness-0 invert" />
-              <span className="text-sm text-slate-400">Pakistan's intelligent recruitment platform</span>
-            </div>
-            <div className="flex items-center gap-4 text-xs text-slate-500">
-              <Link href="/privacy" className="hover:text-primary transition-colors">Privacy Policy</Link>
-              <Link href="/terms" className="hover:text-primary transition-colors">Terms of Service</Link>
-              <Link href="/contact" className="hover:text-primary transition-colors">Contact Us</Link>
-            </div>
-          </div>
-          <div className="border-t border-slate-800 mt-6 pt-6 text-center text-xs text-slate-500">
-            &copy; {new Date().getFullYear()} GetHired360. All rights reserved.
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }

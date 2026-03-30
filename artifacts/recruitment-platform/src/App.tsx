@@ -70,13 +70,12 @@ function SiteLayout({ children }: { children: React.ReactNode }) {
 
   const isCV = /^\/candidate\/\d+\/cv$/.test(location);
   const isAdminLogin = location === "/admin-login";
-  const isProposal = /^\/proposal\/\d+/.test(location);
   const isEmployerPortal =
     location === "/employer-login" ||
     location === "/employer-register" ||
     /^\/employer\/\d+/.test(location);
 
-  if (isCV || isAdminLogin || isEmployerPortal || isProposal) {
+  if (isCV || isAdminLogin || isEmployerPortal) {
     return <>{children}</>;
   }
 
