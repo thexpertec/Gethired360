@@ -606,15 +606,17 @@ export default function Proposal() {
           <p className="text-xs text-slate-500 mb-4">Click on a package to select it as your preferred hiring plan.</p>
 
           {(() => {
-            const avgSalary = (proposal.salaryMin && proposal.salaryMax)
-              ? Math.round((proposal.salaryMin + proposal.salaryMax) / 2)
-              : null;
-            const hasSalary = avgSalary !== null && avgSalary > 0;
+            const sMin = proposal.salaryMin || 0;
+            const sMax = proposal.salaryMax || 0;
+            const hasSalary = sMin > 0 && sMax > 0;
+
+            const fmtRange = (minMul: number, maxMul: number) =>
+              `PKR ${Math.round(sMin * minMul).toLocaleString()} – ${Math.round(sMax * maxMul).toLocaleString()}`;
 
             const pkgPricing = [
-              { id: "starter", estimate: 10000, label: "PKR 10,000", sub: "Fixed price" },
-              { id: "professional", estimate: hasSalary ? Math.round(avgSalary * 0.5) : null, label: hasSalary ? `~PKR ${Math.round(avgSalary * 0.5).toLocaleString()}` : "Half Salary", sub: hasSalary ? "50% of avg salary" : "Based on salary range" },
-              { id: "premium", estimate: hasSalary ? avgSalary : null, label: hasSalary ? `~PKR ${avgSalary.toLocaleString()}` : "Full Salary", sub: hasSalary ? "100% of avg salary" : "Based on salary range" },
+              { id: "starter", label: "PKR 10,000", sub: "Fixed price", rangeLabel: "PKR 10,000", rangeSub: "Fixed price" },
+              { id: "professional", label: hasSalary ? fmtRange(0.5, 0.5) : "Half Salary", sub: hasSalary ? "50% of salary" : "Based on salary range", rangeLabel: hasSalary ? fmtRange(0.5, 0.5) : "", rangeSub: "50% of the final decided salary" },
+              { id: "premium", label: hasSalary ? fmtRange(1, 1) : "Full Salary", sub: hasSalary ? "100% of salary" : "Based on salary range", rangeLabel: hasSalary ? fmtRange(1, 1) : "", rangeSub: "100% of the final decided salary" },
             ];
 
             return (
@@ -669,35 +671,39 @@ export default function Proposal() {
                     <div className="flex items-start gap-3">
                       <Calculator className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
                       <div className="flex-1">
-                        <p className="text-sm font-semibold text-slate-800 mb-1">
-                          {PACKAGES.find(p => p.id === proposal.selectedPackage)?.name} — Selected
-                        </p>
-                        {proposal.selectedPackage === "starter" ? (
-                          <p className="text-sm text-slate-600">
-                            Recruitment service fee: <span className="font-bold text-primary">PKR 10,000</span> (fixed)
-                          </p>
-                        ) : (
-                          <>
-                            {hasSalary ? (
-                              <div className="space-y-1">
-                                <p className="text-sm text-slate-600">
-                                  Estimated fee based on average salary (PKR {avgSalary.toLocaleString()}):
-                                  <span className="font-bold text-primary ml-1">
-                                    ~PKR {pkgPricing.find(p => p.id === proposal.selectedPackage)?.estimate?.toLocaleString()}
-                                  </span>
-                                </p>
-                                <p className="text-xs text-slate-400">
-                                  This is an estimate based on the salary range you entered. The final amount for the recruitment service will be decided based on the actual offered salary.
-                                </p>
-                              </div>
-                            ) : (
-                              <p className="text-xs text-amber-600 flex items-center gap-1">
-                                <AlertCircle className="w-3.5 h-3.5" />
-                                Please enter a salary range above to see the estimated recruitment fee for this package.
+                        {(() => {
+                          const selPkg = pkgPricing.find(p => p.id === proposal.selectedPackage)!;
+                          const pkgName = PACKAGES.find(p => p.id === proposal.selectedPackage)?.name;
+                          return (
+                            <>
+                              <p className="text-sm font-semibold text-slate-800 mb-1">
+                                {pkgName} — Selected
                               </p>
-                            )}
-                          </>
-                        )}
+                              {proposal.selectedPackage === "starter" ? (
+                                <p className="text-sm text-slate-600">
+                                  Recruitment service fee: <span className="font-bold text-primary">PKR 10,000</span> (fixed)
+                                </p>
+                              ) : hasSalary ? (
+                                <div className="space-y-1">
+                                  <p className="text-sm text-slate-600">
+                                    Estimated fee based on salary range (PKR {sMin.toLocaleString()} – {sMax.toLocaleString()}):
+                                    <span className="font-bold text-primary ml-1">
+                                      {selPkg.rangeLabel}
+                                    </span>
+                                  </p>
+                                  <p className="text-xs text-slate-400">
+                                    Final package will be based on the final decided salary ({selPkg.rangeSub}).
+                                  </p>
+                                </div>
+                              ) : (
+                                <p className="text-xs text-amber-600 flex items-center gap-1">
+                                  <AlertCircle className="w-3.5 h-3.5" />
+                                  Please enter a salary range above to see the estimated recruitment fee for this package.
+                                </p>
+                              )}
+                            </>
+                          );
+                        })()}
                       </div>
                     </div>
                   </div>
