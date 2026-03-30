@@ -4,7 +4,8 @@ import {
   Building2, MapPin, Phone, Mail, Globe, Briefcase, FileText,
   CheckCircle, Clock, Shield, Users, Star, Send, MessageSquare,
   Package, CreditCard, AlertCircle, Loader2, Edit3, Save, X,
-  ChevronDown, Plus, Trash2, GraduationCap, Home, ChevronRight
+  ChevronDown, Plus, Trash2, GraduationCap, Home, ChevronRight,
+  Zap, Target, Award, ArrowRight, PhoneCall
 } from "lucide-react";
 
 const API = `${import.meta.env.BASE_URL}api/employers`;
@@ -403,6 +404,58 @@ export default function Proposal() {
           <span className="text-slate-800 font-medium">Job Requirement</span>
         </nav>
 
+        <div className="bg-gradient-to-r from-primary/5 via-emerald-50 to-primary/5 rounded-xl border border-primary/15 p-6 sm:p-8">
+          <div className="flex flex-col lg:flex-row items-start lg:items-center gap-6">
+            <div className="flex-1">
+              <h2 className="text-lg sm:text-xl font-bold text-slate-900 mb-2">Hiring Made Simple with GetHired360</h2>
+              <p className="text-sm text-slate-600 leading-relaxed mb-4">
+                Submit your hiring requirements in minutes and let our expert recruitment team find the perfect candidates for you. No lengthy processes, no hassle — just results.
+              </p>
+              <div className="grid sm:grid-cols-3 gap-3">
+                <div className="flex items-center gap-2.5 text-sm">
+                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                    <Zap className="w-4 h-4 text-primary" />
+                  </div>
+                  <div>
+                    <p className="font-semibold text-slate-800 text-xs">Quick & Easy</p>
+                    <p className="text-[11px] text-slate-500">Submit in under 5 minutes</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2.5 text-sm">
+                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                    <Target className="w-4 h-4 text-primary" />
+                  </div>
+                  <div>
+                    <p className="font-semibold text-slate-800 text-xs">Smart Matching</p>
+                    <p className="text-[11px] text-slate-500">AI-powered candidate sourcing</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2.5 text-sm">
+                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                    <Award className="w-4 h-4 text-primary" />
+                  </div>
+                  <div>
+                    <p className="font-semibold text-slate-800 text-xs">Guaranteed Quality</p>
+                    <p className="text-[11px] text-slate-500">Pre-screened top talent</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-col gap-2 flex-shrink-0">
+              <Link href="/employer-register">
+                <button className="px-6 py-3 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-primary/90 transition-colors flex items-center gap-2 shadow-md shadow-primary/20 w-full justify-center">
+                  Submit Your Requirements <ArrowRight className="w-4 h-4" />
+                </button>
+              </Link>
+              <Link href="/services">
+                <button className="px-6 py-2.5 bg-white text-primary text-sm font-medium rounded-lg hover:bg-primary/5 transition-colors border border-primary/20 w-full">
+                  View Our Plans
+                </button>
+              </Link>
+            </div>
+          </div>
+        </div>
+
         <div className="bg-white rounded-xl border border-slate-200 p-6 sm:p-8">
           <div className="flex flex-col sm:flex-row items-start gap-4">
             <div className="flex-1">
@@ -735,6 +788,45 @@ export default function Proposal() {
               </div>
             </div>
           )}
+        </div>
+
+        <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 rounded-xl p-8 sm:p-10 text-white relative overflow-hidden">
+          <div className="absolute inset-0 opacity-10">
+            <div className="absolute top-0 right-0 w-64 h-64 bg-primary rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
+            <div className="absolute bottom-0 left-0 w-48 h-48 bg-emerald-400 rounded-full translate-y-1/2 -translate-x-1/2 blur-3xl" />
+          </div>
+          <div className="relative z-10 text-center max-w-2xl mx-auto">
+            <h2 className="text-xl sm:text-2xl font-bold mb-3">Ready to Find Your Perfect Hire?</h2>
+            <p className="text-sm text-slate-300 mb-6 leading-relaxed">
+              Join hundreds of employers across Pakistan who trust GetHired360 to deliver top talent. Our simple 3-step process gets you from requirement to hire faster than ever.
+            </p>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-8 mb-8 text-sm">
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded-full bg-primary/20 border border-primary/40 flex items-center justify-center text-xs font-bold text-primary">1</div>
+                <span className="text-slate-200">Submit Requirements</span>
+              </div>
+              <ArrowRight className="w-4 h-4 text-slate-500 hidden sm:block" />
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded-full bg-primary/20 border border-primary/40 flex items-center justify-center text-xs font-bold text-primary">2</div>
+                <span className="text-slate-200">We Source & Screen</span>
+              </div>
+              <ArrowRight className="w-4 h-4 text-slate-500 hidden sm:block" />
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded-full bg-primary/20 border border-primary/40 flex items-center justify-center text-xs font-bold text-primary">3</div>
+                <span className="text-slate-200">Hire the Best</span>
+              </div>
+            </div>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+              <Link href="/employer-register">
+                <button className="px-8 py-3 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-primary/90 transition-all shadow-lg shadow-primary/30 flex items-center gap-2">
+                  Get Started Now <ArrowRight className="w-4 h-4" />
+                </button>
+              </Link>
+              <a href="tel:03255088848" className="px-6 py-3 bg-white/10 text-white text-sm font-medium rounded-lg hover:bg-white/20 transition-colors border border-white/20 flex items-center gap-2">
+                <PhoneCall className="w-4 h-4" /> Call Us: 0325 5088848
+              </a>
+            </div>
+          </div>
         </div>
       </div>
 
