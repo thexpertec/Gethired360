@@ -1,11 +1,11 @@
-import { useState, useEffect, useRef } from "react";
-import { useParams, Link } from "wouter";
+import { useState, useEffect, useRef, useMemo } from "react";
+import { useParams, Link, useLocation } from "wouter";
 import {
   Building2, MapPin, Phone, Mail, Globe, Briefcase, FileText,
   CheckCircle, Clock, Shield, Users, Star, Send, MessageSquare,
   Package, CreditCard, AlertCircle, Loader2, Edit3, Save, X,
   ChevronDown, Plus, Trash2, GraduationCap, Home, ChevronRight,
-  Zap, Target, Award, PhoneCall
+  Zap, Target, Award, PhoneCall, LogIn, Lock
 } from "lucide-react";
 
 const API = `${import.meta.env.BASE_URL}api/employers`;
@@ -93,8 +93,8 @@ interface SkillCategory {
   subcategories: { id: number; name: string; skills: { id: number; name: string }[] }[];
 }
 
-function EditableField({ label, value, onSave, type = "text", multiline = false, placeholder }: {
-  label: string; value: string; onSave: (v: string) => void; type?: string; multiline?: boolean; placeholder?: string;
+function EditableField({ label, value, onSave, type = "text", multiline = false, placeholder, disabled = false }: {
+  label: string; value: string; onSave: (v: string) => void; type?: string; multiline?: boolean; placeholder?: string; disabled?: boolean;
 }) {
   const [val, setVal] = useState(value || "");
   const origRef = useRef(value || "");
@@ -113,24 +113,24 @@ function EditableField({ label, value, onSave, type = "text", multiline = false,
     <div>
       {label && <label className="text-slate-400 text-xs uppercase tracking-wide block mb-1">{label}</label>}
       {multiline ? (
-        <textarea value={val} onChange={e => setVal(e.target.value)} onBlur={handleBlur} rows={3} placeholder={ph}
-          className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-white resize-none transition-colors placeholder:text-slate-300" />
+        <textarea value={val} onChange={e => setVal(e.target.value)} onBlur={handleBlur} rows={3} placeholder={ph} disabled={disabled}
+          className={`w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-white resize-none transition-colors placeholder:text-slate-300 ${disabled ? "opacity-60 cursor-not-allowed bg-slate-50" : ""}`} />
       ) : (
-        <input type={type} value={val} onChange={e => setVal(e.target.value)} onBlur={handleBlur} placeholder={ph}
-          className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-white transition-colors placeholder:text-slate-300" />
+        <input type={type} value={val} onChange={e => setVal(e.target.value)} onBlur={handleBlur} placeholder={ph} disabled={disabled}
+          className={`w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-white transition-colors placeholder:text-slate-300 ${disabled ? "opacity-60 cursor-not-allowed bg-slate-50" : ""}`} />
       )}
     </div>
   );
 }
 
-function EditableSelect({ label, value, options, onSave }: {
-  label: string; value: string; options: { value: string; label: string }[]; onSave: (v: string) => void;
+function EditableSelect({ label, value, options, onSave, disabled = false }: {
+  label: string; value: string; options: { value: string; label: string }[]; onSave: (v: string) => void; disabled?: boolean;
 }) {
   return (
     <div>
       {label && <label className="text-slate-400 text-xs uppercase tracking-wide block mb-1">{label}</label>}
-      <select value={value} onChange={e => onSave(e.target.value)}
-        className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-white transition-colors">
+      <select value={value} onChange={e => onSave(e.target.value)} disabled={disabled}
+        className={`w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-white transition-colors ${disabled ? "opacity-60 cursor-not-allowed bg-slate-50" : ""}`}>
         {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
     </div>
@@ -235,16 +235,19 @@ function SkillsPicker({ selectedSkills, onSave }: { selectedSkills: string[]; on
 
 export default function Proposal() {
   const { id } = useParams<{ id: string }>();
+  const [, navigate] = useLocation();
   const [proposal, setProposal] = useState<any>(null);
   const [comments, setComments] = useState<Comment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [commentName, setCommentName] = useState("");
   const [commentText, setCommentText] = useState("");
   const [posting, setPosting] = useState(false);
   const [commentSuccess, setCommentSuccess] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState("");
+
+  const isLoggedIn = useMemo(() => !!localStorage.getItem("employerId"), []);
+  const employerName = useMemo(() => localStorage.getItem("employerName") || "Employer", []);
 
   useEffect(() => {
     if (!id) return;
@@ -294,18 +297,17 @@ export default function Proposal() {
   };
 
   const handlePostComment = async () => {
-    if (!commentName.trim() || !commentText.trim()) return;
+    if (!isLoggedIn || !commentText.trim()) return;
     setPosting(true);
     try {
       const res = await fetch(`${API}/proposal/${id}/comments`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: commentName.trim(), comment: commentText.trim() }),
+        body: JSON.stringify({ name: employerName, comment: commentText.trim() }),
       });
       const data = await res.json();
       if (data.id) {
         setComments(prev => [data, ...prev]);
-        setCommentName("");
         setCommentText("");
         setCommentSuccess(true);
         setTimeout(() => setCommentSuccess(false), 3000);
@@ -364,50 +366,69 @@ export default function Proposal() {
           <span className="text-slate-800 font-medium">Job Requirement</span>
         </nav>
 
-        <div className="bg-gradient-to-r from-primary/5 via-emerald-50 to-primary/5 rounded-xl border border-primary/15 p-6 sm:p-8">
-          <div className="flex flex-col gap-4">
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
-                <Target className="w-5 h-5 text-primary" />
-              </div>
-              <div>
-                <h2 className="text-lg sm:text-xl font-bold text-slate-900 mb-1">Your Job Requirement Details</h2>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  This page contains the complete details of your hiring requirement. You can review and update any section below — all changes are saved automatically.
-                </p>
-              </div>
-            </div>
-            <div className="grid sm:grid-cols-3 gap-3 pt-2 border-t border-primary/10">
-              <div className="flex items-center gap-2.5 text-sm">
-                <div className="w-7 h-7 rounded-full bg-white border border-primary/20 flex items-center justify-center flex-shrink-0">
-                  <Zap className="w-3.5 h-3.5 text-primary" />
+        {isLoggedIn ? (
+          <div className="bg-gradient-to-r from-primary/5 via-emerald-50 to-primary/5 rounded-xl border border-primary/15 p-6 sm:p-8">
+            <div className="flex flex-col gap-4">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <Target className="w-5 h-5 text-primary" />
                 </div>
                 <div>
-                  <p className="font-semibold text-slate-700 text-xs">Edit Any Field</p>
-                  <p className="text-[11px] text-slate-500">Click on any field to update</p>
+                  <h2 className="text-lg sm:text-xl font-bold text-slate-900 mb-1">Your Job Requirement Details</h2>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    Welcome back, <span className="font-semibold text-slate-800">{employerName}</span>. You can review and update any section below — all changes are saved automatically.
+                  </p>
                 </div>
               </div>
-              <div className="flex items-center gap-2.5 text-sm">
-                <div className="w-7 h-7 rounded-full bg-white border border-primary/20 flex items-center justify-center flex-shrink-0">
-                  <Award className="w-3.5 h-3.5 text-primary" />
+              <div className="grid sm:grid-cols-3 gap-3 pt-2 border-t border-primary/10">
+                <div className="flex items-center gap-2.5 text-sm">
+                  <div className="w-7 h-7 rounded-full bg-white border border-primary/20 flex items-center justify-center flex-shrink-0">
+                    <Zap className="w-3.5 h-3.5 text-primary" />
+                  </div>
+                  <div>
+                    <p className="font-semibold text-slate-700 text-xs">Edit Any Field</p>
+                    <p className="text-[11px] text-slate-500">Click on any field to update</p>
+                  </div>
                 </div>
-                <div>
-                  <p className="font-semibold text-slate-700 text-xs">Track Progress</p>
-                  <p className="text-[11px] text-slate-500">View your hiring stage below</p>
+                <div className="flex items-center gap-2.5 text-sm">
+                  <div className="w-7 h-7 rounded-full bg-white border border-primary/20 flex items-center justify-center flex-shrink-0">
+                    <Award className="w-3.5 h-3.5 text-primary" />
+                  </div>
+                  <div>
+                    <p className="font-semibold text-slate-700 text-xs">Track Progress</p>
+                    <p className="text-[11px] text-slate-500">View your hiring stage below</p>
+                  </div>
                 </div>
-              </div>
-              <div className="flex items-center gap-2.5 text-sm">
-                <div className="w-7 h-7 rounded-full bg-white border border-primary/20 flex items-center justify-center flex-shrink-0">
-                  <MessageSquare className="w-3.5 h-3.5 text-primary" />
-                </div>
-                <div>
-                  <p className="font-semibold text-slate-700 text-xs">Leave Comments</p>
-                  <p className="text-[11px] text-slate-500">Communicate with our team</p>
+                <div className="flex items-center gap-2.5 text-sm">
+                  <div className="w-7 h-7 rounded-full bg-white border border-primary/20 flex items-center justify-center flex-shrink-0">
+                    <MessageSquare className="w-3.5 h-3.5 text-primary" />
+                  </div>
+                  <div>
+                    <p className="font-semibold text-slate-700 text-xs">Leave Comments</p>
+                    <p className="text-[11px] text-slate-500">Communicate with our team</p>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
+        ) : (
+          <div className="bg-gradient-to-r from-amber-50 via-orange-50/50 to-amber-50 rounded-xl border border-amber-200/60 p-6 sm:p-8">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+              <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center flex-shrink-0">
+                <Lock className="w-5 h-5 text-amber-600" />
+              </div>
+              <div className="flex-1">
+                <h2 className="text-lg font-bold text-slate-900 mb-1">Sign In to Edit & Comment</h2>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  You're viewing this job requirement in read-only mode. Sign in to your employer account to edit details, select packages, and leave comments.
+                </p>
+              </div>
+              <a href={`/employer-login?redirect=/proposal/${id}`} className="px-6 py-2.5 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-primary/90 transition-colors flex items-center gap-2 shadow-md shadow-primary/20 whitespace-nowrap">
+                <LogIn className="w-4 h-4" /> Sign In
+              </a>
+            </div>
+          </div>
+        )}
 
         <div className="bg-white rounded-xl border border-slate-200 p-6 sm:p-8">
           <div className="flex flex-col sm:flex-row items-start gap-4">
@@ -457,11 +478,11 @@ export default function Proposal() {
             <Building2 className="w-5 h-5 text-primary" /> Employer Information
           </h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
-            <EditableField label="Company" value={proposal.companyName} onSave={v => updateField("companyName", v)} />
-            <EditableField label="Contact Person" value={proposal.contactPerson || ""} onSave={v => updateField("contactPerson", v)} />
-            <EditableField label="Location" value={proposal.location || ""} onSave={v => updateField("location", v)} />
-            <EditableField label="Email" value={proposal.contactEmail || ""} onSave={v => updateField("contactEmail", v)} type="email" />
-            <EditableField label="Phone" value={proposal.contactPhone || ""} onSave={v => updateField("contactPhone", v)} type="tel" />
+            <EditableField label="Company" value={proposal.companyName} onSave={v => updateField("companyName", v)} disabled={!isLoggedIn} />
+            <EditableField label="Contact Person" value={proposal.contactPerson || ""} onSave={v => updateField("contactPerson", v)} disabled={!isLoggedIn} />
+            <EditableField label="Location" value={proposal.location || ""} onSave={v => updateField("location", v)} disabled={!isLoggedIn} />
+            <EditableField label="Email" value={proposal.contactEmail || ""} onSave={v => updateField("contactEmail", v)} type="email" disabled={!isLoggedIn} />
+            <EditableField label="Phone" value={proposal.contactPhone || ""} onSave={v => updateField("contactPhone", v)} type="tel" disabled={!isLoggedIn} />
             {proposal.employer?.website && (
               <div>
                 <span className="text-slate-400 text-xs uppercase tracking-wide block mb-1">Website</span>
@@ -472,7 +493,7 @@ export default function Proposal() {
             )}
           </div>
           <div className="mt-4">
-            <EditableField label="Company Complete Address" value={proposal.companyAddress || ""} onSave={v => updateField("companyAddress", v)} multiline />
+            <EditableField label="Company Complete Address" value={proposal.companyAddress || ""} onSave={v => updateField("companyAddress", v)} multiline disabled={!isLoggedIn} />
           </div>
           {proposal.workMode === "On-site" && proposal.companyAddress && (
             <div className="mt-3 p-3 bg-blue-50 border border-blue-100 rounded-lg">
@@ -491,43 +512,49 @@ export default function Proposal() {
           <div className="space-y-5">
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
               <div className="bg-slate-50 rounded-lg p-3">
-                <EditableField label="Positions" value={String(proposal.numberOfPositions || 1)} onSave={v => updateField("numberOfPositions", parseInt(v) || 1)} type="number" />
+                <EditableField label="Positions" value={String(proposal.numberOfPositions || 1)} onSave={v => updateField("numberOfPositions", parseInt(v) || 1)} type="number" disabled={!isLoggedIn} />
               </div>
               <div className="bg-slate-50 rounded-lg p-3">
                 <EditableSelect label="Job Type" value={proposal.jobType || "Full-time"}
                   options={[{ value: "Full-time", label: "Full-time" }, { value: "Part-time", label: "Part-time" }, { value: "Contract", label: "Contract" }, { value: "Freelance", label: "Freelance" }, { value: "Internship", label: "Internship" }]}
-                  onSave={v => updateField("jobType", v)} />
+                  onSave={v => updateField("jobType", v)} disabled={!isLoggedIn} />
               </div>
               <div className="bg-slate-50 rounded-lg p-3">
                 <EditableSelect label="Work Mode" value={proposal.workMode || "On-site"}
                   options={[{ value: "On-site", label: "On-site" }, { value: "Remote", label: "Remote" }, { value: "Hybrid", label: "Hybrid" }]}
-                  onSave={v => updateField("workMode", v)} />
+                  onSave={v => updateField("workMode", v)} disabled={!isLoggedIn} />
               </div>
               <div className="bg-slate-50 rounded-lg p-3">
                 <EditableField label="Experience (Years)" value={`${proposal.experienceMin || 0} - ${proposal.experienceMax || "5+"}`}
                   onSave={v => {
                     const parts = v.split("-").map(s => s.trim().replace("+", ""));
                     updateMultipleFields({ experienceMin: parseInt(parts[0]) || 0, experienceMax: parseInt(parts[1]) || null });
-                  }} />
+                  }} disabled={!isLoggedIn} />
               </div>
             </div>
 
             {proposal.workMode === "On-site" && (
               <div className="p-3 bg-blue-50 border border-blue-100 rounded-lg">
-                <EditableField label="Detailed Office Address (for on-site role)" value={proposal.companyAddress || proposal.location || ""} onSave={v => updateField("companyAddress", v)} multiline />
+                <EditableField label="Detailed Office Address (for on-site role)" value={proposal.companyAddress || proposal.location || ""} onSave={v => updateField("companyAddress", v)} multiline disabled={!isLoggedIn} />
               </div>
             )}
 
-            <EditableField label="Job Title" value={proposal.jobTitle || ""} onSave={v => updateField("jobTitle", v)} />
-            <EditableField label="Department" value={proposal.department || ""} onSave={v => updateField("department", v)} />
-            <EditableField label="Job Description" value={proposal.jobDescription || ""} onSave={v => updateField("jobDescription", v)} multiline />
-            <EditableField label="Key Responsibilities" value={proposal.responsibilities || ""} onSave={v => updateField("responsibilities", v)} multiline />
+            <EditableField label="Job Title" value={proposal.jobTitle || ""} onSave={v => updateField("jobTitle", v)} disabled={!isLoggedIn} />
+            <EditableField label="Department" value={proposal.department || ""} onSave={v => updateField("department", v)} disabled={!isLoggedIn} />
+            <EditableField label="Job Description" value={proposal.jobDescription || ""} onSave={v => updateField("jobDescription", v)} multiline disabled={!isLoggedIn} />
+            <EditableField label="Key Responsibilities" value={proposal.responsibilities || ""} onSave={v => updateField("responsibilities", v)} multiline disabled={!isLoggedIn} />
 
-            <SkillsPicker selectedSkills={skills} onSave={s => updateField("requiredSkills", s)} />
+            {isLoggedIn && <SkillsPicker selectedSkills={skills} onSave={s => updateField("requiredSkills", s)} />}
+            {!isLoggedIn && (
+              <div>
+                <label className="text-slate-400 text-xs uppercase tracking-wide block mb-1">Required Skills</label>
+                <div className="text-sm text-slate-500 italic">{skills.length > 0 ? skills.join(", ") : "No skills selected"}</div>
+              </div>
+            )}
 
-            <EditableField label="Education Requirement" value={proposal.requiredEducation || ""} onSave={v => updateField("requiredEducation", v)} />
-            <EditableField label="Required Degree" value={proposal.requiredDegree || ""} onSave={v => updateField("requiredDegree", v)} />
-            <EditableField label="Additional Requirements" value={proposal.additionalRequirements || ""} onSave={v => updateField("additionalRequirements", v)} multiline />
+            <EditableField label="Education Requirement" value={proposal.requiredEducation || ""} onSave={v => updateField("requiredEducation", v)} disabled={!isLoggedIn} />
+            <EditableField label="Required Degree" value={proposal.requiredDegree || ""} onSave={v => updateField("requiredDegree", v)} disabled={!isLoggedIn} />
+            <EditableField label="Additional Requirements" value={proposal.additionalRequirements || ""} onSave={v => updateField("additionalRequirements", v)} multiline disabled={!isLoggedIn} />
           </div>
         </div>
 
@@ -551,13 +578,13 @@ export default function Proposal() {
                     const parts = v.split("-").map(s => parseInt(s.trim().replace(/,/g, "")) || 0);
                     updateMultipleFields({ salaryMin: parts[0] || 0, salaryMax: parts[1] || 0, salaryNegotiable: false });
                   }
-                }} />
-                <EditableField label="Expected Joining Date" value={proposal.joiningDate || ""} onSave={v => updateField("joiningDate", v)} />
+                }} disabled={!isLoggedIn} />
+                <EditableField label="Expected Joining Date" value={proposal.joiningDate || ""} onSave={v => updateField("joiningDate", v)} disabled={!isLoggedIn} />
               </div>
             </div>
             <div>
               <h3 className="text-sm font-semibold text-slate-700 mb-3">Benefits</h3>
-              <EditableField label="" value={proposal.benefits || ""} onSave={v => updateField("benefits", v)} multiline />
+              <EditableField label="" value={proposal.benefits || ""} onSave={v => updateField("benefits", v)} multiline disabled={!isLoggedIn} />
               {proposal.benefits && (
                 <div className="space-y-1.5 mt-2">
                   {proposal.benefits.split("\n").filter((l: string) => l.trim()).map((line: string, i: number) => (
@@ -583,7 +610,8 @@ export default function Proposal() {
               return (
                 <button
                   key={pkg.id}
-                  onClick={() => updateField("selectedPackage", pkg.id)}
+                  onClick={() => isLoggedIn && updateField("selectedPackage", pkg.id)}
+                  disabled={!isLoggedIn}
                   className={`relative rounded-xl border-2 p-5 transition-all text-left hover:shadow-md ${
                     isSelected
                       ? "border-primary bg-primary/5 shadow-md ring-2 ring-primary/20"
@@ -691,39 +719,48 @@ export default function Proposal() {
             <MessageSquare className="w-5 h-5 text-primary" /> Comments
           </h2>
 
-          <div className="bg-slate-50 rounded-lg p-4 mb-6">
-            <h3 className="text-sm font-semibold text-slate-700 mb-3">Leave a Comment</h3>
-            <div className="space-y-3">
-              <input
-                type="text"
-                placeholder="Your name"
-                value={commentName}
-                onChange={e => setCommentName(e.target.value)}
-                className="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-white"
-              />
-              <textarea
-                placeholder="Write your comment..."
-                value={commentText}
-                onChange={e => setCommentText(e.target.value)}
-                rows={3}
-                className="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-white resize-none"
-              />
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={handlePostComment}
-                  disabled={posting || !commentName.trim() || !commentText.trim()}
-                  className="px-5 py-2.5 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-                >
-                  <Send className="w-4 h-4" /> {posting ? "Posting..." : "Post Comment"}
-                </button>
-                {commentSuccess && (
-                  <span className="text-sm text-green-600 flex items-center gap-1">
-                    <CheckCircle className="w-4 h-4" /> Comment posted!
-                  </span>
-                )}
+          {isLoggedIn ? (
+            <div className="bg-slate-50 rounded-lg p-4 mb-6">
+              <h3 className="text-sm font-semibold text-slate-700 mb-1">Leave a Comment</h3>
+              <p className="text-xs text-slate-400 mb-3">Posting as <span className="font-medium text-slate-600">{employerName}</span></p>
+              <div className="space-y-3">
+                <textarea
+                  placeholder="Write your comment..."
+                  value={commentText}
+                  onChange={e => setCommentText(e.target.value)}
+                  rows={3}
+                  className="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-white resize-none"
+                />
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={handlePostComment}
+                    disabled={posting || !commentText.trim()}
+                    className="px-5 py-2.5 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                  >
+                    <Send className="w-4 h-4" /> {posting ? "Posting..." : "Post Comment"}
+                  </button>
+                  {commentSuccess && (
+                    <span className="text-sm text-green-600 flex items-center gap-1">
+                      <CheckCircle className="w-4 h-4" /> Comment posted!
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
+          ) : (
+            <div className="bg-amber-50/50 border border-amber-200/50 rounded-lg p-4 mb-6">
+              <div className="flex items-center gap-3">
+                <Lock className="w-5 h-5 text-amber-500 flex-shrink-0" />
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-slate-700">Sign in to leave a comment</p>
+                  <p className="text-xs text-slate-500">You need to be logged in to your employer account to post comments.</p>
+                </div>
+                <a href={`/employer-login?redirect=/proposal/${id}`} className="px-4 py-2 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-primary/90 transition-colors flex items-center gap-1.5 whitespace-nowrap">
+                  <LogIn className="w-3.5 h-3.5" /> Sign In
+                </a>
+              </div>
+            </div>
+          )}
 
           {comments.length > 0 && (
             <div>

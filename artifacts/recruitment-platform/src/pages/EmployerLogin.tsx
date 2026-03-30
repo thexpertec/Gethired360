@@ -36,7 +36,9 @@ export default function EmployerLogin() {
       localStorage.setItem("employerName", data.employerName || "");
       localStorage.setItem("employerCompany", data.companyName || "");
       toast({ title: `Welcome back, ${data.employerName || "there"}!` });
-      navigate(`/employer/${data.id}`);
+      const params = new URLSearchParams(window.location.search);
+      const redirect = params.get("redirect");
+      navigate(redirect || `/employer/${data.id}`);
     } catch {
       toast({ title: "Something went wrong. Please try again.", variant: "destructive" });
     } finally {
@@ -99,7 +101,7 @@ export default function EmployerLogin() {
                 </div>
               </div>
 
-              <Button type="submit" className="w-full py-3 text-base bg-blue-600 hover:bg-blue-700" disabled={loading}>
+              <Button type="submit" className="w-full py-3 text-base bg-blue-600 hover:bg-blue-700 rounded-xl" disabled={loading}>
                 {loading ? <Loader2 className="w-5 h-5 mr-2 animate-spin" /> : <LogIn className="w-5 h-5 mr-2" />}
                 {loading ? "Signing in…" : "Sign In"}
               </Button>

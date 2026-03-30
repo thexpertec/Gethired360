@@ -4,7 +4,7 @@ import { useLocation, Link } from "wouter";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { Mail, Phone, Lock, LogIn, Loader2, Eye, EyeOff } from "lucide-react";
+import { Mail, Phone, Lock, LogIn, Loader2, Eye, EyeOff, User } from "lucide-react";
 
 export default function Login() {
   const [mode, setMode] = useState<"email" | "phone">("email");
@@ -56,24 +56,24 @@ export default function Login() {
           <div className="bg-white rounded-3xl shadow-xl border border-slate-100 p-8 md:p-10">
             <div className="text-center mb-8">
               <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
-                <LogIn className="w-8 h-8 text-primary" />
+                <User className="w-8 h-8 text-primary" />
               </div>
-              <h1 className="text-2xl font-bold text-slate-900 font-display">Welcome back</h1>
-              <p className="text-slate-500 mt-2 text-sm">Sign in with your email or phone number</p>
+              <h1 className="text-2xl font-bold text-slate-900 font-display">Candidate Sign In</h1>
+              <p className="text-slate-500 mt-2 text-sm">Access your candidate dashboard</p>
             </div>
 
             <div className="flex rounded-xl bg-slate-100 p-1 mb-6">
               <button
                 type="button"
                 onClick={() => setMode("email")}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-sm font-medium transition-all ${mode === "email" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}
+                className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-sm font-medium transition-all ${mode === "email" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}
               >
                 <Mail className="w-4 h-4" /> Email
               </button>
               <button
                 type="button"
                 onClick={() => setMode("phone")}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-sm font-medium transition-all ${mode === "phone" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}
+                className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-sm font-medium transition-all ${mode === "phone" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}
               >
                 <Phone className="w-4 h-4" /> Phone
               </button>
@@ -82,9 +82,7 @@ export default function Login() {
             <form onSubmit={handleLogin} className="space-y-5">
               {mode === "email" ? (
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-slate-700" htmlFor="email">
-                    Email Address
-                  </label>
+                  <label className="text-sm font-medium text-slate-700" htmlFor="email">Email Address</label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                     <Input
@@ -101,9 +99,7 @@ export default function Login() {
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-slate-700" htmlFor="phone">
-                    Phone Number
-                  </label>
+                  <label className="text-sm font-medium text-slate-700" htmlFor="phone">Phone Number</label>
                   <div className="relative">
                     <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                     <Input
@@ -121,9 +117,7 @@ export default function Login() {
               )}
 
               <div className="space-y-2">
-                <label className="text-sm font-medium text-slate-700" htmlFor="password">
-                  Password
-                </label>
+                <label className="text-sm font-medium text-slate-700" htmlFor="password">Password</label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                   <Input
@@ -146,15 +140,15 @@ export default function Login() {
                 </div>
               </div>
 
-              <Button type="submit" className="w-full rounded-none py-3 text-base" disabled={loading}>
+              <Button type="submit" className="w-full py-3 text-base rounded-xl" disabled={loading}>
                 {loading ? <Loader2 className="w-5 h-5 mr-2 animate-spin" /> : <LogIn className="w-5 h-5 mr-2" />}
                 {loading ? "Signing in…" : "Sign In"}
               </Button>
             </form>
 
             <div className="mt-6 pt-6 border-t border-slate-100 text-center">
-              <p className="text-sm text-slate-500 mb-4">Don't have an account?</p>
-              <Link href="/register" className="block w-full py-3 text-center text-base font-bold border-2 border-primary text-primary hover:bg-primary hover:text-white transition-colors">
+              <p className="text-sm text-slate-500 mb-3">Don't have an account?</p>
+              <Link href="/register" className="block w-full py-3 text-center text-base font-bold border-2 border-primary text-primary hover:bg-primary hover:text-white transition-colors rounded-xl">
                 Register as Candidate
               </Link>
               <p className="text-xs text-slate-400 mt-4">

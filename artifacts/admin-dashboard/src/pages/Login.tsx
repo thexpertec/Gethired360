@@ -1,12 +1,10 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { Shield, Eye, EyeOff } from "lucide-react";
+import { Shield, Eye, EyeOff, Mail, Lock, LogIn, Loader2 } from "lucide-react";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -33,42 +31,76 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center space-y-3 pb-6">
-          <div className="mx-auto w-14 h-14 bg-primary/10 rounded-xl flex items-center justify-center">
-            <Shield className="w-7 h-7 text-primary" />
-          </div>
-          <CardTitle className="text-2xl font-bold">Admin Dashboard</CardTitle>
-          <p className="text-sm text-muted-foreground">GetHired360 Recruitment Management</p>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {error && (
-              <div className="bg-destructive/10 text-destructive text-sm p-3 rounded-lg">{error}</div>
-            )}
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" placeholder="admin@gethired360.com" value={email} onChange={e => setEmail(e.target.value)} required />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <div className="relative">
-                <Input id="password" type={showPassword ? "text" : "password"} placeholder="Enter password" value={password} onChange={e => setPassword(e.target.value)} required />
-                <button type="button" className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" onClick={() => setShowPassword(!showPassword)}>
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-slate-100/50 to-white">
+      <div className="flex items-center justify-center min-h-[80vh] px-4 py-8">
+        <div className="w-full max-w-md">
+          <div className="bg-white rounded-3xl shadow-xl border border-slate-100 p-8 md:p-10">
+            <div className="text-center mb-8">
+              <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
+                <Shield className="w-8 h-8 text-primary" />
               </div>
+              <h1 className="text-2xl font-bold text-slate-900 font-display">Admin Sign In</h1>
+              <p className="text-slate-500 mt-2 text-sm">GetHired360 Recruitment Management</p>
             </div>
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? "Signing in..." : "Sign In"}
-            </Button>
-            <div className="text-xs text-muted-foreground text-center pt-2 space-y-1">
-              <p>Demo: admin@gethired360.com / admin123</p>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+
+            <form onSubmit={handleSubmit} className="space-y-5">
+              {error && (
+                <div className="bg-destructive/10 text-destructive text-sm p-3 rounded-lg">{error}</div>
+              )}
+
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-slate-700" htmlFor="admin-email">Email Address</label>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <Input
+                    id="admin-email"
+                    type="email"
+                    placeholder="admin@gethired360.com"
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                    className="pl-10 bg-slate-50"
+                    required
+                    autoFocus
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-slate-700" htmlFor="admin-password">Password</label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <Input
+                    id="admin-password"
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Enter your password"
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    className="pl-10 pr-10 bg-slate-50"
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    onClick={() => setShowPassword(!showPassword)}
+                    tabIndex={-1}
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <Button type="submit" className="w-full py-3 text-base rounded-xl" disabled={loading}>
+                {loading ? <Loader2 className="w-5 h-5 mr-2 animate-spin" /> : <LogIn className="w-5 h-5 mr-2" />}
+                {loading ? "Signing in…" : "Sign In"}
+              </Button>
+
+              <div className="text-xs text-muted-foreground text-center pt-2">
+                <p>Demo: admin@gethired360.com / admin123</p>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
