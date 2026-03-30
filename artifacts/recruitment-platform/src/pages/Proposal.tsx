@@ -1,9 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, Link } from "wouter";
 import {
   Building2, MapPin, Phone, Mail, Globe, Briefcase, FileText,
   CheckCircle, Clock, Shield, Users, Star, Send, MessageSquare,
-  Package, CreditCard, AlertCircle, Loader2
+  Package, CreditCard, AlertCircle, Loader2, Edit3, Save, X,
+  ChevronDown, Plus, Trash2, GraduationCap
 } from "lucide-react";
 
 const API = `${import.meta.env.BASE_URL}api/employers`;
@@ -16,6 +17,19 @@ const STATUS_LABELS: Record<string, { label: string; color: string }> = {
   rejected: { label: "Rejected", color: "bg-red-100 text-red-700" },
   on_hold: { label: "On Hold", color: "bg-slate-100 text-slate-700" },
 };
+
+const JOB_STAGES = [
+  { id: "requirement", label: "Requirement Gathering", color: "bg-blue-100 text-blue-700" },
+  { id: "sourcing", label: "Candidate Sourcing", color: "bg-indigo-100 text-indigo-700" },
+  { id: "screening", label: "Screening", color: "bg-purple-100 text-purple-700" },
+  { id: "shortlisted", label: "Shortlisted", color: "bg-cyan-100 text-cyan-700" },
+  { id: "interview_scheduled", label: "Interview Scheduled", color: "bg-amber-100 text-amber-700" },
+  { id: "interview_completed", label: "Interview Completed", color: "bg-orange-100 text-orange-700" },
+  { id: "evaluation", label: "Evaluation", color: "bg-rose-100 text-rose-700" },
+  { id: "offered", label: "Offered", color: "bg-emerald-100 text-emerald-700" },
+  { id: "hired", label: "Hired", color: "bg-green-100 text-green-700" },
+  { id: "closed", label: "Closed", color: "bg-slate-100 text-slate-700" },
+];
 
 const PACKAGES = [
   {
@@ -72,6 +86,195 @@ interface Comment {
   createdAt: string;
 }
 
+interface SkillCategory {
+  id: number;
+  name: string;
+  subcategories: { id: number; name: string; skills: { id: number; name: string }[] }[];
+}
+
+function EditableField({ label, value, onSave, type = "text", multiline = false }: {
+  label: string; value: string; onSave: (v: string) => void; type?: string; multiline?: boolean;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [val, setVal] = useState(value || "");
+  useEffect(() => setVal(value || ""), [value]);
+
+  if (!editing) {
+    return (
+      <div className="group relative">
+        <span className="text-slate-400 text-xs uppercase tracking-wide block mb-1">{label}</span>
+        <div className="flex items-center gap-2">
+          <span className="font-medium text-slate-700 flex-1">{value || <span className="text-slate-300 italic">Not specified</span>}</span>
+          <button onClick={() => setEditing(true)} className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-slate-100 rounded">
+            <Edit3 className="w-3.5 h-3.5 text-slate-400" />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <span className="text-slate-400 text-xs uppercase tracking-wide block mb-1">{label}</span>
+      <div className="flex items-center gap-2">
+        {multiline ? (
+          <textarea value={val} onChange={e => setVal(e.target.value)} rows={3}
+            className="flex-1 px-2 py-1.5 text-sm border border-primary/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 bg-white resize-none" />
+        ) : (
+          <input type={type} value={val} onChange={e => setVal(e.target.value)}
+            className="flex-1 px-2 py-1.5 text-sm border border-primary/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 bg-white" />
+        )}
+        <button onClick={() => { onSave(val); setEditing(false); }} className="p-1.5 bg-primary text-white rounded-lg hover:bg-primary/90">
+          <Save className="w-3.5 h-3.5" />
+        </button>
+        <button onClick={() => { setVal(value || ""); setEditing(false); }} className="p-1.5 bg-slate-200 text-slate-600 rounded-lg hover:bg-slate-300">
+          <X className="w-3.5 h-3.5" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function EditableSelect({ label, value, options, onSave }: {
+  label: string; value: string; options: { value: string; label: string }[]; onSave: (v: string) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [val, setVal] = useState(value || "");
+  useEffect(() => setVal(value || ""), [value]);
+  const display = options.find(o => o.value === value)?.label || value || "Not specified";
+
+  if (!editing) {
+    return (
+      <div className="group relative">
+        <span className="text-slate-400 text-xs uppercase tracking-wide block mb-1">{label}</span>
+        <div className="flex items-center gap-2">
+          <span className="font-medium text-slate-700 flex-1">{display}</span>
+          <button onClick={() => setEditing(true)} className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-slate-100 rounded">
+            <Edit3 className="w-3.5 h-3.5 text-slate-400" />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <span className="text-slate-400 text-xs uppercase tracking-wide block mb-1">{label}</span>
+      <div className="flex items-center gap-2">
+        <select value={val} onChange={e => setVal(e.target.value)}
+          className="flex-1 px-2 py-1.5 text-sm border border-primary/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 bg-white">
+          {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+        <button onClick={() => { onSave(val); setEditing(false); }} className="p-1.5 bg-primary text-white rounded-lg hover:bg-primary/90">
+          <Save className="w-3.5 h-3.5" />
+        </button>
+        <button onClick={() => { setVal(value || ""); setEditing(false); }} className="p-1.5 bg-slate-200 text-slate-600 rounded-lg hover:bg-slate-300">
+          <X className="w-3.5 h-3.5" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function SkillsPicker({ selectedSkills, onSave }: { selectedSkills: string[]; onSave: (skills: string[]) => void }) {
+  const [open, setOpen] = useState(false);
+  const [categories, setCategories] = useState<SkillCategory[]>([]);
+  const [selected, setSelected] = useState<string[]>(selectedSkills);
+  const [search, setSearch] = useState("");
+  const [expandedCat, setExpandedCat] = useState<number | null>(null);
+
+  useEffect(() => { setSelected(selectedSkills); }, [selectedSkills]);
+
+  useEffect(() => {
+    if (open && categories.length === 0) {
+      fetch(`${API}/proposal/skills/all`).then(r => r.json()).then(setCategories).catch(() => {});
+    }
+  }, [open]);
+
+  const toggleSkill = (name: string) => {
+    setSelected(prev => prev.includes(name) ? prev.filter(s => s !== name) : [...prev, name]);
+  };
+
+  const filteredCategories = categories.map(cat => ({
+    ...cat,
+    subcategories: cat.subcategories.map(sub => ({
+      ...sub,
+      skills: sub.skills.filter(s => !search || s.name.toLowerCase().includes(search.toLowerCase())),
+    })).filter(sub => sub.skills.length > 0),
+  })).filter(cat => cat.subcategories.length > 0);
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-2">
+        <h3 className="text-sm font-semibold text-slate-700">Required Skills</h3>
+        <button onClick={() => setOpen(!open)} className="text-xs text-primary hover:underline flex items-center gap-1">
+          <Edit3 className="w-3 h-3" /> {open ? "Close" : "Edit Skills"}
+        </button>
+      </div>
+
+      {selected.length > 0 ? (
+        <div className="flex flex-wrap gap-2 mb-3">
+          {selected.map((s, i) => (
+            <span key={i} className="px-3 py-1.5 bg-primary/10 text-primary text-xs font-medium rounded-full flex items-center gap-1.5">
+              {s}
+              {open && (
+                <button onClick={() => toggleSkill(s)} className="hover:text-red-500">
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </span>
+          ))}
+        </div>
+      ) : (
+        <p className="text-xs text-slate-400 italic mb-3">No skills selected yet. Click "Edit Skills" to add.</p>
+      )}
+
+      {open && (
+        <div className="border border-primary/20 rounded-lg bg-white p-4 space-y-3">
+          <input type="text" placeholder="Search skills..." value={search} onChange={e => setSearch(e.target.value)}
+            className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20" />
+          <div className="max-h-64 overflow-y-auto space-y-2">
+            {filteredCategories.map(cat => (
+              <div key={cat.id}>
+                <button onClick={() => setExpandedCat(expandedCat === cat.id ? null : cat.id)}
+                  className="w-full text-left px-2 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 rounded flex items-center gap-1.5">
+                  <ChevronDown className={`w-3.5 h-3.5 transition-transform ${expandedCat === cat.id ? "" : "-rotate-90"}`} />
+                  {cat.name}
+                </button>
+                {expandedCat === cat.id && cat.subcategories.map(sub => (
+                  <div key={sub.id} className="ml-5 mb-2">
+                    <p className="text-xs font-medium text-slate-500 mb-1">{sub.name}</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {sub.skills.map(skill => (
+                        <button key={skill.id} onClick={() => toggleSkill(skill.name)}
+                          className={`px-2.5 py-1 text-xs rounded-full border transition-colors ${
+                            selected.includes(skill.name)
+                              ? "bg-primary text-white border-primary"
+                              : "bg-white text-slate-600 border-slate-200 hover:border-primary hover:text-primary"
+                          }`}>
+                          {skill.name}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ))}
+            {filteredCategories.length === 0 && <p className="text-xs text-slate-400 text-center py-2">No skills found</p>}
+          </div>
+          <div className="flex justify-end gap-2 pt-2 border-t">
+            <button onClick={() => { setSelected(selectedSkills); setOpen(false); }}
+              className="px-3 py-1.5 text-xs bg-slate-100 text-slate-600 rounded-lg hover:bg-slate-200">Cancel</button>
+            <button onClick={() => { onSave(selected); setOpen(false); }}
+              className="px-3 py-1.5 text-xs bg-primary text-white rounded-lg hover:bg-primary/90 flex items-center gap-1">
+              <Save className="w-3 h-3" /> Save Skills</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Proposal() {
   const { id } = useParams<{ id: string }>();
   const [proposal, setProposal] = useState<any>(null);
@@ -82,6 +285,8 @@ export default function Proposal() {
   const [commentText, setCommentText] = useState("");
   const [posting, setPosting] = useState(false);
   const [commentSuccess, setCommentSuccess] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveMsg, setSaveMsg] = useState("");
 
   useEffect(() => {
     if (!id) return;
@@ -95,6 +300,40 @@ export default function Proposal() {
       setLoading(false);
     }).catch(() => { setError("Failed to load proposal"); setLoading(false); });
   }, [id]);
+
+  const updateField = async (field: string, value: any) => {
+    setSaving(true);
+    try {
+      const res = await fetch(`${API}/proposal/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ [field]: value }),
+      });
+      const data = await res.json();
+      if (!res.ok) { setSaveMsg("Failed to save"); setTimeout(() => setSaveMsg(""), 3000); return; }
+      setProposal((prev: any) => ({ ...prev, ...data }));
+      setSaveMsg("Saved!");
+      setTimeout(() => setSaveMsg(""), 2000);
+    } catch { setSaveMsg("Failed to save"); setTimeout(() => setSaveMsg(""), 3000); }
+    finally { setSaving(false); }
+  };
+
+  const updateMultipleFields = async (fields: Record<string, any>) => {
+    setSaving(true);
+    try {
+      const res = await fetch(`${API}/proposal/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(fields),
+      });
+      const data = await res.json();
+      if (!res.ok) { setSaveMsg("Failed to save"); setTimeout(() => setSaveMsg(""), 3000); return; }
+      setProposal((prev: any) => ({ ...prev, ...data }));
+      setSaveMsg("Saved!");
+      setTimeout(() => setSaveMsg(""), 2000);
+    } catch { setSaveMsg("Failed to save"); setTimeout(() => setSaveMsg(""), 3000); }
+    finally { setSaving(false); }
+  };
 
   const handlePostComment = async () => {
     if (!commentName.trim() || !commentText.trim()) return;
@@ -141,6 +380,7 @@ export default function Proposal() {
   const payments = (proposal.payments as any[]) || [];
   const skills = (proposal.requiredSkills as string[]) || [];
   const selectedPkg = PACKAGES.find(p => p.id === proposal.selectedPackage);
+  const currentStage = JOB_STAGES.find(s => s.id === (proposal.jobStage || "requirement")) || JOB_STAGES[0];
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -160,10 +400,22 @@ export default function Proposal() {
         </div>
       </div>
 
+      {saving && (
+        <div className="fixed top-4 right-4 z-50 bg-primary text-white px-4 py-2 rounded-lg shadow-lg text-sm flex items-center gap-2">
+          <Loader2 className="w-4 h-4 animate-spin" /> Saving...
+        </div>
+      )}
+      {saveMsg && !saving && (
+        <div className={`fixed top-4 right-4 z-50 px-4 py-2 rounded-lg shadow-lg text-sm ${saveMsg === "Saved!" ? "bg-green-500 text-white" : "bg-red-500 text-white"}`}>
+          {saveMsg}
+        </div>
+      )}
+
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         <div className="bg-white rounded-xl border border-slate-200 p-6 sm:p-8">
           <div className="flex flex-col sm:flex-row items-start gap-4">
             <div className="flex-1">
+              <p className="text-xs text-primary font-semibold uppercase tracking-wider mb-2">Job Requirement</p>
               <div className="flex items-center gap-3 flex-wrap mb-2">
                 <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">{proposal.jobTitle}</h1>
                 <span className={`px-3 py-1 rounded-full text-xs font-semibold ${status.color}`}>{status.label}</span>
@@ -180,51 +432,62 @@ export default function Proposal() {
           </div>
         </div>
 
-        {(proposal.contactPerson || proposal.contactEmail || proposal.employer) && (
-          <div className="bg-white rounded-xl border border-slate-200 p-6">
-            <h2 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
-              <Building2 className="w-5 h-5 text-primary" /> Employer Information
-            </h2>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
-              <div>
-                <span className="text-slate-400 text-xs uppercase tracking-wide block mb-1">Company</span>
-                <span className="font-medium text-slate-700">{proposal.companyName}</span>
-              </div>
-              {proposal.contactPerson && (
-                <div>
-                  <span className="text-slate-400 text-xs uppercase tracking-wide block mb-1">Contact Person</span>
-                  <span className="font-medium text-slate-700">{proposal.contactPerson}</span>
+        <div className="bg-white rounded-xl border border-slate-200 p-6">
+          <h2 className="text-lg font-bold text-slate-800 mb-2 flex items-center gap-2">
+            <Clock className="w-5 h-5 text-primary" /> Job Stage
+          </h2>
+          <p className="text-xs text-slate-500 mb-2">Click a stage to update the current job status.</p>
+          <div className="flex flex-wrap gap-2 mt-1">
+            {JOB_STAGES.map((stage, idx) => {
+              const isActive = stage.id === currentStage.id;
+              const isPast = JOB_STAGES.indexOf(currentStage) > idx;
+              return (
+                <div key={stage.id} className="flex items-center gap-1">
+                  <button onClick={() => updateField("jobStage", stage.id)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer hover:shadow-sm ${
+                    isActive ? `${stage.color} ring-2 ring-primary/30` : isPast ? "bg-green-50 text-green-600 hover:bg-green-100" : "bg-slate-50 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                  }`}>
+                    {isPast && <CheckCircle className="w-3 h-3 inline mr-1" />}
+                    {stage.label}
+                  </button>
+                  {idx < JOB_STAGES.length - 1 && <span className="text-slate-300 text-xs">→</span>}
                 </div>
-              )}
-              {proposal.location && (
-                <div>
-                  <span className="text-slate-400 text-xs uppercase tracking-wide block mb-1">Location</span>
-                  <span className="font-medium text-slate-700 flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {proposal.location}</span>
-                </div>
-              )}
-              {proposal.contactEmail && (
-                <div>
-                  <span className="text-slate-400 text-xs uppercase tracking-wide block mb-1">Email</span>
-                  <span className="font-medium text-slate-700 flex items-center gap-1"><Mail className="w-3.5 h-3.5" /> {proposal.contactEmail}</span>
-                </div>
-              )}
-              {proposal.contactPhone && (
-                <div>
-                  <span className="text-slate-400 text-xs uppercase tracking-wide block mb-1">Phone</span>
-                  <span className="font-medium text-slate-700 flex items-center gap-1"><Phone className="w-3.5 h-3.5" /> {proposal.contactPhone}</span>
-                </div>
-              )}
-              {proposal.employer?.website && (
-                <div>
-                  <span className="text-slate-400 text-xs uppercase tracking-wide block mb-1">Website</span>
-                  <a href={proposal.employer.website} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline flex items-center gap-1">
-                    <Globe className="w-3.5 h-3.5" /> {proposal.employer.website}
-                  </a>
-                </div>
-              )}
-            </div>
+              );
+            })}
           </div>
-        )}
+        </div>
+
+        <div className="bg-white rounded-xl border border-slate-200 p-6">
+          <h2 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+            <Building2 className="w-5 h-5 text-primary" /> Employer Information
+          </h2>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+            <EditableField label="Company" value={proposal.companyName} onSave={v => updateField("companyName", v)} />
+            <EditableField label="Contact Person" value={proposal.contactPerson || ""} onSave={v => updateField("contactPerson", v)} />
+            <EditableField label="Location" value={proposal.location || ""} onSave={v => updateField("location", v)} />
+            <EditableField label="Email" value={proposal.contactEmail || ""} onSave={v => updateField("contactEmail", v)} type="email" />
+            <EditableField label="Phone" value={proposal.contactPhone || ""} onSave={v => updateField("contactPhone", v)} type="tel" />
+            {proposal.employer?.website && (
+              <div>
+                <span className="text-slate-400 text-xs uppercase tracking-wide block mb-1">Website</span>
+                <a href={proposal.employer.website} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline flex items-center gap-1">
+                  <Globe className="w-3.5 h-3.5" /> {proposal.employer.website}
+                </a>
+              </div>
+            )}
+          </div>
+          <div className="mt-4">
+            <EditableField label="Company Complete Address" value={proposal.companyAddress || ""} onSave={v => updateField("companyAddress", v)} multiline />
+          </div>
+          {proposal.workMode === "On-site" && proposal.companyAddress && (
+            <div className="mt-3 p-3 bg-blue-50 border border-blue-100 rounded-lg">
+              <p className="text-xs font-medium text-blue-700 flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5" /> On-site Work Location
+              </p>
+              <p className="text-sm text-blue-800 mt-1">{proposal.companyAddress}</p>
+            </div>
+          )}
+        </div>
 
         <div className="bg-white rounded-xl border border-slate-200 p-6">
           <h2 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
@@ -233,72 +496,43 @@ export default function Proposal() {
           <div className="space-y-5">
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
               <div className="bg-slate-50 rounded-lg p-3">
-                <span className="text-slate-400 text-xs uppercase tracking-wide block mb-1">Positions</span>
-                <span className="font-semibold text-slate-700">{proposal.numberOfPositions || 1}</span>
+                <EditableField label="Positions" value={String(proposal.numberOfPositions || 1)} onSave={v => updateField("numberOfPositions", parseInt(v) || 1)} type="number" />
               </div>
               <div className="bg-slate-50 rounded-lg p-3">
-                <span className="text-slate-400 text-xs uppercase tracking-wide block mb-1">Job Type</span>
-                <span className="font-semibold text-slate-700">{proposal.jobType}</span>
+                <EditableSelect label="Job Type" value={proposal.jobType || "Full-time"}
+                  options={[{ value: "Full-time", label: "Full-time" }, { value: "Part-time", label: "Part-time" }, { value: "Contract", label: "Contract" }, { value: "Freelance", label: "Freelance" }, { value: "Internship", label: "Internship" }]}
+                  onSave={v => updateField("jobType", v)} />
               </div>
               <div className="bg-slate-50 rounded-lg p-3">
-                <span className="text-slate-400 text-xs uppercase tracking-wide block mb-1">Work Mode</span>
-                <span className="font-semibold text-slate-700">{proposal.workMode}</span>
+                <EditableSelect label="Work Mode" value={proposal.workMode || "On-site"}
+                  options={[{ value: "On-site", label: "On-site" }, { value: "Remote", label: "Remote" }, { value: "Hybrid", label: "Hybrid" }]}
+                  onSave={v => updateField("workMode", v)} />
               </div>
-              {(proposal.experienceMin || proposal.experienceMax) && (
-                <div className="bg-slate-50 rounded-lg p-3">
-                  <span className="text-slate-400 text-xs uppercase tracking-wide block mb-1">Experience</span>
-                  <span className="font-semibold text-slate-700">
-                    {proposal.experienceMin || 0} - {proposal.experienceMax || "5+"} years
-                  </span>
-                </div>
-              )}
+              <div className="bg-slate-50 rounded-lg p-3">
+                <EditableField label="Experience (Years)" value={`${proposal.experienceMin || 0} - ${proposal.experienceMax || "5+"}`}
+                  onSave={v => {
+                    const parts = v.split("-").map(s => s.trim().replace("+", ""));
+                    updateMultipleFields({ experienceMin: parseInt(parts[0]) || 0, experienceMax: parseInt(parts[1]) || null });
+                  }} />
+              </div>
             </div>
 
-            {proposal.jobDescription && (
-              <div>
-                <h3 className="text-sm font-semibold text-slate-700 mb-2">Job Description</h3>
-                <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-line">{proposal.jobDescription}</p>
+            {proposal.workMode === "On-site" && (
+              <div className="p-3 bg-blue-50 border border-blue-100 rounded-lg">
+                <EditableField label="Detailed Office Address (for on-site role)" value={proposal.companyAddress || proposal.location || ""} onSave={v => updateField("companyAddress", v)} multiline />
               </div>
             )}
 
-            {proposal.responsibilities && (
-              <div>
-                <h3 className="text-sm font-semibold text-slate-700 mb-2">Key Responsibilities</h3>
-                <div className="space-y-1.5">
-                  {proposal.responsibilities.split("\n").filter((l: string) => l.trim()).map((line: string, i: number) => (
-                    <div key={i} className="flex items-start gap-2 text-sm text-slate-600">
-                      <CheckCircle className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
-                      <span>{line.replace(/^[-•*]\s*/, "")}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+            <EditableField label="Job Title" value={proposal.jobTitle || ""} onSave={v => updateField("jobTitle", v)} />
+            <EditableField label="Department" value={proposal.department || ""} onSave={v => updateField("department", v)} />
+            <EditableField label="Job Description" value={proposal.jobDescription || ""} onSave={v => updateField("jobDescription", v)} multiline />
+            <EditableField label="Key Responsibilities" value={proposal.responsibilities || ""} onSave={v => updateField("responsibilities", v)} multiline />
 
-            {skills.length > 0 && (
-              <div>
-                <h3 className="text-sm font-semibold text-slate-700 mb-2">Required Skills</h3>
-                <div className="flex flex-wrap gap-2">
-                  {skills.map((s, i) => (
-                    <span key={i} className="px-3 py-1.5 bg-primary/10 text-primary text-xs font-medium rounded-full">{s}</span>
-                  ))}
-                </div>
-              </div>
-            )}
+            <SkillsPicker selectedSkills={skills} onSave={s => updateField("requiredSkills", s)} />
 
-            {proposal.requiredEducation && (
-              <div>
-                <h3 className="text-sm font-semibold text-slate-700 mb-2">Education Requirement</h3>
-                <p className="text-sm text-slate-600">{proposal.requiredEducation}{proposal.requiredDegree ? ` — ${proposal.requiredDegree}` : ""}</p>
-              </div>
-            )}
-
-            {proposal.additionalRequirements && (
-              <div>
-                <h3 className="text-sm font-semibold text-slate-700 mb-2">Additional Requirements</h3>
-                <p className="text-sm text-slate-600 whitespace-pre-line">{proposal.additionalRequirements}</p>
-              </div>
-            )}
+            <EditableField label="Education Requirement" value={proposal.requiredEducation || ""} onSave={v => updateField("requiredEducation", v)} />
+            <EditableField label="Required Degree" value={proposal.requiredDegree || ""} onSave={v => updateField("requiredDegree", v)} />
+            <EditableField label="Additional Requirements" value={proposal.additionalRequirements || ""} onSave={v => updateField("additionalRequirements", v)} multiline />
           </div>
         </div>
 
@@ -309,29 +543,28 @@ export default function Proposal() {
           <div className="grid sm:grid-cols-2 gap-6">
             <div>
               <h3 className="text-sm font-semibold text-slate-700 mb-3">Compensation</h3>
-              <div className="bg-slate-50 rounded-lg p-4 space-y-2">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-slate-500">Salary Range</span>
-                  <span className="font-semibold text-slate-700">
-                    {proposal.salaryNegotiable
-                      ? "Negotiable"
-                      : proposal.salaryMin || proposal.salaryMax
-                        ? `PKR ${(proposal.salaryMin || 0).toLocaleString()} — ${(proposal.salaryMax || 0).toLocaleString()}`
-                        : "Not specified"}
-                  </span>
-                </div>
-                {proposal.joiningDate && (
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-slate-500">Expected Joining</span>
-                    <span className="font-medium text-slate-700">{proposal.joiningDate}</span>
-                  </div>
-                )}
+              <div className="bg-slate-50 rounded-lg p-4 space-y-3">
+                <EditableField label="Salary Range" value={
+                  proposal.salaryNegotiable ? "Negotiable"
+                    : proposal.salaryMin || proposal.salaryMax
+                      ? `${proposal.salaryMin || 0} - ${proposal.salaryMax || 0}`
+                      : ""
+                } onSave={v => {
+                  if (v.toLowerCase() === "negotiable") {
+                    updateMultipleFields({ salaryNegotiable: true });
+                  } else {
+                    const parts = v.split("-").map(s => parseInt(s.trim().replace(/,/g, "")) || 0);
+                    updateMultipleFields({ salaryMin: parts[0] || 0, salaryMax: parts[1] || 0, salaryNegotiable: false });
+                  }
+                }} />
+                <EditableField label="Expected Joining Date" value={proposal.joiningDate || ""} onSave={v => updateField("joiningDate", v)} />
               </div>
             </div>
-            {proposal.benefits && (
-              <div>
-                <h3 className="text-sm font-semibold text-slate-700 mb-3">Benefits</h3>
-                <div className="space-y-1.5">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-700 mb-3">Benefits</h3>
+              <EditableField label="" value={proposal.benefits || ""} onSave={v => updateField("benefits", v)} multiline />
+              {proposal.benefits && (
+                <div className="space-y-1.5 mt-2">
                   {proposal.benefits.split("\n").filter((l: string) => l.trim()).map((line: string, i: number) => (
                     <div key={i} className="flex items-start gap-2 text-sm text-slate-600">
                       <Star className="w-4 h-4 text-amber-500 mt-0.5 flex-shrink-0" />
@@ -339,8 +572,8 @@ export default function Proposal() {
                     </div>
                   ))}
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
 
@@ -348,16 +581,18 @@ export default function Proposal() {
           <h2 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
             <Package className="w-5 h-5 text-primary" /> Selection of Package
           </h2>
+          <p className="text-xs text-slate-500 mb-4">Click on a package to select it as your preferred hiring plan.</p>
           <div className="grid sm:grid-cols-3 gap-4">
             {PACKAGES.map(pkg => {
               const isSelected = proposal.selectedPackage === pkg.id;
               return (
-                <div
+                <button
                   key={pkg.id}
-                  className={`relative rounded-xl border-2 p-5 transition-all ${
+                  onClick={() => updateField("selectedPackage", pkg.id)}
+                  className={`relative rounded-xl border-2 p-5 transition-all text-left hover:shadow-md ${
                     isSelected
-                      ? "border-primary bg-primary/5 shadow-md"
-                      : "border-slate-200 bg-white"
+                      ? "border-primary bg-primary/5 shadow-md ring-2 ring-primary/20"
+                      : "border-slate-200 bg-white hover:border-primary/40"
                   }`}
                 >
                   {pkg.popular && (
@@ -381,12 +616,17 @@ export default function Proposal() {
                       </li>
                     ))}
                   </ul>
-                </div>
+                </button>
               );
             })}
           </div>
           {!proposal.selectedPackage && (
-            <p className="text-xs text-slate-400 mt-3 text-center">No package has been selected yet.</p>
+            <p className="text-xs text-slate-400 mt-3 text-center">Click on a package above to select your preferred plan.</p>
+          )}
+          {proposal.selectedPackage && (
+            <p className="text-xs text-green-600 mt-3 text-center font-medium flex items-center justify-center gap-1">
+              <CheckCircle className="w-3.5 h-3.5" /> {PACKAGES.find(p => p.id === proposal.selectedPackage)?.name} selected
+            </p>
           )}
         </div>
 
@@ -490,26 +730,22 @@ export default function Proposal() {
             </div>
           </div>
 
-          <div>
-            <h3 className="text-sm font-semibold text-slate-700 mb-3">Recent Comments {comments.length > 0 && `(${comments.length})`}</h3>
-            {comments.length === 0 ? (
-              <p className="text-sm text-slate-400 text-center py-6">No comments yet. Be the first to comment!</p>
-            ) : (
+          {comments.length > 0 && (
+            <div>
+              <h3 className="text-sm font-semibold text-slate-700 mb-3">Recent Comments ({comments.length})</h3>
               <div className="space-y-3">
                 {comments.map(c => (
-                  <div key={c.id} className="border border-slate-100 rounded-lg p-4 hover:bg-slate-50/50 transition-colors">
-                    <div className="flex items-center justify-between mb-2">
+                  <div key={c.id} className="border-b border-slate-100 pb-3 last:border-0">
+                    <div className="flex items-center justify-between mb-1">
                       <span className="font-semibold text-sm text-slate-800">{c.name}</span>
-                      <span className="text-xs text-slate-400">
-                        {new Date(c.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                      </span>
+                      <span className="text-xs text-slate-400">{new Date(c.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>
                     </div>
-                    <p className="text-sm text-slate-600 leading-relaxed">{c.comment}</p>
+                    <p className="text-sm text-slate-600">{c.comment}</p>
                   </div>
                 ))}
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </div>
 

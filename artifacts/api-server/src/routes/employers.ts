@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { employersTable, employerRequirementsTable, proposalCommentsTable } from "@workspace/db/schema";
+import { employersTable, employerRequirementsTable, proposalCommentsTable, masterSkillCategoriesTable, masterSkillSubcategoriesTable, masterSkillsTable } from "@workspace/db/schema";
 import { eq, desc, and } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { sendTriggeredEmail, emailTemplates, getAdminNotificationEmail } from "../lib/email";
@@ -241,6 +241,72 @@ router.get("/proposal/:id", async (req, res) => {
 
     const { adminNotes, ...publicData } = requirement;
     res.json({ ...publicData, employer });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/proposal/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const [existing] = await db.select().from(employerRequirementsTable).where(eq(employerRequirementsTable.id, id));
+    if (!existing) return res.status(404).json({ error: "Proposal not found" });
+
+    const VALID_JOB_TYPES = ["Full-time", "Part-time", "Contract", "Freelance", "Internship"];
+    const VALID_WORK_MODES = ["On-site", "Remote", "Hybrid"];
+    const VALID_PACKAGES = ["starter", "professional", "premium"];
+    const VALID_STAGES = ["requirement", "sourcing", "screening", "shortlisted", "interview_scheduled", "interview_completed", "evaluation", "offered", "hired", "closed"];
+
+    const allowedFields = [
+      "companyName", "companyAddress", "contactPerson", "contactEmail", "contactPhone",
+      "jobTitle", "department", "jobCategory", "jobSubcategory",
+      "numberOfPositions", "jobType", "workMode", "location",
+      "experienceMin", "experienceMax", "requiredEducation", "requiredDegree",
+      "requiredSkills", "skillIds", "preferredCertifications",
+      "salaryMin", "salaryMax", "salaryNegotiable", "joiningDate",
+      "jobDescription", "responsibilities", "additionalRequirements", "benefits",
+      "selectedPackage", "jobStage",
+    ];
+    const updates: Record<string, any> = {};
+    for (const f of allowedFields) {
+      if (req.body[f] !== undefined) updates[f] = req.body[f];
+    }
+    if (Object.keys(updates).length === 0) return res.status(400).json({ error: "No valid fields to update" });
+
+    if (updates.jobType && !VALID_JOB_TYPES.includes(updates.jobType)) return res.status(400).json({ error: "Invalid job type" });
+    if (updates.workMode && !VALID_WORK_MODES.includes(updates.workMode)) return res.status(400).json({ error: "Invalid work mode" });
+    if (updates.selectedPackage && !VALID_PACKAGES.includes(updates.selectedPackage)) return res.status(400).json({ error: "Invalid package" });
+    if (updates.jobStage && !VALID_STAGES.includes(updates.jobStage)) return res.status(400).json({ error: "Invalid job stage" });
+    if (updates.numberOfPositions !== undefined) updates.numberOfPositions = Math.max(1, parseInt(updates.numberOfPositions) || 1);
+    if (updates.experienceMin !== undefined) updates.experienceMin = Math.max(0, parseInt(updates.experienceMin) || 0);
+    if (updates.experienceMax !== undefined) updates.experienceMax = updates.experienceMax === null ? null : Math.max(0, parseInt(updates.experienceMax) || 0);
+    if (updates.salaryMin !== undefined) updates.salaryMin = Math.max(0, parseInt(updates.salaryMin) || 0);
+    if (updates.salaryMax !== undefined) updates.salaryMax = Math.max(0, parseInt(updates.salaryMax) || 0);
+
+    updates.updatedAt = new Date();
+
+    const [updated] = await db.update(employerRequirementsTable).set(updates).where(eq(employerRequirementsTable.id, id)).returning();
+    const { adminNotes, ...publicData } = updated;
+    res.json(publicData);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/proposal/skills/all", async (_req, res) => {
+  try {
+    const categories = await db.select().from(masterSkillCategoriesTable).orderBy(masterSkillCategoriesTable.name);
+    const subcategories = await db.select().from(masterSkillSubcategoriesTable).orderBy(masterSkillSubcategoriesTable.name);
+    const skills = await db.select().from(masterSkillsTable).orderBy(masterSkillsTable.name);
+
+    const tree = categories.map(cat => ({
+      id: cat.id,
+      name: cat.name,
+      subcategories: subcategories
+        .filter(sub => sub.categoryId === cat.id)
+        .map(sub => ({
+          id: sub.id,
+          name: sub.name,
+          skills: skills.filter(s => s.subcategoryId === sub.id).map(s => ({ id: s.id, name: s.name })),
+        })),
+    }));
+    res.json(tree);
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
 
