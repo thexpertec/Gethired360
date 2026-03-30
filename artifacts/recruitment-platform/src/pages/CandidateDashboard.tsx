@@ -242,7 +242,7 @@ export default function CandidateDashboard() {
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans">
-      <div className="pt-0 flex max-w-[1400px] mx-auto">
+      <div className="pt-16 flex max-w-[1400px] mx-auto">
         {/* ─── Sidebar ─────────────────────────────────────────────── */}
         <aside className="hidden lg:flex flex-col w-64 shrink-0 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto border-r border-slate-200 bg-white py-5 px-3">
 
