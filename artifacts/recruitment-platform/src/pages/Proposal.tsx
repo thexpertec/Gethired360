@@ -5,7 +5,7 @@ import {
   CheckCircle, Clock, Shield, Users, Star, Send, MessageSquare,
   Package, CreditCard, AlertCircle, Loader2, Edit3, Save, X,
   ChevronDown, Plus, Trash2, GraduationCap, Home, ChevronRight,
-  Zap, Target, Award, PhoneCall, LogIn, Lock
+  Zap, Target, Award, PhoneCall, LogIn, Lock, ToggleLeft, ToggleRight, Calculator
 } from "lucide-react";
 
 const API = `${import.meta.env.BASE_URL}api/employers`;
@@ -562,39 +562,55 @@ export default function Proposal() {
           <h2 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
             <CreditCard className="w-5 h-5 text-primary" /> Compensation & Benefits
           </h2>
-          <div className="grid sm:grid-cols-2 gap-6">
+          <div className="space-y-5">
             <div>
-              <h3 className="text-sm font-semibold text-slate-700 mb-3">Compensation</h3>
-              <div className="bg-slate-50 rounded-lg p-4 space-y-3">
-                <EditableField label="Salary Range" value={
-                  proposal.salaryNegotiable ? "Negotiable"
-                    : proposal.salaryMin || proposal.salaryMax
-                      ? `${proposal.salaryMin || 0} - ${proposal.salaryMax || 0}`
-                      : ""
-                } onSave={v => {
-                  if (v.toLowerCase() === "negotiable") {
-                    updateMultipleFields({ salaryNegotiable: true });
-                  } else {
-                    const parts = v.split("-").map(s => parseInt(s.trim().replace(/,/g, "")) || 0);
-                    updateMultipleFields({ salaryMin: parts[0] || 0, salaryMax: parts[1] || 0, salaryNegotiable: false });
-                  }
-                }} disabled={!isLoggedIn} />
-                <EditableField label="Expected Joining Date" value={proposal.joiningDate || ""} onSave={v => updateField("joiningDate", v)} disabled={!isLoggedIn} />
+              <h3 className="text-sm font-semibold text-slate-700 mb-3">Salary Range</h3>
+              <div className="bg-slate-50 rounded-lg p-4">
+                <div className="flex items-center justify-between mb-4">
+                  <span className="text-xs text-slate-500 uppercase tracking-wide">Salary is negotiable?</span>
+                  <button
+                    onClick={() => isLoggedIn && updateField("salaryNegotiable", !proposal.salaryNegotiable)}
+                    disabled={!isLoggedIn}
+                    className={`flex items-center gap-2 text-sm font-medium transition-colors ${proposal.salaryNegotiable ? "text-primary" : "text-slate-400"} ${!isLoggedIn ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
+                  >
+                    {proposal.salaryNegotiable ? <ToggleRight className="w-6 h-6" /> : <ToggleLeft className="w-6 h-6" />}
+                    {proposal.salaryNegotiable ? "Yes" : "No"}
+                  </button>
+                </div>
+                {!proposal.salaryNegotiable && (
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <EditableField label="Minimum Salary (PKR)" value={String(proposal.salaryMin || "")} onSave={v => updateField("salaryMin", parseInt(v.replace(/,/g, "")) || 0)} type="number" disabled={!isLoggedIn} placeholder="e.g. 50000" />
+                    <EditableField label="Maximum Salary (PKR)" value={String(proposal.salaryMax || "")} onSave={v => updateField("salaryMax", parseInt(v.replace(/,/g, "")) || 0)} type="number" disabled={!isLoggedIn} placeholder="e.g. 80000" />
+                  </div>
+                )}
+                {proposal.salaryNegotiable && (
+                  <p className="text-sm text-slate-500 italic">Salary will be discussed during the hiring process.</p>
+                )}
+                {!proposal.salaryNegotiable && (proposal.salaryMin || proposal.salaryMax) && (
+                  <p className="text-xs text-slate-500 mt-3 flex items-center gap-1.5">
+                    <CreditCard className="w-3.5 h-3.5" />
+                    Salary Range: <span className="font-semibold text-slate-700">PKR {(proposal.salaryMin || 0).toLocaleString()} — PKR {(proposal.salaryMax || 0).toLocaleString()}</span>
+                  </p>
+                )}
               </div>
             </div>
-            <div>
-              <h3 className="text-sm font-semibold text-slate-700 mb-3">Benefits</h3>
-              <EditableField label="" value={proposal.benefits || ""} onSave={v => updateField("benefits", v)} multiline disabled={!isLoggedIn} />
-              {proposal.benefits && (
-                <div className="space-y-1.5 mt-2">
-                  {proposal.benefits.split("\n").filter((l: string) => l.trim()).map((line: string, i: number) => (
-                    <div key={i} className="flex items-start gap-2 text-sm text-slate-600">
-                      <Star className="w-4 h-4 text-amber-500 mt-0.5 flex-shrink-0" />
-                      <span>{line.replace(/^[-•*]\s*/, "")}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
+
+            <div className="grid sm:grid-cols-2 gap-6">
+              <EditableField label="Expected Joining Date" value={proposal.joiningDate || ""} onSave={v => updateField("joiningDate", v)} disabled={!isLoggedIn} />
+              <div>
+                <h3 className="text-sm font-semibold text-slate-700 mb-3">Benefits</h3>
+                <EditableField label="" value={proposal.benefits || ""} onSave={v => updateField("benefits", v)} multiline disabled={!isLoggedIn} />
+                {proposal.benefits && (
+                  <div className="space-y-1.5 mt-2">
+                    {proposal.benefits.split("\n").filter((l: string) => l.trim()).map((line: string, i: number) => (
+                      <div key={i} className="flex items-start gap-2 text-sm text-slate-600">
+                        <Star className="w-4 h-4 text-amber-500 mt-0.5 flex-shrink-0" />
+                        <span>{line.replace(/^[-•*]\s*/, "")}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -604,53 +620,107 @@ export default function Proposal() {
             <Package className="w-5 h-5 text-primary" /> Selection of Package
           </h2>
           <p className="text-xs text-slate-500 mb-4">Click on a package to select it as your preferred hiring plan.</p>
-          <div className="grid sm:grid-cols-3 gap-4">
-            {PACKAGES.map(pkg => {
-              const isSelected = proposal.selectedPackage === pkg.id;
-              return (
-                <button
-                  key={pkg.id}
-                  onClick={() => isLoggedIn && updateField("selectedPackage", pkg.id)}
-                  disabled={!isLoggedIn}
-                  className={`relative rounded-xl border-2 p-5 transition-all text-left hover:shadow-md ${
-                    isSelected
-                      ? "border-primary bg-primary/5 shadow-md ring-2 ring-primary/20"
-                      : "border-slate-200 bg-white hover:border-primary/40"
-                  }`}
-                >
-                  {pkg.popular && (
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                      <span className="px-3 py-1 bg-primary text-white text-[10px] font-bold uppercase tracking-wider rounded-full">Most Popular</span>
+
+          {(() => {
+            const avgSalary = (!proposal.salaryNegotiable && proposal.salaryMin && proposal.salaryMax)
+              ? Math.round((proposal.salaryMin + proposal.salaryMax) / 2)
+              : null;
+            const hasSalary = avgSalary !== null && avgSalary > 0;
+
+            const pkgPricing = [
+              { id: "starter", estimate: 10000, label: "PKR 10,000", sub: "Fixed price" },
+              { id: "professional", estimate: hasSalary ? Math.round(avgSalary * 0.5) : null, label: hasSalary ? `~PKR ${Math.round(avgSalary * 0.5).toLocaleString()}` : "Half Salary", sub: hasSalary ? "50% of avg salary" : "Based on salary range" },
+              { id: "premium", estimate: hasSalary ? avgSalary : null, label: hasSalary ? `~PKR ${avgSalary.toLocaleString()}` : "Full Salary", sub: hasSalary ? "100% of avg salary" : "Based on salary range" },
+            ];
+
+            return (
+              <>
+                <div className="grid sm:grid-cols-3 gap-4">
+                  {PACKAGES.map(pkg => {
+                    const isSelected = proposal.selectedPackage === pkg.id;
+                    const pricing = pkgPricing.find(p => p.id === pkg.id)!;
+                    return (
+                      <button
+                        key={pkg.id}
+                        onClick={() => isLoggedIn && updateField("selectedPackage", pkg.id)}
+                        disabled={!isLoggedIn}
+                        className={`relative rounded-xl border-2 p-5 transition-all text-left hover:shadow-md ${
+                          isSelected
+                            ? "border-primary bg-primary/5 shadow-md ring-2 ring-primary/20"
+                            : "border-slate-200 bg-white hover:border-primary/40"
+                        }`}
+                      >
+                        {pkg.popular && (
+                          <div className="absolute -top-3 left-1/2 -translate-x-1/2">
+                            <span className="px-3 py-1 bg-primary text-white text-[10px] font-bold uppercase tracking-wider rounded-full">Most Popular</span>
+                          </div>
+                        )}
+                        {isSelected && (
+                          <div className="absolute top-3 right-3">
+                            <CheckCircle className="w-5 h-5 text-primary" />
+                          </div>
+                        )}
+                        <h3 className="font-bold text-slate-800 text-sm mb-1">{pkg.name}</h3>
+                        <p className="text-lg font-bold text-primary mb-0.5">{pricing.label}</p>
+                        <p className="text-[11px] text-slate-400 mb-3">{pricing.sub}</p>
+                        <ul className="space-y-1.5">
+                          {pkg.features.map((f, i) => (
+                            <li key={i} className="flex items-start gap-2 text-xs text-slate-600">
+                              <CheckCircle className="w-3 h-3 text-primary mt-0.5 flex-shrink-0" />
+                              <span>{f}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {!proposal.selectedPackage && (
+                  <p className="text-xs text-slate-400 mt-3 text-center">Click on a package above to select your preferred plan.</p>
+                )}
+
+                {proposal.selectedPackage && (
+                  <div className="mt-5 bg-slate-50 rounded-lg border border-slate-200 p-4">
+                    <div className="flex items-start gap-3">
+                      <Calculator className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
+                      <div className="flex-1">
+                        <p className="text-sm font-semibold text-slate-800 mb-1">
+                          {PACKAGES.find(p => p.id === proposal.selectedPackage)?.name} — Selected
+                        </p>
+                        {proposal.selectedPackage === "starter" ? (
+                          <p className="text-sm text-slate-600">
+                            Recruitment service fee: <span className="font-bold text-primary">PKR 10,000</span> (fixed)
+                          </p>
+                        ) : (
+                          <>
+                            {hasSalary ? (
+                              <div className="space-y-1">
+                                <p className="text-sm text-slate-600">
+                                  Estimated fee based on average salary (PKR {avgSalary.toLocaleString()}):
+                                  <span className="font-bold text-primary ml-1">
+                                    ~PKR {pkgPricing.find(p => p.id === proposal.selectedPackage)?.estimate?.toLocaleString()}
+                                  </span>
+                                </p>
+                                <p className="text-xs text-slate-400">
+                                  This is an estimate based on the salary range you entered. The final amount for the recruitment service will be decided based on the actual offered salary.
+                                </p>
+                              </div>
+                            ) : (
+                              <p className="text-xs text-amber-600 flex items-center gap-1">
+                                <AlertCircle className="w-3.5 h-3.5" />
+                                Please enter a salary range above to see the estimated recruitment fee for this package.
+                              </p>
+                            )}
+                          </>
+                        )}
+                      </div>
                     </div>
-                  )}
-                  {isSelected && (
-                    <div className="absolute top-3 right-3">
-                      <CheckCircle className="w-5 h-5 text-primary" />
-                    </div>
-                  )}
-                  <h3 className="font-bold text-slate-800 text-sm mb-1">{pkg.name}</h3>
-                  <p className="text-lg font-bold text-primary mb-1">{pkg.price}</p>
-                  <p className="text-xs text-slate-500 mb-3">{pkg.tagline}</p>
-                  <ul className="space-y-1.5">
-                    {pkg.features.map((f, i) => (
-                      <li key={i} className="flex items-start gap-2 text-xs text-slate-600">
-                        <CheckCircle className="w-3 h-3 text-primary mt-0.5 flex-shrink-0" />
-                        <span>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </button>
-              );
-            })}
-          </div>
-          {!proposal.selectedPackage && (
-            <p className="text-xs text-slate-400 mt-3 text-center">Click on a package above to select your preferred plan.</p>
-          )}
-          {proposal.selectedPackage && (
-            <p className="text-xs text-green-600 mt-3 text-center font-medium flex items-center justify-center gap-1">
-              <CheckCircle className="w-3.5 h-3.5" /> {PACKAGES.find(p => p.id === proposal.selectedPackage)?.name} selected
-            </p>
-          )}
+                  </div>
+                )}
+              </>
+            );
+          })()}
         </div>
 
         <div className="bg-white rounded-xl border border-slate-200 p-6">
