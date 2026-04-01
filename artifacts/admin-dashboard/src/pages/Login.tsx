@@ -55,7 +55,7 @@ export default function Login() {
                   <Input
                     id="admin-email"
                     type="email"
-                    placeholder="admin@gethired360.com"
+                    placeholder="Enter your email"
                     value={email}
                     onChange={e => setEmail(e.target.value)}
                     className="pl-10 bg-slate-50"
@@ -94,9 +94,6 @@ export default function Login() {
                 {loading ? "Signing in…" : "Sign In"}
               </Button>
 
-              <div className="text-xs text-muted-foreground text-center pt-2">
-                <p>Demo: admin@gethired360.com / admin123</p>
-              </div>
             </form>
           </div>
         </div>

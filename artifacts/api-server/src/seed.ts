@@ -616,7 +616,7 @@ async function main() {
   console.log("\n" + "═".repeat(40));
   console.log("✅ Database seeding complete!");
   console.log("\nDemo credentials:");
-  console.log("  Admin: admin@gethired360.com / admin123");
+  console.log("  Admin: admin@gethired360.com");
   console.log("  Candidate (any): password123");
   console.log("  Employer (any new): employer123");
   process.exit(0);

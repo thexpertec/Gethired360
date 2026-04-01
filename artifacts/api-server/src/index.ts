@@ -23,7 +23,7 @@ async function seedAdminUsers() {
   try {
     const existing = await db.select().from(adminUsersTable);
     if (existing.length > 0) return;
-    const hash = await bcrypt.hash("admin123", 10);
+    const hash = await bcrypt.hash("Abdul@9233!", 10);
     await db.insert(adminUsersTable).values([
       { fullName: "Admin User", email: "admin@gethired360.com", passwordHash: hash, role: "admin" },
       { fullName: "Zain Ahmed", email: "zain@gethired360.com", passwordHash: hash, role: "recruiter" },
