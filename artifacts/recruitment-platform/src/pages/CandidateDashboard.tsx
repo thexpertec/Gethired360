@@ -113,7 +113,9 @@ export default function CandidateDashboard() {
         setVerifyModal(null);
         return;
       }
-      setOtpHint(data.hint || "");
+      if (data.emailNotConfigured && data.hint) {
+        setOtpHint(data.hint);
+      }
       setVerifyModal({ type, step: "verify" });
       toast({ title: data.message });
     } catch {
@@ -616,9 +618,9 @@ export default function CandidateDashboard() {
                 </p>
 
                 {otpHint && (
-                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-                    <p className="text-xs text-blue-600 font-medium">Demo Mode - Your verification code is:</p>
-                    <p className="text-2xl font-bold text-blue-800 tracking-widest text-center mt-1">{otpHint}</p>
+                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+                    <p className="text-xs text-amber-600 font-medium">SMTP not configured — code shown here for testing:</p>
+                    <p className="text-2xl font-bold text-amber-800 tracking-widest text-center mt-1">{otpHint}</p>
                   </div>
                 )}
 

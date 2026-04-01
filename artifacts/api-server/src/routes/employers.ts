@@ -3,7 +3,7 @@ import { db } from "@workspace/db";
 import { employersTable, employerRequirementsTable, proposalCommentsTable, masterSkillCategoriesTable, masterSkillSubcategoriesTable, masterSkillsTable } from "@workspace/db/schema";
 import { eq, desc, and } from "drizzle-orm";
 import bcrypt from "bcryptjs";
-import { sendTriggeredEmail, emailTemplates, getAdminNotificationEmail } from "../lib/email";
+import { sendTriggeredEmail, sendEmail, emailTemplates, getAdminNotificationEmail, buildEmailTemplate } from "../lib/email";
 import { insertAndReturn, updateAndReturn } from "../lib/db-helpers";
 
 const router = Router();
@@ -117,6 +117,8 @@ router.get("/me/:id", async (req, res) => {
         website: employersTable.website,
         location: employersTable.location,
         aboutCompany: employersTable.aboutCompany,
+        emailVerified: employersTable.emailVerified,
+        phoneVerified: employersTable.phoneVerified,
         createdAt: employersTable.createdAt,
       })
       .from(employersTable)
@@ -336,6 +338,98 @@ router.post("/proposal/:id/comments", async (req, res) => {
       status: "approved",
     });
     res.json(created);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+const employerOtpStore = new Map<string, { code: string; expiresAt: number }>();
+
+router.post("/verification/send-otp", async (req, res) => {
+  try {
+    const { employerId, type } = req.body;
+    if (!employerId || !["email", "phone"].includes(type)) {
+      return res.status(400).json({ error: "employerId and type (email/phone) are required" });
+    }
+    const [employer] = await db.select().from(employersTable).where(eq(employersTable.id, employerId));
+    if (!employer) return res.status(404).json({ error: "Employer not found" });
+
+    if (type === "email" && employer.emailVerified) return res.status(400).json({ error: "Email already verified" });
+    if (type === "phone" && employer.phoneVerified) return res.status(400).json({ error: "Phone already verified" });
+
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    const key = `employer_${employerId}_${type}`;
+    employerOtpStore.set(key, { code, expiresAt: Date.now() + 10 * 60 * 1000 });
+
+    const destination = type === "email" ? employer.email : employer.phone;
+
+    if (type === "email") {
+      const firstName = employer.employerName?.split(" ")[0] || "Employer";
+      const emailHtml = buildEmailTemplate(
+        `<h2 style="margin:0 0 16px;color:#0f172a;font-size:22px;">Email Verification</h2>` +
+        `<p style="margin:0 0 16px;color:#475569;font-size:15px;line-height:1.6;">Hi ${firstName},</p>` +
+        `<p style="margin:0 0 16px;color:#475569;font-size:15px;line-height:1.6;">Please use the following verification code to verify your email address on GetHired360:</p>` +
+        `<div style="background-color:#eff6ff;border:2px solid #3b82f6;border-radius:12px;padding:24px;margin:24px 0;text-align:center;">` +
+        `<span style="font-size:36px;font-weight:800;letter-spacing:8px;color:#2563eb;">${code}</span>` +
+        `</div>` +
+        `<p style="margin:0 0 16px;color:#475569;font-size:15px;line-height:1.6;">This code will expire in <strong>10 minutes</strong>.</p>` +
+        `<p style="margin:0 0 16px;color:#94a3b8;font-size:13px;">If you did not request this verification, please ignore this email.</p>`,
+        "Email Verification"
+      );
+
+      const sent = await sendEmail({
+        to: employer.email,
+        subject: "Your GetHired360 Verification Code",
+        html: emailHtml,
+      });
+
+      if (!sent) {
+        return res.json({
+          success: true,
+          message: `Verification code sent to your email`,
+          emailNotConfigured: true,
+          hint: code,
+        });
+      }
+    }
+
+    console.log(`[OTP] Employer verification code for ${type} (${destination}): ${code}`);
+
+    res.json({
+      success: true,
+      message: type === "email"
+        ? `Verification code sent to ${employer.email}`
+        : `Verification code sent to your phone`,
+    });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/verification/verify-otp", async (req, res) => {
+  try {
+    const { employerId, type, code } = req.body;
+    if (!employerId || !["email", "phone"].includes(type) || !code) {
+      return res.status(400).json({ error: "employerId, type, and code are required" });
+    }
+
+    const key = `employer_${employerId}_${type}`;
+    const stored = employerOtpStore.get(key);
+
+    if (!stored) return res.status(400).json({ error: "No verification code found. Please request a new one." });
+    if (Date.now() > stored.expiresAt) {
+      employerOtpStore.delete(key);
+      return res.status(400).json({ error: "Verification code expired. Please request a new one." });
+    }
+    if (stored.code !== code) return res.status(400).json({ error: "Invalid verification code" });
+
+    employerOtpStore.delete(key);
+
+    const updateData = type === "email"
+      ? { emailVerified: true }
+      : { phoneVerified: true };
+
+    await db.update(employersTable)
+      .set(updateData)
+      .where(eq(employersTable.id, employerId));
+
+    res.json({ success: true, message: `${type === "email" ? "Email" : "Phone"} verified successfully` });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
 

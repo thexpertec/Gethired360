@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
+import { sendEmail, buildEmailTemplate } from "../lib/email";
 import {
   candidateProfilesTable,
   candidateEducationTable,
@@ -818,15 +819,47 @@ router.post("/verification/send-otp", async (req, res) => {
 
     const code = String(Math.floor(100000 + Math.random() * 900000));
     const key = `${candidateId}_${type}`;
-    otpStore.set(key, { code, expiresAt: Date.now() + 5 * 60 * 1000 });
+    otpStore.set(key, { code, expiresAt: Date.now() + 10 * 60 * 1000 });
 
     const destination = type === "email" ? candidate.email : candidate.phone;
+
+    if (type === "email") {
+      const firstName = candidate.fullName?.split(" ")[0] || "Candidate";
+      const emailHtml = buildEmailTemplate(
+        `<h2 style="margin:0 0 16px;color:#0f172a;font-size:22px;">Email Verification</h2>` +
+        `<p style="margin:0 0 16px;color:#475569;font-size:15px;line-height:1.6;">Hi ${firstName},</p>` +
+        `<p style="margin:0 0 16px;color:#475569;font-size:15px;line-height:1.6;">Please use the following verification code to verify your email address on GetHired360:</p>` +
+        `<div style="background-color:#f0fdf4;border:2px solid #22c55e;border-radius:12px;padding:24px;margin:24px 0;text-align:center;">` +
+        `<span style="font-size:36px;font-weight:800;letter-spacing:8px;color:#16a34a;">${code}</span>` +
+        `</div>` +
+        `<p style="margin:0 0 16px;color:#475569;font-size:15px;line-height:1.6;">This code will expire in <strong>10 minutes</strong>.</p>` +
+        `<p style="margin:0 0 16px;color:#94a3b8;font-size:13px;">If you did not request this verification, please ignore this email.</p>`,
+        "Email Verification"
+      );
+
+      const sent = await sendEmail({
+        to: candidate.email,
+        subject: "Your GetHired360 Verification Code",
+        html: emailHtml,
+      });
+
+      if (!sent) {
+        return res.json({
+          success: true,
+          message: `Verification code sent to your email`,
+          emailNotConfigured: true,
+          hint: code,
+        });
+      }
+    }
+
     console.log(`[OTP] Verification code for ${type} (${destination}): ${code}`);
 
     res.json({
       success: true,
-      message: `Verification code sent to your ${type}`,
-      hint: code,
+      message: type === "email"
+        ? `Verification code sent to ${candidate.email}`
+        : `Verification code sent to your phone`,
     });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });

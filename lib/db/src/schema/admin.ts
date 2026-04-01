@@ -75,6 +75,8 @@ export const employersTable = pgTable("employers", {
   website: varchar("website", { length: 500 }),
   location: varchar("location", { length: 255 }),
   aboutCompany: text("about_company"),
+  emailVerified: boolean("email_verified").notNull().default(false),
+  phoneVerified: boolean("phone_verified").notNull().default(false),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
