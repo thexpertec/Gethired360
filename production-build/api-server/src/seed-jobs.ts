@@ -1,5 +1,5 @@
-import { db } from "../../../db/index";
-import { publishedJobsTable, notificationsTable } from "../../../db/index";
+import { db } from "../../db/index";
+import { publishedJobsTable, notificationsTable } from "../../db/index";
 
 const jobs = [
   {

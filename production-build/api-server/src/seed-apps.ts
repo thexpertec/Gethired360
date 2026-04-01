@@ -1,5 +1,5 @@
-import { db } from "../../../db/index";
-import { jobApplicationsTable, publishedJobsTable, candidateProfilesTable } from "../../../db/index";
+import { db } from "../../db/index";
+import { jobApplicationsTable, publishedJobsTable, candidateProfilesTable } from "../../db/index";
 
 async function seed() {
   const jobs = await db.select().from(publishedJobsTable);

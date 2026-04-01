@@ -1,5 +1,5 @@
-import { db } from "../../../db/index";
-import { adminUsersTable, publishedJobsTable } from "../../../db/index";
+import { db } from "../../db/index";
+import { adminUsersTable, publishedJobsTable } from "../../db/index";
 import { eq } from "drizzle-orm";
 
 const ADMIN_HASH = "$2b$10$GQtkJVu7Q.57FYXV2n01z.L/Il2H1zb7TscWTILDpE4jl8p7OCIJm";

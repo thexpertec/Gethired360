@@ -1,0 +1,23 @@
+{
+  "name": "gethired360",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node seed.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "drizzle-orm": "^0.44.2",
+    "drizzle-zod": "^0.8.3",
+    "express": "^5.1.0",
+    "mysql2": "^3.11.0",
+    "nodemailer": "^7.0.3",
+    "zod": "^3.25.67"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

@@ -1,4 +1,4 @@
-import { db } from "../../../db/index";
+import { db } from "../../db/index";
 import {
   candidateProfilesTable,
   candidateEducationTable,
@@ -20,7 +20,7 @@ import {
   employersTable,
   employerRequirementsTable,
   activityLogsTable,
-} from "../../../db/index";
+} from "../../db/index";
 import { eq, sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { insertAndReturn, updateAndReturn } from "../../db/db-helpers";
