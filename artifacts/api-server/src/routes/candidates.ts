@@ -317,6 +317,11 @@ router.put("/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     const data = req.body;
+
+    if (data.cnic && !/^\d{5}-\d{7}-\d$/.test(data.cnic)) {
+      return res.status(400).json({ error: "CNIC must be in format XXXXX-XXXXXXX-X (5-7-1 digits)" });
+    }
+
     const candidate = await updateAndReturn(candidateProfilesTable, {
         fullName: data.fullName,
         email: data.email,

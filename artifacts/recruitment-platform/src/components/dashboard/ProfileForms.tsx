@@ -59,13 +59,21 @@ export function BasicInfoForm({ profile }: { profile: CandidateProfile }) {
     socialProfile: profile.socialProfile || "",
   });
   const [phoneError, setPhoneError] = useState("");
+  const [cnicError, setCnicError] = useState("");
   const phoneDigits = formData.phone.replace(/\D/g, "");
   const phoneIsValid = phoneDigits.length === 10;
+
+  const cnicRegex = /^\d{5}-\d{7}-\d$/;
+  const cnicIsValid = !formData.cnic || cnicRegex.test(formData.cnic);
 
   const handleBasicSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!phoneIsValid) {
       setPhoneError("Phone number must be exactly 10 digits");
+      return;
+    }
+    if (formData.cnic && !cnicIsValid) {
+      setCnicError("CNIC must be in format: 33333-9893333-7 (5-7-1 digits)");
       return;
     }
     const submitData = { ...formData, phone: `${formData.countryCode} ${formData.phone}` };
@@ -127,7 +135,32 @@ export function BasicInfoForm({ profile }: { profile: CandidateProfile }) {
         </div>
         <div className="space-y-2">
           <Label htmlFor="cnic">CNIC / ID Number <span className="text-red-500">*</span></Label>
-          <Input id="cnic" value={formData.cnic} onChange={e => setFormData({ ...formData, cnic: e.target.value })} required className="bg-slate-50" />
+          <Input
+            id="cnic"
+            value={formData.cnic}
+            onChange={e => {
+              const raw = e.target.value.replace(/[^0-9-]/g, "");
+              const digits = raw.replace(/-/g, "");
+              if (digits.length > 13) return;
+              let formatted = "";
+              for (let i = 0; i < digits.length; i++) {
+                if (i === 5 || i === 12) formatted += "-";
+                formatted += digits[i];
+              }
+              setFormData({ ...formData, cnic: formatted });
+              if (formatted && !/^\d{5}-\d{7}-\d$/.test(formatted)) {
+                setCnicError("Format: XXXXX-XXXXXXX-X (5-7-1 digits)");
+              } else {
+                setCnicError("");
+              }
+            }}
+            placeholder="33333-9893333-7"
+            maxLength={15}
+            required
+            className="bg-slate-50"
+          />
+          <p className="text-xs text-slate-400">Format: XXXXX-XXXXXXX-X (5 digits - 7 digits - 1 digit)</p>
+          {cnicError && formData.cnic && <p className="text-xs text-red-500">{cnicError}</p>}
         </div>
         <div className="space-y-2">
           <Label htmlFor="socialProfile">LinkedIn Profile URL</Label>
