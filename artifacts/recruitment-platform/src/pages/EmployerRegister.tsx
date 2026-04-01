@@ -3,7 +3,30 @@ import { Link, useLocation } from "wouter";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { Building2, Mail, Phone, Lock, User, Loader2, Eye, EyeOff, CheckCircle2, AlertCircle } from "lucide-react";
+import { Building2, Mail, Phone, Lock, User, Loader2, Eye, EyeOff, CheckCircle2, AlertCircle, ChevronDown } from "lucide-react";
+
+const COUNTRY_CODES = [
+  { code: "+92", label: "PK +92", flag: "\u{1F1F5}\u{1F1F0}" },
+  { code: "+1", label: "US +1", flag: "\u{1F1FA}\u{1F1F8}" },
+  { code: "+44", label: "UK +44", flag: "\u{1F1EC}\u{1F1E7}" },
+  { code: "+971", label: "AE +971", flag: "\u{1F1E6}\u{1F1EA}" },
+  { code: "+966", label: "SA +966", flag: "\u{1F1F8}\u{1F1E6}" },
+  { code: "+91", label: "IN +91", flag: "\u{1F1EE}\u{1F1F3}" },
+  { code: "+61", label: "AU +61", flag: "\u{1F1E6}\u{1F1FA}" },
+  { code: "+49", label: "DE +49", flag: "\u{1F1E9}\u{1F1EA}" },
+  { code: "+33", label: "FR +33", flag: "\u{1F1EB}\u{1F1F7}" },
+  { code: "+86", label: "CN +86", flag: "\u{1F1E8}\u{1F1F3}" },
+  { code: "+81", label: "JP +81", flag: "\u{1F1EF}\u{1F1F5}" },
+  { code: "+82", label: "KR +82", flag: "\u{1F1F0}\u{1F1F7}" },
+  { code: "+90", label: "TR +90", flag: "\u{1F1F9}\u{1F1F7}" },
+  { code: "+20", label: "EG +20", flag: "\u{1F1EA}\u{1F1EC}" },
+  { code: "+234", label: "NG +234", flag: "\u{1F1F3}\u{1F1EC}" },
+  { code: "+27", label: "ZA +27", flag: "\u{1F1FF}\u{1F1E6}" },
+  { code: "+55", label: "BR +55", flag: "\u{1F1E7}\u{1F1F7}" },
+  { code: "+52", label: "MX +52", flag: "\u{1F1F2}\u{1F1FD}" },
+  { code: "+60", label: "MY +60", flag: "\u{1F1F2}\u{1F1FE}" },
+  { code: "+65", label: "SG +65", flag: "\u{1F1F8}\u{1F1EC}" },
+];
 
 const PASSWORD_RULES = [
   { test: (p: string) => p.length >= 6, label: "At least 6 characters" },
@@ -15,11 +38,13 @@ export default function EmployerRegister() {
   const [form, setForm] = useState({
     employerName: "",
     email: "",
+    countryCode: "+92",
     phone: "",
     companyName: "",
     password: "",
     confirmPassword: "",
   });
+  const [phoneError, setPhoneError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [, navigate] = useLocation();
@@ -27,10 +52,12 @@ export default function EmployerRegister() {
 
   const passwordsMatch = form.password === form.confirmPassword && form.confirmPassword.length > 0;
   const allRulesPassed = PASSWORD_RULES.every(r => r.test(form.password));
+  const phoneDigits = form.phone.replace(/\D/g, "");
+  const phoneValid = phoneDigits.length === 10;
   const canSubmit =
     form.employerName.trim() &&
     form.email.trim() &&
-    form.phone.trim() &&
+    phoneValid &&
     form.companyName.trim() &&
     allRulesPassed &&
     passwordsMatch;
@@ -47,7 +74,7 @@ export default function EmployerRegister() {
         body: JSON.stringify({
           employerName: form.employerName.trim(),
           email: form.email.trim().toLowerCase(),
-          phone: form.phone.trim(),
+          phone: `${form.countryCode} ${form.phone.trim()}`,
           companyName: form.companyName.trim(),
           password: form.password,
         }),
@@ -134,17 +161,39 @@ export default function EmployerRegister() {
 
               <div className="space-y-1.5">
                 <label className="text-sm font-medium text-slate-700">Phone Number</label>
-                <div className="relative">
-                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                  <Input
-                    type="tel"
-                    value={form.phone}
-                    onChange={e => update("phone", e.target.value)}
-                    placeholder="+92-300-0000000"
-                    className="pl-10 bg-slate-50"
-                    required
-                  />
+                <div className="flex gap-2">
+                  <div className="relative shrink-0">
+                    <select
+                      value={form.countryCode}
+                      onChange={e => update("countryCode", e.target.value)}
+                      className="appearance-none w-[120px] pl-3 pr-8 h-10 rounded-md border border-slate-200 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
+                    >
+                      {COUNTRY_CODES.map(c => (
+                        <option key={c.code} value={c.code}>{c.flag} {c.label}</option>
+                      ))}
+                    </select>
+                    <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                  </div>
+                  <div className="relative flex-1">
+                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                    <Input
+                      type="tel"
+                      value={form.phone}
+                      onChange={e => {
+                        const val = e.target.value.replace(/\D/g, "").slice(0, 10);
+                        update("phone", val);
+                        if (val && val.length !== 10) setPhoneError("Phone number must be exactly 10 digits");
+                        else setPhoneError("");
+                      }}
+                      placeholder="3334199233"
+                      maxLength={10}
+                      className="pl-10 bg-slate-50"
+                      required
+                    />
+                  </div>
                 </div>
+                <p className="text-xs text-slate-400">Format: {form.countryCode} + 10 digits</p>
+                {phoneError && form.phone && <p className="text-xs text-red-500">{phoneError}</p>}
               </div>
 
               <div className="space-y-1.5">

@@ -174,7 +174,14 @@ router.post("/", async (req, res) => {
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
       fieldErrors.email = "Please enter a valid email address";
     }
-    if (!data.phone?.trim()) fieldErrors.phone = "Phone number is required";
+    if (!data.phone?.trim()) {
+      fieldErrors.phone = "Phone number is required";
+    } else {
+      const phoneDigits = data.phone.replace(/\D/g, "");
+      if (phoneDigits.length < 10 || phoneDigits.length > 13) {
+        fieldErrors.phone = "Phone number must be country code + 10 digits";
+      }
+    }
     if (!data.password) {
       fieldErrors.password = "Password is required";
     } else if (data.password.length < 6) {

@@ -16,6 +16,11 @@ router.post("/register", async (req, res) => {
       return res.status(400).json({ error: "All fields are required: name, email, phone, company name, and password." });
     }
 
+    const phoneDigits = phone.replace(/\D/g, "");
+    if (phoneDigits.length < 10 || phoneDigits.length > 13) {
+      return res.status(400).json({ error: "Phone number must be country code + 10 digits." });
+    }
+
     if (password.length < 6) {
       return res.status(400).json({ error: "Password must be at least 6 characters." });
     }

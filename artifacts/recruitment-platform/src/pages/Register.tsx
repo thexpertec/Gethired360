@@ -95,10 +95,9 @@ export default function Register() {
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return "Please enter a valid email address";
         return null;
       case "phone": {
-        const digits = value.replace(/\s/g, "");
+        const digits = value.replace(/\D/g, "");
         if (!digits) return "Phone number is required";
-        if (!/^\d+$/.test(digits)) return "Phone number must contain only digits";
-        if (digits.length < 7 || digits.length > 12) return "Phone number must be 7-12 digits";
+        if (digits.length !== 10) return "Phone number must be exactly 10 digits";
         return null;
       }
       case "password":
@@ -339,17 +338,18 @@ export default function Register() {
                       type="tel"
                       value={formData.phone}
                       onChange={e => {
-                        const val = e.target.value.replace(/[^\d\s]/g, "");
+                        const val = e.target.value.replace(/\D/g, "").slice(0, 10);
                         set("phone", val);
                       }}
                       onBlur={() => handleBlur("phone")}
                       placeholder="3334199233"
+                      maxLength={10}
                       className={inputClass("phone")}
                       autoComplete="tel"
                     />
                   </div>
                 </div>
-                <p className="text-xs text-slate-400">Format: {formData.countryCode} XXX XXXXXXX</p>
+                <p className="text-xs text-slate-400">Format: {formData.countryCode} + 10 digits (e.g. {formData.countryCode} 3334199233)</p>
                 <FieldError field="phone" />
               </div>
 

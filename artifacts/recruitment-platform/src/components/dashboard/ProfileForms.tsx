@@ -7,25 +7,70 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { Check, Loader2 } from "lucide-react";
+import { Check, Loader2, ChevronDown, Phone } from "lucide-react";
 import { PAKISTAN_STATES, getCitiesForState } from "@/data/pakistan-locations";
+
+const COUNTRY_CODES = [
+  { code: "+92", label: "PK +92" },
+  { code: "+1", label: "US +1" },
+  { code: "+44", label: "UK +44" },
+  { code: "+971", label: "AE +971" },
+  { code: "+966", label: "SA +966" },
+  { code: "+91", label: "IN +91" },
+  { code: "+61", label: "AU +61" },
+  { code: "+49", label: "DE +49" },
+  { code: "+33", label: "FR +33" },
+  { code: "+86", label: "CN +86" },
+  { code: "+81", label: "JP +81" },
+  { code: "+82", label: "KR +82" },
+  { code: "+90", label: "TR +90" },
+  { code: "+20", label: "EG +20" },
+  { code: "+234", label: "NG +234" },
+  { code: "+27", label: "ZA +27" },
+  { code: "+55", label: "BR +55" },
+  { code: "+52", label: "MX +52" },
+  { code: "+60", label: "MY +60" },
+  { code: "+65", label: "SG +65" },
+];
+
+function parsePhone(phone: string) {
+  const sorted = [...COUNTRY_CODES].sort((a, b) => b.code.length - a.code.length);
+  const trimmed = phone.replace(/^\s+/, "");
+  for (const c of sorted) {
+    if (trimmed.startsWith(c.code)) {
+      return { countryCode: c.code, number: trimmed.slice(c.code.length).replace(/\D/g, "").slice(0, 10) };
+    }
+  }
+  return { countryCode: "+92", number: trimmed.replace(/\D/g, "").slice(0, 10) };
+}
 
 export function BasicInfoForm({ profile }: { profile: CandidateProfile }) {
   const { mutate, isPending } = useUpdateCandidate();
   const { toast } = useToast();
   const qc = useQueryClient();
 
+  const parsed = parsePhone(profile.phone || "");
   const [formData, setFormData] = useState({
     fullName: profile.fullName || "",
     email: profile.email || "",
-    phone: profile.phone || "",
+    phone: parsed.number,
+    countryCode: parsed.countryCode,
     cnic: profile.cnic || "",
     socialProfile: profile.socialProfile || "",
   });
+  const [phoneError, setPhoneError] = useState("");
+  const phoneDigits = formData.phone.replace(/\D/g, "");
+  const phoneIsValid = phoneDigits.length === 10;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleBasicSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    mutate({ id: profile.id, data: { ...profile, ...formData } }, {
+    if (!phoneIsValid) {
+      setPhoneError("Phone number must be exactly 10 digits");
+      return;
+    }
+    const submitData = { ...formData, phone: `${formData.countryCode} ${formData.phone}` };
+    delete (submitData as any).countryCode;
+    mutate({ id: profile.id, data: { ...profile, ...submitData } }, {
       onSuccess: () => {
         qc.invalidateQueries({ queryKey: [`/api/candidates/${profile.id}`] });
         qc.invalidateQueries({ queryKey: [`/api/candidates/${profile.id}/insights`] });
@@ -36,7 +81,7 @@ export function BasicInfoForm({ profile }: { profile: CandidateProfile }) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleBasicSubmit} className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="space-y-2">
           <Label htmlFor="fullName">Full Name <span className="text-red-500">*</span></Label>
@@ -48,7 +93,37 @@ export function BasicInfoForm({ profile }: { profile: CandidateProfile }) {
         </div>
         <div className="space-y-2">
           <Label htmlFor="phone">Phone Number <span className="text-red-500">*</span></Label>
-          <Input id="phone" value={formData.phone} onChange={e => setFormData({ ...formData, phone: e.target.value })} required className="bg-slate-50" />
+          <div className="flex gap-2">
+            <div className="relative shrink-0">
+              <select
+                value={formData.countryCode}
+                onChange={e => setFormData({ ...formData, countryCode: e.target.value })}
+                className="appearance-none w-[110px] h-10 pl-3 pr-7 rounded-md border border-slate-200 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
+              >
+                {COUNTRY_CODES.map(c => (
+                  <option key={c.code} value={c.code}>{c.label}</option>
+                ))}
+              </select>
+              <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
+            </div>
+            <Input
+              id="phone"
+              type="tel"
+              value={formData.phone}
+              onChange={e => {
+                const val = e.target.value.replace(/\D/g, "").slice(0, 10);
+                setFormData({ ...formData, phone: val });
+                if (val && val.length !== 10) setPhoneError("Phone number must be exactly 10 digits");
+                else setPhoneError("");
+              }}
+              placeholder="3334199233"
+              maxLength={10}
+              required
+              className="bg-slate-50 flex-1"
+            />
+          </div>
+          <p className="text-xs text-slate-400">Format: {formData.countryCode} + 10 digits</p>
+          {phoneError && formData.phone && <p className="text-xs text-red-500">{phoneError}</p>}
         </div>
         <div className="space-y-2">
           <Label htmlFor="cnic">CNIC / ID Number <span className="text-red-500">*</span></Label>
