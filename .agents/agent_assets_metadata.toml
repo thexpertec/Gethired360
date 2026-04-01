@@ -18,3 +18,9 @@ id = "P98ElL2z6fv7fKANntffo"
 uri = "file://gethired360-mysql-schema.tar.gz"
 type = "unspecified"
 title = "GetHired360 - MySQL Schema SQL (3.2KB)"
+
+[[outputs]]
+id = "mt6TqA8wbaEn-CACQDdiP"
+uri = "file://gethired360-hostinger.zip"
+type = "unspecified"
+title = "GetHired360 - Hostinger Production Build (.zip, 2.7MB)"
