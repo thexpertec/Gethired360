@@ -66,6 +66,48 @@ export default function Skills() {
     } catch { toast({ title: "Failed to delete", variant: "destructive" }); }
   };
 
+  const handleExportExcel = async () => {
+    try {
+      const XLSX = await import("xlsx");
+      const wb = XLSX.utils.book_new();
+
+      const skillRows = skills.map((s, i) => ({
+        "#": i + 1,
+        "Skill Name": s.name,
+        "Category": s.categoryName,
+        "Subcategory": s.subcategoryName,
+        "Created": s.createdAt ? new Date(s.createdAt).toLocaleDateString() : "",
+      }));
+      const skillsSheet = XLSX.utils.json_to_sheet(skillRows);
+      skillsSheet["!cols"] = [{ wch: 5 }, { wch: 35 }, { wch: 25 }, { wch: 25 }, { wch: 12 }];
+      XLSX.utils.book_append_sheet(wb, skillsSheet, "Skills");
+
+      const catRows = categories.map((c, i) => ({
+        "#": i + 1,
+        "Category Name": c.name,
+        "Created": c.createdAt ? new Date(c.createdAt).toLocaleDateString() : "",
+      }));
+      const catSheet = XLSX.utils.json_to_sheet(catRows);
+      catSheet["!cols"] = [{ wch: 5 }, { wch: 30 }, { wch: 12 }];
+      XLSX.utils.book_append_sheet(wb, catSheet, "Categories");
+
+      const subRows = subcategories.map((s, i) => ({
+        "#": i + 1,
+        "Subcategory Name": s.name,
+        "Category": s.categoryName,
+        "Created": s.createdAt ? new Date(s.createdAt).toLocaleDateString() : "",
+      }));
+      const subSheet = XLSX.utils.json_to_sheet(subRows);
+      subSheet["!cols"] = [{ wch: 5 }, { wch: 35 }, { wch: 25 }, { wch: 12 }];
+      XLSX.utils.book_append_sheet(wb, subSheet, "Subcategories");
+
+      XLSX.writeFile(wb, `GetHired360_Skills_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      toast({ title: "Export complete", description: `Exported ${skills.length} skills, ${categories.length} categories, ${subcategories.length} subcategories` });
+    } catch {
+      toast({ title: "Export failed", variant: "destructive" });
+    }
+  };
+
   const filteredSubs = filterCategory
     ? subcategories.filter(s => s.categoryId === Number(filterCategory))
     : subcategories;
@@ -78,6 +120,9 @@ export default function Skills() {
           <p className="text-sm text-muted-foreground mt-1">Manage categories, subcategories, and skills across the platform</p>
         </div>
         <div className="flex gap-2">
+          <button onClick={handleExportExcel} className="inline-flex items-center gap-2 px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-accent transition-colors">
+            <Download className="w-4 h-4" /> Export
+          </button>
           <button onClick={() => setShowImport(true)} className="inline-flex items-center gap-2 px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-accent transition-colors">
             <Upload className="w-4 h-4" /> Import
           </button>
