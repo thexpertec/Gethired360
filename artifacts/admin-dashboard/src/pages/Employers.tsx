@@ -10,14 +10,149 @@ import {
   Pencil, Trash2, X, Loader2, ExternalLink, Briefcase, ChevronLeft, ChevronRight,
   LogIn, KeyRound, Eye, EyeOff, MoreHorizontal,
 } from "lucide-react";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 
 const INDUSTRIES = [
-  "Technology", "Healthcare", "Finance", "Education", "Manufacturing",
-  "Retail", "Media", "Energy", "Real Estate", "Consulting",
-  "Logistics", "Hospitality", "Telecommunications", "Agriculture", "Other",
+  "Accounting & Auditing",
+  "Advertising & Marketing",
+  "Aerospace & Defense",
+  "Agriculture & Farming",
+  "Architecture & Planning",
+  "Automotive",
+  "Aviation & Airlines",
+  "Banking & Financial Services",
+  "Biotechnology",
+  "Broadcasting & Media",
+  "Business Consulting",
+  "Chemicals & Petrochemicals",
+  "Civil Engineering",
+  "Cloud Computing",
+  "Construction & Infrastructure",
+  "Consumer Goods & FMCG",
+  "Cybersecurity",
+  "Data Analytics & AI",
+  "E-Commerce",
+  "Education & Training",
+  "Electrical & Electronics",
+  "Energy & Utilities",
+  "Entertainment & Gaming",
+  "Environmental Services",
+  "Event Management",
+  "Fashion & Apparel",
+  "Film & Production",
+  "Fintech",
+  "Food & Beverage",
+  "Freight & Shipping",
+  "Furniture & Interior Design",
+  "Government & Public Sector",
+  "Healthcare & Medical",
+  "Hospitality & Tourism",
+  "Human Resources & Staffing",
+  "Import & Export",
+  "Information Technology (IT)",
+  "Insurance",
+  "Investment & Venture Capital",
+  "Legal Services",
+  "Logistics & Supply Chain",
+  "Manufacturing",
+  "Marine & Shipping",
+  "Mechanical Engineering",
+  "Mining & Metals",
+  "NGO & Non-Profit",
+  "Oil & Gas",
+  "Packaging & Printing",
+  "Pharmaceuticals",
+  "Photography & Videography",
+  "Plastics & Rubber",
+  "Publishing & Media",
+  "Real Estate & Property",
+  "Renewable Energy",
+  "Research & Development",
+  "Restaurant & Food Services",
+  "Retail & Wholesale",
+  "Robotics & Automation",
+  "SaaS & Software",
+  "Security & Surveillance",
+  "Semiconductor & Electronics",
+  "Social Media & Digital",
+  "Sports & Recreation",
+  "Steel & Heavy Industry",
+  "Telecommunications",
+  "Textiles & Garments",
+  "Transportation & Logistics",
+  "Travel & Tourism",
+  "Waste Management & Recycling",
+  "Water & Sanitation",
+  "Other",
 ];
+
+function SearchableIndustrySelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const ref = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
+  const filtered = INDUSTRIES.filter(i => i.toLowerCase().includes(search.toLowerCase()));
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => { setOpen(!open); setTimeout(() => inputRef.current?.focus(), 50); }}
+        className="w-full border rounded-lg px-3 py-2 text-sm text-left focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/30 bg-white flex items-center justify-between gap-2"
+      >
+        <span className={value ? "text-slate-800" : "text-slate-400"}>{value || "Select Industry"}</span>
+        <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+      </button>
+      {open && (
+        <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-white border rounded-lg shadow-lg overflow-hidden">
+          <div className="p-2 border-b">
+            <input
+              ref={inputRef}
+              type="text"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder="Search industries..."
+              className="w-full px-3 py-1.5 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-primary/30 bg-slate-50"
+            />
+          </div>
+          <div className="max-h-56 overflow-y-auto">
+            <button
+              type="button"
+              onClick={() => { onChange(""); setOpen(false); setSearch(""); }}
+              className={`w-full text-left px-3 py-2 text-sm hover:bg-slate-50 transition-colors ${!value ? "bg-primary/5 text-primary font-medium" : "text-slate-500"}`}
+            >
+              Select Industry
+            </button>
+            {filtered.length === 0 ? (
+              <p className="px-3 py-3 text-xs text-slate-400 text-center">No matching industries</p>
+            ) : (
+              filtered.map(i => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => { onChange(i); setOpen(false); setSearch(""); }}
+                  className={`w-full text-left px-3 py-2 text-sm hover:bg-slate-50 transition-colors ${value === i ? "bg-primary/5 text-primary font-medium" : "text-slate-700"}`}
+                >
+                  {i}
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 const COMPANY_SIZES = [
   "1-10", "11-50", "51-200", "201-500", "501-1000", "1001-5000", "5000+",
@@ -214,14 +349,7 @@ export default function Employers() {
                 </div>
                 <div>
                   <label className="text-xs font-medium text-slate-600 mb-1 block">Industry</label>
-                  <select
-                    value={form.industry}
-                    onChange={e => setForm({ ...form, industry: e.target.value })}
-                    className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/30 bg-white"
-                  >
-                    <option value="">Select Industry</option>
-                    {INDUSTRIES.map(i => <option key={i} value={i}>{i}</option>)}
-                  </select>
+                  <SearchableIndustrySelect value={form.industry} onChange={v => setForm({ ...form, industry: v })} />
                 </div>
                 <div>
                   <label className="text-xs font-medium text-slate-600 mb-1 block">Company Size</label>
