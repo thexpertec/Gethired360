@@ -4,7 +4,7 @@ import {
   Search, Filter, X, ChevronDown, ChevronUp, MapPin, ArrowRight,
   Briefcase, Building2, Bookmark, BookmarkCheck, Loader2,
   UserPlus, FileText, Send, CheckCircle2, Target, GraduationCap,
-  Star, Award, Lightbulb, TrendingUp,
+  Star, Award, Lightbulb, TrendingUp, Sparkles,
 } from "lucide-react";
 
 function getStoredCandidate(): { id: number; name: string } | null {
@@ -284,6 +284,14 @@ export default function Jobs() {
 
   return (
     <div className="min-h-screen bg-slate-50">
+
+      <div className="bg-gradient-to-r from-primary/5 via-emerald-50 to-primary/5 border-b border-primary/10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-center gap-2 text-sm">
+          <Sparkles className="w-4 h-4 text-primary shrink-0" />
+          <span className="text-slate-600">Discover opportunities tailored for you —</span>
+          <span className="font-semibold text-primary">apply to your best matching jobs today!</span>
+        </div>
+      </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
