@@ -814,11 +814,36 @@ router.get("/candidates", async (req, res) => {
     const start = (pageNum - 1) * lim;
     const paginated = candidates.slice(start, start + lim);
 
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const thisWeekStart = new Date(today);
+    thisWeekStart.setDate(thisWeekStart.getDate() - thisWeekStart.getDay());
+    const thisMonthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+
+    const allCandidates = allProfiles;
+    const joinedToday = allCandidates.filter(c => c.createdAt && new Date(c.createdAt) >= today).length;
+    const joinedThisWeek = allCandidates.filter(c => c.createdAt && new Date(c.createdAt) >= thisWeekStart).length;
+    const joinedThisMonth = allCandidates.filter(c => c.createdAt && new Date(c.createdAt) >= thisMonthStart).length;
+    const verifiedCount = allCandidates.filter(c => c.profileStatus === "verified").length;
+    const totalApplications = allApplications.length;
+    const avgCompletion = allCandidates.length > 0
+      ? Math.round(allCandidates.reduce((sum, c) => sum + (insightsMap.get(c.id)?.completionPercentage ?? 0), 0) / allCandidates.length)
+      : 0;
+
     res.json({
       candidates: paginated,
       total: candidates.length,
       page: pageNum,
       totalPages: Math.ceil(candidates.length / lim),
+      stats: {
+        totalCandidates: allCandidates.length,
+        joinedToday,
+        joinedThisWeek,
+        joinedThisMonth,
+        verifiedCount,
+        totalApplications,
+        avgCompletion,
+      },
     });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });

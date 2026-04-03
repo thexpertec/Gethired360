@@ -11,6 +11,7 @@ import {
   Search, ChevronLeft, ChevronRight, ChevronDown, ChevronUp,
   MoreHorizontal, Eye, ExternalLink, Pencil, Trash2, Filter,
   X, Users, ArrowUpDown, CheckSquare, Square, Check, LogIn, KeyRound, EyeOff,
+  UserPlus, CalendarDays, CalendarCheck, ShieldCheck, FileText, TrendingUp,
 } from "lucide-react";
 import { createPortal } from "react-dom";
 import { SearchableSelect } from "@/components/SearchableSelect";
@@ -359,6 +360,7 @@ export default function Candidates() {
   const candidates = data?.candidates || [];
   const totalPages = data?.totalPages || 1;
   const total = data?.total || 0;
+  const stats = data?.stats || null;
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => api.deleteCandidate(id),
@@ -482,6 +484,30 @@ export default function Candidates() {
           </div>
         )}
       </div>
+
+      {stats && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
+          {[
+            { label: "Total", value: stats.totalCandidates, icon: Users, color: "text-slate-600", bg: "bg-slate-50" },
+            { label: "Today", value: stats.joinedToday, icon: UserPlus, color: "text-green-600", bg: "bg-green-50" },
+            { label: "This Week", value: stats.joinedThisWeek, icon: CalendarDays, color: "text-blue-600", bg: "bg-blue-50" },
+            { label: "This Month", value: stats.joinedThisMonth, icon: CalendarCheck, color: "text-indigo-600", bg: "bg-indigo-50" },
+            { label: "Verified", value: stats.verifiedCount, icon: ShieldCheck, color: "text-emerald-600", bg: "bg-emerald-50" },
+            { label: "Applications", value: stats.totalApplications, icon: FileText, color: "text-purple-600", bg: "bg-purple-50" },
+            { label: "Avg Profile", value: `${stats.avgCompletion}%`, icon: TrendingUp, color: "text-amber-600", bg: "bg-amber-50" },
+          ].map(s => (
+            <div key={s.label} className={`${s.bg} rounded-xl border p-3 flex items-center gap-3`}>
+              <div className={`w-9 h-9 rounded-lg ${s.bg} flex items-center justify-center shrink-0`}>
+                <s.icon className={`w-4.5 h-4.5 ${s.color}`} />
+              </div>
+              <div>
+                <p className="text-lg font-bold text-slate-800 leading-tight">{s.value}</p>
+                <p className="text-[11px] text-slate-500 font-medium">{s.label}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="relative w-full">
         <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
