@@ -4,7 +4,7 @@ import {
   ArrowLeft, MapPin, DollarSign, Clock, Building2, Briefcase,
   GraduationCap, Calendar, ArrowRight, UserPlus, Users, Globe, Award,
   BookOpen, FileCheck, Tag, Hash, Send, CheckCircle2, X, Loader2, AlertCircle,
-  ChevronLeft, ChevronRight,
+  ChevronLeft, ChevronRight, Target, Star, FileText, TrendingUp, Lightbulb,
 } from "lucide-react";
 
 import { useToast } from "@/hooks/use-toast";
@@ -543,6 +543,50 @@ export default function JobDetail() {
       </section>
 
       {relatedJobs.length > 0 && <RelatedJobsSlider jobs={relatedJobs} currentJobId={job.id} />}
+
+      <div className="bg-white border-t border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+          <div className="text-center mb-10">
+            <h2 className="text-2xl sm:text-3xl font-display font-bold text-slate-900 mb-3">How to Qualify for the Right Job</h2>
+            <p className="text-slate-500 max-w-2xl mx-auto">Stand out from the competition and increase your chances of landing your dream role with these tips</p>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
+            {[
+              { icon: Target, title: "Match Your Skills", desc: "Focus on jobs that align with your core skills and experience. Quality applications beat quantity every time.", color: "bg-emerald-50 text-emerald-600 border-emerald-100" },
+              { icon: GraduationCap, title: "Highlight Education", desc: "Ensure your qualifications match the job requirements. Include certifications and relevant courses.", color: "bg-blue-50 text-blue-600 border-blue-100" },
+              { icon: Star, title: "Showcase Experience", desc: "Emphasize achievements with measurable results. Quantify your impact with numbers and metrics.", color: "bg-amber-50 text-amber-600 border-amber-100" },
+              { icon: FileText, title: "Tailor Your CV", desc: "Customize your resume for each application. Use keywords from the job description to pass ATS screening.", color: "bg-purple-50 text-purple-600 border-purple-100" },
+              { icon: Award, title: "Build a Strong Profile", desc: "Complete your candidate profile 100%. Profiles with photos, portfolios, and references get 3x more views.", color: "bg-rose-50 text-rose-600 border-rose-100" },
+              { icon: TrendingUp, title: "Keep Skills Updated", desc: "Stay current with industry trends. Add new certifications and tools to remain competitive in your field.", color: "bg-teal-50 text-teal-600 border-teal-100" },
+            ].map((item) => (
+              <div key={item.title} className="flex gap-4 p-5 rounded-2xl border border-slate-100 hover:border-slate-200 hover:shadow-sm transition-all">
+                <div className={`w-11 h-11 rounded-xl ${item.color} border flex items-center justify-center shrink-0`}>
+                  <item.icon className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-slate-900 mb-1">{item.title}</h3>
+                  <p className="text-sm text-slate-500 leading-relaxed">{item.desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="bg-gradient-to-r from-primary/5 via-primary/10 to-primary/5 rounded-2xl p-8 text-center border border-primary/10">
+            <Lightbulb className="w-8 h-8 text-primary mx-auto mb-3" />
+            <h3 className="text-lg font-bold text-slate-900 mb-2">Pro Tip: Complete Your Profile for Better Matches</h3>
+            <p className="text-sm text-slate-600 max-w-xl mx-auto mb-5">Candidates with complete profiles (skills, experience, education, and portfolio) receive personalized job match scores and get noticed faster by recruiters.</p>
+            <div className="flex flex-wrap justify-center gap-3">
+              <Link href="/register" className="inline-flex items-center gap-2 px-6 py-2.5 bg-primary text-white text-sm font-semibold rounded-xl hover:bg-primary/90 transition-colors">
+                <UserPlus className="w-4 h-4" /> Create Free Account
+              </Link>
+              <Link href="/services" className="inline-flex items-center gap-2 px-6 py-2.5 bg-white text-slate-700 text-sm font-semibold rounded-xl hover:bg-slate-50 border border-slate-200 transition-colors">
+                View Our Services <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
 
       {showApplyModal && job && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => { setShowApplyModal(false); setProfileMissing([]); }}>
