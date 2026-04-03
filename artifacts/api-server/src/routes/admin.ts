@@ -669,7 +669,7 @@ router.get("/candidates/filter-options", async (req, res) => {
 router.get("/candidates", async (req, res) => {
   try {
     const { search, page = "1", limit = "20", sort, order, city, stage, status, degree, minCompletion, maxCompletion, fromDate, toDate,
-      category, subcategory, skills: skillsFilter, subjects: subjectsFilter, degreeName, jobId, profileStatus: profileStatusFilter, skillBased: skillBasedFilter } = req.query as Record<string, string>;
+      category, subcategory, skills: skillsFilter, subjects: subjectsFilter, degreeName, jobId, profileStatus: profileStatusFilter, skillBased: skillBasedFilter, gender: genderFilter } = req.query as Record<string, string>;
 
     const allProfiles = await db.select().from(candidateProfilesTable).orderBy(desc(candidateProfilesTable.createdAt));
     const allInsights = await db.select().from(candidateProfileInsightsTable);
@@ -725,6 +725,7 @@ router.get("/candidates", async (req, res) => {
         currentStage: c.currentStage || latestApp?.status || "applied",
         skillBased: c.skillBased || null,
         status: c.profileStatus || "new",
+        gender: c.gender || null,
       };
     });
 
@@ -753,6 +754,13 @@ router.get("/candidates", async (req, res) => {
     if (status && status !== "all") candidates = candidates.filter(c => c.status === status);
     if (profileStatusFilter && profileStatusFilter !== "all") candidates = candidates.filter(c => c.profileStatus === profileStatusFilter);
     if (skillBasedFilter && skillBasedFilter !== "all") candidates = candidates.filter(c => c.skillBased === skillBasedFilter);
+    if (genderFilter && genderFilter !== "all") {
+      if (genderFilter === "unspecified") {
+        candidates = candidates.filter(c => !c.gender);
+      } else {
+        candidates = candidates.filter(c => c.gender?.toLowerCase() === genderFilter.toLowerCase());
+      }
+    }
     if (degree && degree !== "all") candidates = candidates.filter(c => c.highestDegree?.toLowerCase() === degree.toLowerCase());
     if (minCompletion) candidates = candidates.filter(c => c.completionPercentage >= parseInt(minCompletion));
     if (maxCompletion) candidates = candidates.filter(c => c.completionPercentage <= parseInt(maxCompletion));
@@ -830,6 +838,11 @@ router.get("/candidates", async (req, res) => {
       ? Math.round(allCandidates.reduce((sum, c) => sum + (insightsMap.get(c.id)?.completionPercentage ?? 0), 0) / allCandidates.length)
       : 0;
 
+    const maleCount = allCandidates.filter(c => c.gender?.toLowerCase() === "male").length;
+    const femaleCount = allCandidates.filter(c => c.gender?.toLowerCase() === "female").length;
+    const otherGenderCount = allCandidates.filter(c => c.gender && !["male", "female"].includes(c.gender.toLowerCase())).length;
+    const unspecifiedGenderCount = allCandidates.filter(c => !c.gender).length;
+
     res.json({
       candidates: paginated,
       total: candidates.length,
@@ -843,6 +856,10 @@ router.get("/candidates", async (req, res) => {
         verifiedCount,
         totalApplications,
         avgCompletion,
+        maleCount,
+        femaleCount,
+        otherGenderCount,
+        unspecifiedGenderCount,
       },
     });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }

@@ -12,6 +12,7 @@ import {
   MoreHorizontal, Eye, ExternalLink, Pencil, Trash2, Filter,
   X, Users, ArrowUpDown, CheckSquare, Square, Check, LogIn, KeyRound, EyeOff,
   UserPlus, CalendarDays, CalendarCheck, ShieldCheck, FileText, TrendingUp,
+  UserCircle, UserCircle2, HelpCircle,
 } from "lucide-react";
 import { createPortal } from "react-dom";
 import { SearchableSelect } from "@/components/SearchableSelect";
@@ -305,7 +306,7 @@ export default function Candidates() {
   const [filters, setFilters] = useState({
     city: "", stage: "all", degree: "all", minCompletion: "", maxCompletion: "",
     category: "", subcategory: "", skills: [] as string[], subjects: [] as string[], degreeName: "",
-    profileStatus: "all", skillBased: "all",
+    profileStatus: "all", skillBased: "all", gender: "all",
   });
   const [actionMenuId, setActionMenuId] = useState<number | null>(null);
   const [stageDropdownId, setStageDropdownId] = useState<number | null>(null);
@@ -339,6 +340,7 @@ export default function Candidates() {
   if (filters.degreeName) params.degreeName = filters.degreeName;
   if (filters.profileStatus !== "all") params.profileStatus = filters.profileStatus;
   if (filters.skillBased !== "all") params.skillBased = filters.skillBased;
+  if (filters.gender !== "all") params.gender = filters.gender;
 
   const { data: filterOptions } = useQuery({
     queryKey: ["candidateFilterOptions"],
@@ -486,6 +488,7 @@ export default function Candidates() {
       </div>
 
       {stats && (
+        <>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
           {[
             { label: "Total", value: stats.totalCandidates, icon: Users, color: "text-slate-600", bg: "bg-slate-50" },
@@ -507,6 +510,28 @@ export default function Candidates() {
             </div>
           ))}
         </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3">
+          {[
+            { label: "Male", value: stats.maleCount ?? 0, icon: UserCircle, color: "text-blue-600", bg: "bg-blue-50", pct: stats.totalCandidates ? Math.round((stats.maleCount ?? 0) / stats.totalCandidates * 100) : 0 },
+            { label: "Female", value: stats.femaleCount ?? 0, icon: UserCircle2, color: "text-pink-600", bg: "bg-pink-50", pct: stats.totalCandidates ? Math.round((stats.femaleCount ?? 0) / stats.totalCandidates * 100) : 0 },
+            { label: "Other", value: stats.otherGenderCount ?? 0, icon: HelpCircle, color: "text-violet-600", bg: "bg-violet-50", pct: stats.totalCandidates ? Math.round((stats.otherGenderCount ?? 0) / stats.totalCandidates * 100) : 0 },
+            { label: "Not Specified", value: stats.unspecifiedGenderCount ?? 0, icon: Users, color: "text-slate-500", bg: "bg-slate-50", pct: stats.totalCandidates ? Math.round((stats.unspecifiedGenderCount ?? 0) / stats.totalCandidates * 100) : 0 },
+          ].map(s => (
+            <div key={s.label} className={`${s.bg} rounded-xl border p-3 flex items-center gap-3 cursor-pointer hover:shadow-sm transition-shadow`} onClick={() => { setFilters(f => ({ ...f, gender: s.label === "Not Specified" ? "unspecified" : s.label })); setPage(1); }}>
+              <div className={`w-9 h-9 rounded-lg ${s.bg} flex items-center justify-center shrink-0`}>
+                <s.icon className={`w-4.5 h-4.5 ${s.color}`} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-baseline gap-1.5">
+                  <p className="text-lg font-bold text-slate-800 leading-tight">{s.value}</p>
+                  <span className="text-xs text-slate-400 font-medium">({s.pct}%)</span>
+                </div>
+                <p className="text-[11px] text-slate-500 font-medium">{s.label}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+        </>
       )}
 
       <div className="relative w-full">
@@ -550,6 +575,16 @@ export default function Candidates() {
               <select className="w-full h-8 text-sm border rounded-md px-2 bg-white" value={filters.skillBased} onChange={e => { setFilters(f => ({ ...f, skillBased: e.target.value })); setPage(1); }}>
                 <option value="all">All Types</option>
                 {SKILL_BASED_OPTIONS.map(s => <option key={s} value={s}>{SKILL_BASED_LABELS[s]}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs font-medium text-slate-500 mb-1 block">Gender</label>
+              <select className="w-full h-8 text-sm border rounded-md px-2 bg-white" value={filters.gender} onChange={e => { setFilters(f => ({ ...f, gender: e.target.value })); setPage(1); }}>
+                <option value="all">All Genders</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+                <option value="unspecified">Not Specified</option>
               </select>
             </div>
             <SearchableSelect
@@ -645,7 +680,7 @@ export default function Candidates() {
           )}
           <div className="flex justify-end">
             <Button variant="ghost" size="sm" onClick={() => {
-              setFilters({ city: "", stage: "all", degree: "all", minCompletion: "", maxCompletion: "", category: "", subcategory: "", skills: [], subjects: [], degreeName: "", profileStatus: "all", skillBased: "all" });
+              setFilters({ city: "", stage: "all", degree: "all", minCompletion: "", maxCompletion: "", category: "", subcategory: "", skills: [], subjects: [], degreeName: "", profileStatus: "all", skillBased: "all", gender: "all" });
               setJobFilter("");
               setPage(1);
             }}>
