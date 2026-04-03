@@ -78,6 +78,8 @@ export const employersTable = pgTable("employers", {
   emailVerified: boolean("email_verified").notNull().default(false),
   phoneVerified: boolean("phone_verified").notNull().default(false),
   isActive: boolean("is_active").notNull().default(true),
+  employerStatus: varchar("employer_status", { length: 50 }).notNull().default("Lead"),
+  servicesReceived: integer("services_received").notNull().default(0),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

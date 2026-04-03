@@ -1489,11 +1489,13 @@ router.get("/employers/:id", async (req, res) => {
 
 router.post("/employers", async (req, res) => {
   try {
-    const { employerName, email, phone, designation, companyName, industry, companySize, website, location, aboutCompany } = req.body;
+    const { employerName, email, phone, designation, companyName, industry, companySize, website, location, aboutCompany, employerStatus, servicesReceived } = req.body;
     if (!employerName || !email || !companyName) return res.status(400).json({ error: "Employer name, email, and company name are required" });
 
     const employer = await insertAndReturn(employersTable, {
       employerName, email, phone, designation, companyName, industry, companySize, website, location, aboutCompany,
+      ...(employerStatus && { employerStatus }),
+      ...(servicesReceived !== undefined && { servicesReceived: Number(servicesReceived) }),
     });
     res.json(employer);
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
@@ -1502,7 +1504,7 @@ router.post("/employers", async (req, res) => {
 router.put("/employers/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
-    const { employerName, email, phone, designation, companyName, industry, companySize, website, location, aboutCompany, isActive } = req.body;
+    const { employerName, email, phone, designation, companyName, industry, companySize, website, location, aboutCompany, isActive, employerStatus, servicesReceived } = req.body;
 
     const employer = await updateAndReturn(employersTable, {
         ...(employerName !== undefined && { employerName }),
@@ -1516,6 +1518,8 @@ router.put("/employers/:id", async (req, res) => {
         ...(location !== undefined && { location }),
         ...(aboutCompany !== undefined && { aboutCompany }),
         ...(isActive !== undefined && { isActive }),
+        ...(employerStatus !== undefined && { employerStatus }),
+        ...(servicesReceived !== undefined && { servicesReceived: Number(servicesReceived) }),
         updatedAt: new Date(),
       }, eq(employersTable.id, id));
     if (!employer) return res.status(404).json({ error: "Employer not found" });

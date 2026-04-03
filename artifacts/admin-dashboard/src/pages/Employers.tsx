@@ -161,7 +161,7 @@ const COMPANY_SIZES = [
 const emptyForm = {
   employerName: "", email: "", phone: "", designation: "",
   companyName: "", industry: "", companySize: "", website: "", location: "",
-  aboutCompany: "",
+  aboutCompany: "", employerStatus: "Lead", servicesReceived: "0",
 };
 
 export default function Employers() {
@@ -253,6 +253,8 @@ export default function Employers() {
       website: emp.website || "",
       location: emp.location || "",
       aboutCompany: emp.aboutCompany || "",
+      employerStatus: emp.employerStatus || "Lead",
+      servicesReceived: String(emp.servicesReceived ?? 0),
     });
     setShowForm(true);
   };
@@ -373,6 +375,32 @@ export default function Employers() {
               </div>
             </div>
 
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1.5">Status</label>
+                <select
+                  value={form.employerStatus}
+                  onChange={e => setForm({ ...form, employerStatus: e.target.value })}
+                  className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/30 bg-white"
+                >
+                  <option value="Lead">Lead</option>
+                  <option value="Customer">Customer</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1.5">Services Received</label>
+                <select
+                  value={form.servicesReceived}
+                  onChange={e => setForm({ ...form, servicesReceived: e.target.value })}
+                  className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/30 bg-white"
+                >
+                  {[0, 1, 2, 3, 4, 5].map(n => (
+                    <option key={n} value={String(n)}>{n}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
             <div>
               <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">About the Company</p>
               <textarea
@@ -415,8 +443,10 @@ export default function Employers() {
               <tr className="bg-slate-50/80 border-b">
                 <th className="text-left px-4 py-3 font-medium text-slate-600">Employer</th>
                 <th className="text-left px-4 py-3 font-medium text-slate-600">Company</th>
+                <th className="text-left px-4 py-3 font-medium text-slate-600">Phone</th>
                 <th className="text-left px-4 py-3 font-medium text-slate-600">Industry</th>
-                <th className="text-left px-4 py-3 font-medium text-slate-600">Location</th>
+                <th className="text-center px-4 py-3 font-medium text-slate-600">Status</th>
+                <th className="text-center px-4 py-3 font-medium text-slate-600">Services</th>
                 <th className="text-center px-4 py-3 font-medium text-slate-600">Jobs</th>
                 <th className="text-right px-4 py-3 font-medium text-slate-600">Actions</th>
               </tr>
@@ -440,10 +470,18 @@ export default function Employers() {
                       <p className="text-slate-800">{emp.companyName}</p>
                       {emp.companySize && <p className="text-xs text-slate-400">{emp.companySize} employees</p>}
                     </td>
+                    <td className="px-4 py-3 text-slate-600 text-xs">{emp.phone || "—"}</td>
                     <td className="px-4 py-3">
                       {emp.industry ? <Badge variant="outline" className="text-xs">{emp.industry}</Badge> : <span className="text-slate-400">—</span>}
                     </td>
-                    <td className="px-4 py-3 text-slate-600">{emp.location || "—"}</td>
+                    <td className="px-4 py-3 text-center">
+                      <Badge className={`text-xs ${emp.employerStatus === "Customer" ? "bg-green-100 text-green-700 hover:bg-green-100" : "bg-amber-100 text-amber-700 hover:bg-amber-100"}`}>
+                        {emp.employerStatus || "Lead"}
+                      </Badge>
+                    </td>
+                    <td className="px-4 py-3 text-center">
+                      <Badge variant="secondary" className="text-xs">{emp.servicesReceived ?? 0}</Badge>
+                    </td>
                     <td className="px-4 py-3 text-center">
                       <Badge variant="secondary" className="text-xs">{emp.jobCount}</Badge>
                     </td>
@@ -485,7 +523,7 @@ export default function Employers() {
                   </tr>
                   {expandedId === emp.id && detailData && (
                     <tr key={`detail-${emp.id}`} className="bg-slate-50/80">
-                      <td colSpan={6} className="px-6 py-4 border-t border-slate-100">
+                      <td colSpan={8} className="px-6 py-4 border-t border-slate-100">
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                           <div className="space-y-2">
                             <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Contact Details</p>
