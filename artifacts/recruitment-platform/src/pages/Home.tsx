@@ -80,7 +80,7 @@ function HeroSlider() {
   const slide = HERO_SLIDES[active];
 
   return (
-    <section className="relative py-20 lg:py-28 overflow-hidden bg-gradient-to-br from-slate-50 via-white to-green-50/50">
+    <section className="relative py-12 lg:py-16 overflow-hidden bg-gradient-to-br from-slate-50 via-white to-green-50/50">
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute -top-40 -right-40 w-80 h-80 rounded-full bg-primary/5 blur-3xl" />
         <div className="absolute -bottom-40 -left-40 w-80 h-80 rounded-full bg-green-500/5 blur-3xl" />
@@ -106,9 +106,9 @@ function HeroSlider() {
         </div>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-8">
-          <Link href="#jobs" className="w-full sm:w-auto px-8 py-3.5 bg-primary text-white font-semibold shadow-lg shadow-primary/25 hover:shadow-xl hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2">
+          <button onClick={() => document.getElementById("jobs")?.scrollIntoView({ behavior: "smooth" })} className="w-full sm:w-auto px-8 py-3.5 bg-primary text-white font-semibold shadow-lg shadow-primary/25 hover:shadow-xl hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2">
             Find Jobs <Search className="w-5 h-5" />
-          </Link>
+          </button>
           <Link href="/employer-register" className="w-full sm:w-auto px-8 py-3.5 bg-white text-slate-900 border border-slate-200 font-semibold shadow-sm hover:border-primary/30 hover:bg-slate-50 transition-all flex items-center justify-center gap-2">
             Post a Job <Send className="w-5 h-5" />
           </Link>
@@ -297,7 +297,7 @@ function FeaturedJobs() {
   const display = filtered.slice(0, 6);
 
   return (
-    <section id="jobs" className="py-20 lg:py-28 bg-gradient-to-b from-white to-slate-50">
+    <section id="jobs" className="py-12 lg:py-16 bg-gradient-to-b from-white to-slate-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-12">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-green-50 text-green-700 font-semibold text-xs mb-4 uppercase tracking-wide">
