@@ -3,7 +3,7 @@ import { Link } from "wouter";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import {
-  ArrowRight, Briefcase, MapPin, DollarSign, Clock, Search, ChevronRight,
+  ArrowRight, Briefcase, MapPin, DollarSign, Clock, Search, ChevronRight, ChevronDown, ChevronUp,
   CheckCircle2, Sparkles, Target, Zap, Users, Shield, FileText, Send,
   Building2, Star, Award, Bookmark, BookmarkCheck,
   Clock3, UserPlus, Palette, Download, Eye,
@@ -272,6 +272,7 @@ function FeaturedJobs() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
+  const [showAllCategories, setShowAllCategories] = useState(false);
   const stored = getStoredCandidate();
 
   useEffect(() => {
@@ -321,22 +322,33 @@ function FeaturedJobs() {
         </div>
 
         {categories.length > 0 && (
-          <div className="flex flex-wrap justify-center gap-2 mb-10">
-            <button
-              onClick={() => setActiveCategory(null)}
-              className={`px-4 py-2 rounded-full text-sm font-medium border transition-colors ${!activeCategory ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-primary/40 hover:text-primary"}`}
-            >
-              All Jobs
-            </button>
-            {categories.map(cat => (
+          <div className="mb-10">
+            <div className={`flex flex-wrap justify-center gap-2 ${!showAllCategories ? "max-h-[160px] sm:max-h-none overflow-hidden" : ""}`}>
               <button
-                key={cat}
-                onClick={() => setActiveCategory(activeCategory === cat ? null : cat)}
-                className={`px-4 py-2 rounded-full text-sm font-medium border transition-colors ${activeCategory === cat ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-primary/40 hover:text-primary"}`}
+                onClick={() => setActiveCategory(null)}
+                className={`px-4 py-2 rounded-full text-sm font-medium border transition-colors ${!activeCategory ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-primary/40 hover:text-primary"}`}
               >
-                {cat}
+                All Jobs
               </button>
-            ))}
+              {categories.map(cat => (
+                <button
+                  key={cat}
+                  onClick={() => setActiveCategory(activeCategory === cat ? null : cat)}
+                  className={`px-4 py-2 rounded-full text-sm font-medium border transition-colors ${activeCategory === cat ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-primary/40 hover:text-primary"}`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+            {categories.length > 6 && (
+              <button
+                onClick={() => setShowAllCategories(!showAllCategories)}
+                className="sm:hidden w-full mt-3 py-2.5 bg-slate-100 text-slate-700 text-sm font-semibold rounded-xl border border-slate-200 flex items-center justify-center gap-1.5 hover:bg-slate-200 transition-colors"
+              >
+                {showAllCategories ? "Show Less" : `Show All ${categories.length} Categories`}
+                {showAllCategories ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+              </button>
+            )}
           </div>
         )}
 
