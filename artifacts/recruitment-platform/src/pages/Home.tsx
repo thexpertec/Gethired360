@@ -365,6 +365,54 @@ function FeaturedJobs() {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
+   HOW TO APPLY SECTION
+   ═══════════════════════════════════════════════════════════════════════════ */
+function HowToApplySection() {
+  const stored = getStoredCandidate();
+  return (
+    <section className="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white relative overflow-hidden">
+      <div className="absolute inset-0 opacity-10">
+        <div className="absolute top-0 left-1/4 w-96 h-96 bg-primary rounded-full blur-3xl" />
+        <div className="absolute bottom-0 right-1/4 w-80 h-80 bg-emerald-400 rounded-full blur-3xl" />
+      </div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 relative z-10">
+        <div className="text-center mb-10">
+          <h2 className="text-3xl sm:text-4xl font-display font-bold mb-3">How to Apply for Jobs</h2>
+          <p className="text-slate-300 text-lg max-w-2xl mx-auto">Follow these simple steps to find and apply for your perfect role on GetHired360</p>
+        </div>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {[
+            { icon: UserPlus, step: "1", title: "Create Your Profile", desc: "Register and build your professional profile with skills, experience, and education details." },
+            { icon: FileText, step: "2", title: "Build Your CV", desc: "Use our CV Builder to create a polished, ATS-friendly resume that highlights your strengths." },
+            { icon: Search, step: "3", title: "Search & Filter Jobs", desc: "Browse jobs by category, location, experience level, or use keyword search to find the right fit." },
+            { icon: Send, step: "4", title: "Apply & Track", desc: "Submit your application with one click and track your status from your candidate dashboard." },
+          ].map((item) => (
+            <div key={item.step} className="bg-white/10 backdrop-blur-sm border border-white/10 rounded-2xl p-5 hover:bg-white/15 transition-all group">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center shrink-0">
+                  <item.icon className="w-5 h-5 text-primary" />
+                </div>
+                <span className="text-xs font-bold text-primary/80 uppercase tracking-wider">Step {item.step}</span>
+              </div>
+              <h3 className="font-semibold text-white mb-1.5 text-[15px]">{item.title}</h3>
+              <p className="text-sm text-slate-300 leading-relaxed">{item.desc}</p>
+            </div>
+          ))}
+        </div>
+        <div className="text-center mt-8 flex flex-wrap justify-center gap-3">
+          <Link href={stored ? `/candidate/${stored.id}` : "/register"} className="inline-flex items-center gap-2 px-6 py-2.5 bg-primary text-white text-sm font-semibold rounded-xl hover:bg-primary/90 transition-colors">
+            {stored ? "Go to Dashboard" : "Get Started"} <ArrowRight className="w-4 h-4" />
+          </Link>
+          <Link href={stored ? `/candidate/${stored.id}#documents` : "/#cv-builder"} className="inline-flex items-center gap-2 px-6 py-2.5 bg-white/10 text-white text-sm font-semibold rounded-xl hover:bg-white/20 border border-white/20 transition-colors">
+            <FileText className="w-4 h-4" /> Build Your CV
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
    6. STICKY CTA BAR
    ═══════════════════════════════════════════════════════════════════════════ */
 function StickyCTABar() {
@@ -667,6 +715,7 @@ export default function Home() {
       <HeroSlider />
       <LogoSlider />
       <FeaturedJobs />
+      <HowToApplySection />
       <WhySection />
       <StatsSection />
       <HowItWorks />
