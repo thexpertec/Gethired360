@@ -169,6 +169,7 @@ export default function Jobs() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
+  const [showAllCategories, setShowAllCategories] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState({
     jobType: "", workMode: "", location: "", education: "",
@@ -302,22 +303,33 @@ export default function Jobs() {
         </div>
 
         {categories.length > 0 && (
-          <div className="flex flex-wrap gap-2 mb-6">
-            <button
-              onClick={() => setActiveCategory(null)}
-              className={`px-4 py-2 rounded-full text-sm font-medium border transition-colors ${!activeCategory ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-primary/40 hover:text-primary"}`}
-            >
-              All Jobs ({allJobs.length})
-            </button>
-            {categories.map(cat => (
+          <div className="mb-6">
+            <div className={`flex flex-wrap gap-2 ${!showAllCategories ? "max-h-[160px] sm:max-h-none overflow-hidden" : ""}`}>
               <button
-                key={cat.name}
-                onClick={() => setActiveCategory(activeCategory === cat.name ? null : cat.name)}
-                className={`px-4 py-2 rounded-full text-sm font-medium border transition-colors ${activeCategory === cat.name ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-primary/40 hover:text-primary"}`}
+                onClick={() => setActiveCategory(null)}
+                className={`px-4 py-2 rounded-full text-sm font-medium border transition-colors ${!activeCategory ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-primary/40 hover:text-primary"}`}
               >
-                {cat.name} ({cat.count})
+                All Jobs ({allJobs.length})
               </button>
-            ))}
+              {categories.map(cat => (
+                <button
+                  key={cat.name}
+                  onClick={() => setActiveCategory(activeCategory === cat.name ? null : cat.name)}
+                  className={`px-4 py-2 rounded-full text-sm font-medium border transition-colors ${activeCategory === cat.name ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-primary/40 hover:text-primary"}`}
+                >
+                  {cat.name} ({cat.count})
+                </button>
+              ))}
+            </div>
+            {categories.length > 6 && (
+              <button
+                onClick={() => setShowAllCategories(!showAllCategories)}
+                className="sm:hidden w-full mt-3 py-2.5 bg-slate-100 text-slate-700 text-sm font-semibold rounded-xl border border-slate-200 flex items-center justify-center gap-1.5 hover:bg-slate-200 transition-colors"
+              >
+                {showAllCategories ? "Show Less" : `Show All ${categories.length} Categories`}
+                {showAllCategories ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+              </button>
+            )}
           </div>
         )}
 
