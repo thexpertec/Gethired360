@@ -1,10 +1,10 @@
-import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { Link } from "wouter";
 import {
   Search, Filter, X, ChevronDown, ChevronUp, MapPin, ArrowRight,
   Briefcase, Building2, Bookmark, BookmarkCheck, Loader2,
   UserPlus, FileText, Send, CheckCircle2, Target, GraduationCap,
-  Star, Award, Lightbulb, TrendingUp, Sparkles, ChevronLeft, ChevronRight,
+  Star, Award, Lightbulb, TrendingUp, Sparkles,
 } from "lucide-react";
 
 function getStoredCandidate(): { id: number; name: string } | null {
@@ -160,89 +160,6 @@ function FilterSelect({ label, value, onChange, options, placeholder }: {
         <option value="">{placeholder}</option>
         {options.map(o => <option key={o} value={o}>{o}</option>)}
       </select>
-    </div>
-  );
-}
-
-function CategorySlider({ title, jobs, stored }: { title: string; jobs: any[]; stored: { id: number; name: string } | null }) {
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(true);
-
-  const checkScroll = () => {
-    const el = scrollRef.current;
-    if (!el) return;
-    setCanScrollLeft(el.scrollLeft > 10);
-    setCanScrollRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 10);
-  };
-
-  useEffect(() => { checkScroll(); }, [jobs]);
-
-  const scroll = (dir: "left" | "right") => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const amount = el.clientWidth * 0.75;
-    el.scrollBy({ left: dir === "left" ? -amount : amount, behavior: "smooth" });
-  };
-
-  return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="flex items-center justify-between mb-5">
-        <div className="flex items-center gap-3">
-          <div className="w-1 h-6 bg-primary rounded-full" />
-          <h2 className="text-xl font-display font-bold text-slate-900">{title}</h2>
-          <span className="text-xs font-medium text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">{jobs.length} jobs</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => scroll("left")}
-            disabled={!canScrollLeft}
-            className="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
-          >
-            <ChevronLeft className="w-4 h-4 text-slate-600" />
-          </button>
-          <button
-            onClick={() => scroll("right")}
-            disabled={!canScrollRight}
-            className="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
-          >
-            <ChevronRight className="w-4 h-4 text-slate-600" />
-          </button>
-        </div>
-      </div>
-      <div
-        ref={scrollRef}
-        onScroll={checkScroll}
-        className="flex gap-4 overflow-x-auto scrollbar-hide pb-2"
-        style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
-      >
-        {jobs.map(job => (
-          <div key={job.id} className="min-w-[320px] max-w-[360px] flex-shrink-0">
-            <Link href={`/jobs/${job.id}`} className="block bg-white border border-slate-200 rounded-xl p-5 hover:shadow-md hover:border-primary/30 transition-all h-full">
-              <h3 className="font-semibold text-slate-900 mb-1 line-clamp-1">{job.title}</h3>
-              <div className="flex items-center gap-2 text-sm text-slate-500 mb-3">
-                <Building2 className="w-3.5 h-3.5" />
-                <span className="line-clamp-1">{job.company}</span>
-                {job.location && (
-                  <>
-                    <span className="text-slate-300">|</span>
-                    <MapPin className="w-3.5 h-3.5" />
-                    <span className="line-clamp-1">{job.location}</span>
-                  </>
-                )}
-              </div>
-              <div className="flex flex-wrap gap-1.5 mb-3">
-                {job.jobType && <span className="px-2 py-0.5 bg-blue-50 text-blue-600 text-xs font-medium rounded-full">{job.jobType}</span>}
-                {job.workMode && <span className="px-2 py-0.5 bg-emerald-50 text-emerald-600 text-xs font-medium rounded-full">{job.workMode}</span>}
-                {job.requiredExperienceYears && <span className="px-2 py-0.5 bg-amber-50 text-amber-600 text-xs font-medium rounded-full">{job.requiredExperienceYears}+ Years</span>}
-              </div>
-              {job.description && (
-                <p className="text-xs text-slate-400 line-clamp-2 leading-relaxed">{job.description.substring(0, 120)}...</p>
-              )}
-            </Link>
-          </div>
-        ))}
-      </div>
     </div>
   );
 }
@@ -558,16 +475,6 @@ export default function Jobs() {
           </div>
         )}
       </div>
-
-      {categories.length > 0 && !loading && (
-        <div className="bg-white border-t border-slate-100">
-          {categories.map(cat => {
-            const catJobs = allJobs.filter(j => (j.industry || j.jobCategory) === cat.name);
-            if (catJobs.length < 2) return null;
-            return <CategorySlider key={cat.name} title={cat.name} jobs={catJobs} stored={stored} />;
-          })}
-        </div>
-      )}
 
       <div className="bg-white border-t border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">

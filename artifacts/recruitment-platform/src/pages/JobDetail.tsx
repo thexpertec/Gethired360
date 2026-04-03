@@ -1,9 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRoute, Link, useLocation } from "wouter";
 import {
   ArrowLeft, MapPin, DollarSign, Clock, Building2, Briefcase,
   GraduationCap, Calendar, ArrowRight, UserPlus, Users, Globe, Award,
-  BookOpen, FileCheck, Tag, Hash, Send, CheckCircle2, X, Loader2, AlertCircle
+  BookOpen, FileCheck, Tag, Hash, Send, CheckCircle2, X, Loader2, AlertCircle,
+  ChevronLeft, ChevronRight,
 } from "lucide-react";
 
 import { useToast } from "@/hooks/use-toast";
@@ -91,6 +92,95 @@ function formatExperience(min: number | null, max: number | null, legacy: number
   return null;
 }
 
+function RelatedJobsSlider({ jobs, currentJobId }: { jobs: any[]; currentJobId: number }) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(true);
+
+  const checkScroll = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 10);
+    setCanScrollRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 10);
+  };
+
+  useEffect(() => { checkScroll(); }, [jobs]);
+
+  const scroll = (dir: "left" | "right") => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir === "left" ? -el.clientWidth * 0.75 : el.clientWidth * 0.75, behavior: "smooth" });
+  };
+
+  return (
+    <section className="bg-slate-50 border-t border-slate-200 py-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-3">
+            <div className="w-1 h-6 bg-primary rounded-full" />
+            <h2 className="text-xl font-display font-bold text-slate-900">Similar Jobs You May Like</h2>
+            <span className="text-xs font-medium text-slate-400 bg-slate-200 px-2.5 py-0.5 rounded-full">{jobs.length}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => scroll("left")}
+              disabled={!canScrollLeft}
+              className="w-9 h-9 rounded-full border border-slate-200 bg-white flex items-center justify-center hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-sm"
+            >
+              <ChevronLeft className="w-4 h-4 text-slate-600" />
+            </button>
+            <button
+              onClick={() => scroll("right")}
+              disabled={!canScrollRight}
+              className="w-9 h-9 rounded-full border border-slate-200 bg-white flex items-center justify-center hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-sm"
+            >
+              <ChevronRight className="w-4 h-4 text-slate-600" />
+            </button>
+          </div>
+        </div>
+        <div
+          ref={scrollRef}
+          onScroll={checkScroll}
+          className="flex gap-4 overflow-x-auto pb-2"
+          style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+        >
+          {jobs.map(job => (
+            <Link
+              key={job.id}
+              href={`/jobs/${job.id}`}
+              className="min-w-[300px] max-w-[340px] flex-shrink-0 block bg-white border border-slate-200 rounded-xl p-5 hover:shadow-lg hover:border-primary/30 transition-all"
+            >
+              <h3 className="font-semibold text-slate-900 mb-1.5 line-clamp-1 text-[15px]">{job.title}</h3>
+              <div className="flex items-center gap-2 text-sm text-slate-500 mb-3">
+                <Building2 className="w-3.5 h-3.5 shrink-0" />
+                <span className="line-clamp-1">{job.company}</span>
+                {job.location && (
+                  <>
+                    <span className="text-slate-300">|</span>
+                    <MapPin className="w-3.5 h-3.5 shrink-0" />
+                    <span className="line-clamp-1">{job.location}</span>
+                  </>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-1.5 mb-3">
+                {job.jobType && <span className="px-2 py-0.5 bg-blue-50 text-blue-600 text-xs font-medium rounded-full">{job.jobType}</span>}
+                {job.workMode && <span className="px-2 py-0.5 bg-emerald-50 text-emerald-600 text-xs font-medium rounded-full">{job.workMode}</span>}
+                {job.requiredExperienceYears != null && <span className="px-2 py-0.5 bg-amber-50 text-amber-600 text-xs font-medium rounded-full">{job.requiredExperienceYears}+ Years</span>}
+              </div>
+              {job.description && (
+                <p className="text-xs text-slate-400 line-clamp-2 leading-relaxed">{typeof job.description === "string" ? job.description.replace(/<[^>]*>/g, "").substring(0, 120) : ""}...</p>
+              )}
+              <div className="mt-3 text-xs font-semibold text-primary flex items-center gap-1">
+                View Details <ArrowRight className="w-3 h-3" />
+              </div>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function JobDetail() {
   const [, params] = useRoute("/job/:id");
   const [job, setJob] = useState<Job | null>(null);
@@ -106,6 +196,7 @@ export default function JobDetail() {
   const [coverLetter, setCoverLetter] = useState("");
   const [applying, setApplying] = useState(false);
   const [applied, setApplied] = useState(false);
+  const [relatedJobs, setRelatedJobs] = useState<any[]>([]);
 
   useEffect(() => {
     if (!params?.id) return;
@@ -114,6 +205,22 @@ export default function JobDetail() {
       .then(d => { setJob(d); setLoading(false); })
       .catch(() => setLoading(false));
   }, [params?.id]);
+
+  useEffect(() => {
+    if (!job) return;
+    fetch("/api/jobs")
+      .then(r => r.json())
+      .then(d => {
+        const all = d.jobs ?? [];
+        const related = all.filter((j: any) =>
+          j.id !== job.id &&
+          ((j.industry && j.industry === job.industry) ||
+           (j.jobCategory && j.jobCategory === job.jobCategory))
+        );
+        setRelatedJobs(related.slice(0, 12));
+      })
+      .catch(() => {});
+  }, [job]);
 
   const [profileMissing, setProfileMissing] = useState<string[]>([]);
 
@@ -405,6 +512,8 @@ export default function JobDetail() {
           </div>
         </div>
       </main>
+
+      {relatedJobs.length > 0 && <RelatedJobsSlider jobs={relatedJobs} currentJobId={job.id} />}
 
       {showApplyModal && job && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => { setShowApplyModal(false); setProfileMissing([]); }}>
