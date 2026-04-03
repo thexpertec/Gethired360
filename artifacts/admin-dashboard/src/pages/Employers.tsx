@@ -161,7 +161,7 @@ const COMPANY_SIZES = [
 const emptyForm = {
   employerName: "", email: "", phone: "", designation: "",
   companyName: "", industry: "", companySize: "", website: "", location: "",
-  aboutCompany: "", employerStatus: "Lead", servicesReceived: "0",
+  aboutCompany: "", employerStatus: "Lead",
 };
 
 export default function Employers() {
@@ -254,7 +254,6 @@ export default function Employers() {
       location: emp.location || "",
       aboutCompany: emp.aboutCompany || "",
       employerStatus: emp.employerStatus || "Lead",
-      servicesReceived: String(emp.servicesReceived ?? 0),
     });
     setShowForm(true);
   };
@@ -375,30 +374,16 @@ export default function Employers() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1.5">Status</label>
-                <select
-                  value={form.employerStatus}
-                  onChange={e => setForm({ ...form, employerStatus: e.target.value })}
-                  className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/30 bg-white"
-                >
-                  <option value="Lead">Lead</option>
-                  <option value="Customer">Customer</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1.5">Services Received</label>
-                <select
-                  value={form.servicesReceived}
-                  onChange={e => setForm({ ...form, servicesReceived: e.target.value })}
-                  className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/30 bg-white"
-                >
-                  {[0, 1, 2, 3, 4, 5].map(n => (
-                    <option key={n} value={String(n)}>{n}</option>
-                  ))}
-                </select>
-              </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1.5">Status</label>
+              <select
+                value={form.employerStatus}
+                onChange={e => setForm({ ...form, employerStatus: e.target.value })}
+                className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/30 bg-white"
+              >
+                <option value="Lead">Lead</option>
+                <option value="Customer">Customer</option>
+              </select>
             </div>
 
             <div>
@@ -437,8 +422,8 @@ export default function Employers() {
           )}
         </div>
       ) : (
-        <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
-          <table className="w-full text-sm">
+        <div className="bg-white rounded-xl border shadow-sm overflow-x-auto">
+          <table className="w-full text-sm min-w-[900px]">
             <thead>
               <tr className="bg-slate-50/80 border-b">
                 <th className="text-left px-4 py-3 font-medium text-slate-600">Employer</th>
@@ -446,7 +431,7 @@ export default function Employers() {
                 <th className="text-left px-4 py-3 font-medium text-slate-600">Phone</th>
                 <th className="text-left px-4 py-3 font-medium text-slate-600">Industry</th>
                 <th className="text-center px-4 py-3 font-medium text-slate-600">Status</th>
-                <th className="text-center px-4 py-3 font-medium text-slate-600">Services</th>
+                <th className="text-center px-4 py-3 font-medium text-slate-600">Hired</th>
                 <th className="text-center px-4 py-3 font-medium text-slate-600">Jobs</th>
                 <th className="text-right px-4 py-3 font-medium text-slate-600">Actions</th>
               </tr>
@@ -480,7 +465,7 @@ export default function Employers() {
                       </Badge>
                     </td>
                     <td className="px-4 py-3 text-center">
-                      <Badge variant="secondary" className="text-xs">{emp.servicesReceived ?? 0}</Badge>
+                      <Badge variant="secondary" className="text-xs">{emp.hiredCount ?? 0}</Badge>
                     </td>
                     <td className="px-4 py-3 text-center">
                       <Badge variant="secondary" className="text-xs">{emp.jobCount}</Badge>

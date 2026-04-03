@@ -1465,9 +1465,22 @@ router.get("/employers", async (req, res) => {
 
     const jobCountMap = Object.fromEntries(jobCounts.map(j => [j.employerId, j.count]));
 
+    const hiredCounts = await db
+      .select({ employerId: publishedJobsTable.employerId, count: count() })
+      .from(jobApplicationsTable)
+      .innerJoin(publishedJobsTable, eq(jobApplicationsTable.jobId, publishedJobsTable.id))
+      .where(and(
+        eq(jobApplicationsTable.status, "hired"),
+        isNotNull(publishedJobsTable.employerId)
+      ))
+      .groupBy(publishedJobsTable.employerId);
+
+    const hiredCountMap = Object.fromEntries(hiredCounts.map(h => [h.employerId, h.count]));
+
     const enriched = employers.map((emp: any) => ({
       ...emp,
       jobCount: jobCountMap[emp.id] || 0,
+      hiredCount: hiredCountMap[emp.id] || 0,
     }));
 
     res.json({
