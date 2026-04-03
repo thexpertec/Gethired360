@@ -513,6 +513,35 @@ export default function JobDetail() {
         </div>
       </main>
 
+      <section className="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white relative overflow-hidden">
+        <div className="absolute inset-0 opacity-10">
+          <div className="absolute top-0 left-1/4 w-96 h-96 bg-primary rounded-full blur-3xl" />
+          <div className="absolute bottom-0 right-1/4 w-80 h-80 bg-emerald-400 rounded-full blur-3xl" />
+        </div>
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14 relative z-10">
+          <div className="text-center mb-8">
+            <h2 className="text-2xl sm:text-3xl font-display font-bold mb-2">How to Apply</h2>
+            <p className="text-slate-300 text-sm max-w-xl mx-auto">Follow these simple steps to submit your application on GetHired360</p>
+          </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              { step: "1", title: "Sign In or Register", desc: "Create your free account or log in to your existing candidate profile." },
+              { step: "2", title: "Complete Your Profile", desc: "Add your skills, experience, education, and upload your CV for better visibility." },
+              { step: "3", title: "Click Apply Now", desc: "Hit the Apply Now button above, add an optional cover letter, and submit." },
+              { step: "4", title: "Track Your Status", desc: "Monitor your application status in real-time from your candidate dashboard." },
+            ].map(item => (
+              <div key={item.step} className="bg-white/10 backdrop-blur-sm border border-white/10 rounded-xl p-4 hover:bg-white/15 transition-all">
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="w-7 h-7 rounded-lg bg-primary/20 flex items-center justify-center text-xs font-bold text-primary">{item.step}</span>
+                  <h3 className="font-semibold text-white text-sm">{item.title}</h3>
+                </div>
+                <p className="text-xs text-slate-300 leading-relaxed">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {relatedJobs.length > 0 && <RelatedJobsSlider jobs={relatedJobs} currentJobId={job.id} />}
 
       {showApplyModal && job && (
