@@ -285,7 +285,7 @@ export default function Jobs() {
   return (
     <div className="min-h-screen bg-slate-50">
 
-      <div className="bg-gradient-to-r from-primary/5 via-emerald-50 to-primary/5 border-b border-primary/10">
+      <div className="sticky top-0 z-40 bg-gradient-to-r from-primary/5 via-emerald-50 to-primary/5 border-b border-primary/10 backdrop-blur-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-center gap-2 text-sm">
           <Sparkles className="w-4 h-4 text-primary shrink-0" />
           <span className="text-slate-600">Discover opportunities tailored for you —</span>

@@ -4,7 +4,7 @@ import {
   ArrowLeft, MapPin, DollarSign, Clock, Building2, Briefcase,
   GraduationCap, Calendar, ArrowRight, UserPlus, Users, Globe, Award,
   BookOpen, FileCheck, Tag, Hash, Send, CheckCircle2, X, Loader2, AlertCircle,
-  ChevronLeft, ChevronRight, Target, Star, FileText, TrendingUp, Lightbulb,
+  ChevronLeft, ChevronRight, Target, Star, FileText, TrendingUp, Lightbulb, Sparkles,
 } from "lucide-react";
 
 import { useToast } from "@/hooks/use-toast";
@@ -294,6 +294,13 @@ export default function JobDetail() {
 
   return (
     <div className="min-h-screen bg-slate-50">
+      <div className="sticky top-0 z-40 bg-gradient-to-r from-primary/5 via-emerald-50 to-primary/5 border-b border-primary/10 backdrop-blur-sm">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-center gap-2 text-sm">
+          <Sparkles className="w-4 h-4 text-primary shrink-0" />
+          <span className="text-slate-600">You're viewing a job that matches your profile —</span>
+          <span className="font-semibold text-primary">apply now before the position is filled!</span>
+        </div>
+      </div>
       <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-4 pb-2">
         <Link href="/jobs" className="inline-flex items-center gap-2 text-slate-600 hover:text-primary transition-colors text-sm font-medium">
           <ArrowLeft className="w-4 h-4" /> Back to Jobs
