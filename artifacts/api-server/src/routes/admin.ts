@@ -2097,6 +2097,9 @@ router.get("/leads", async (req, res) => {
     }
     if (status && status !== "all") leads = leads.filter(l => l.status === status);
     if (source && source !== "all") leads = leads.filter(l => l.source === source);
+    const { irrelevant } = req.query as Record<string, string>;
+    if (irrelevant === "true") leads = leads.filter(l => l.isIrrelevant === true);
+    else if (irrelevant === "false") leads = leads.filter(l => l.isIrrelevant === false);
     if (city) leads = leads.filter(l => l.city?.toLowerCase().includes(city.toLowerCase()));
 
     if (sort && sort !== "createdAt") {
@@ -2114,7 +2117,8 @@ router.get("/leads", async (req, res) => {
 
     const statusCounts: Record<string, number> = {};
     const allLeads = await db.select().from(leadsTable);
-    allLeads.forEach(l => { statusCounts[l.status] = (statusCounts[l.status] || 0) + 1; });
+    let irrelevantCount = 0;
+    allLeads.forEach(l => { statusCounts[l.status] = (statusCounts[l.status] || 0) + 1; if (l.isIrrelevant) irrelevantCount++; });
 
     res.json({
       leads: paginated,
@@ -2124,6 +2128,7 @@ router.get("/leads", async (req, res) => {
       stats: {
         total: allLeads.length,
         statusCounts,
+        irrelevantCount,
       },
     });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }

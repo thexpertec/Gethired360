@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import {
   Search, ChevronLeft, ChevronRight, Plus, Pencil, Trash2, X, Filter,
-  Target, Upload, UserCheck, ChevronDown, ChevronUp, ClipboardList, Download,
+  Target, Upload, UserCheck, ChevronDown, ChevronUp, ClipboardList, Download, Ban,
 } from "lucide-react";
 
 const LEAD_STATUSES = ["New", "Contacted", "Qualified", "Proposal", "Negotiation", "Won", "Lost"];
@@ -240,7 +240,7 @@ export default function Leads() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [showFilters, setShowFilters] = useState(false);
-  const [filters, setFilters] = useState({ status: "all", source: "all" });
+  const [filters, setFilters] = useState({ status: "all", source: "all", irrelevant: "" });
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
   const [expandedNote, setExpandedNote] = useState<number | null>(null);
   const [expandedReqs, setExpandedReqs] = useState<number | null>(null);
@@ -252,6 +252,7 @@ export default function Leads() {
   const params: Record<string, string> = { page: String(page), limit: "20", search };
   if (filters.status !== "all") params.status = filters.status;
   if (filters.source !== "all") params.source = filters.source;
+  if (filters.irrelevant) params.irrelevant = filters.irrelevant;
 
   const { data, isLoading } = useQuery({
     queryKey: ["leads", page, search, filters],
@@ -398,7 +399,7 @@ export default function Leads() {
       )}
 
       {stats && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-9 gap-3">
           <div className="bg-slate-50 rounded-xl border p-3 flex items-center gap-3">
             <div className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
               <Target className="w-4.5 h-4.5 text-slate-600" />
@@ -412,7 +413,7 @@ export default function Leads() {
             <div
               key={s}
               className={`rounded-xl border p-3 flex items-center gap-3 cursor-pointer hover:shadow-sm transition-shadow ${filters.status === s ? "ring-2 ring-primary/30" : ""}`}
-              onClick={() => { setFilters(f => ({ ...f, status: f.status === s ? "all" : s })); setPage(1); }}
+              onClick={() => { setFilters(f => ({ ...f, status: f.status === s ? "all" : s, irrelevant: "" })); setPage(1); }}
             >
               <div className="flex-1 min-w-0">
                 <p className="text-lg font-bold text-slate-800 leading-tight">{stats.statusCounts?.[s] || 0}</p>
@@ -420,6 +421,18 @@ export default function Leads() {
               </div>
             </div>
           ))}
+          <div
+            className={`rounded-xl border p-3 flex items-center gap-3 cursor-pointer hover:shadow-sm transition-shadow ${filters.irrelevant === "true" ? "ring-2 ring-red-300 bg-red-50" : ""}`}
+            onClick={() => { setFilters(f => ({ ...f, irrelevant: f.irrelevant === "true" ? "" : "true", status: "all" })); setPage(1); }}
+          >
+            <div className="w-9 h-9 rounded-lg bg-red-100 flex items-center justify-center shrink-0">
+              <Ban className="w-4 h-4 text-red-500" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-lg font-bold text-red-600 leading-tight">{stats.irrelevantCount || 0}</p>
+              <p className="text-[11px] text-red-500 font-medium">Irrelevant</p>
+            </div>
+          </div>
         </div>
       )}
 
@@ -451,7 +464,7 @@ export default function Leads() {
               </select>
             </div>
             <div className="flex items-end">
-              <Button variant="ghost" size="sm" onClick={() => { setFilters({ status: "all", source: "all" }); setPage(1); }}>
+              <Button variant="ghost" size="sm" onClick={() => { setFilters({ status: "all", source: "all", irrelevant: "" }); setPage(1); }}>
                 <X className="w-3 h-3 mr-1" /> Clear
               </Button>
             </div>
