@@ -2198,6 +2198,7 @@ router.post("/leads", async (req, res) => {
       requiredStaff: data.requiredStaff || null,
       numberOfStaff: data.numberOfStaff ? parseInt(data.numberOfStaff) : null,
       responsiblePerson: data.responsiblePerson || null,
+      initialRequirements: data.initialRequirements || null,
     });
     res.status(201).json(lead);
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
@@ -2219,6 +2220,7 @@ router.put("/leads/:id", async (req, res) => {
       requiredStaff: data.requiredStaff || null,
       numberOfStaff: data.numberOfStaff ? parseInt(data.numberOfStaff) : null,
       responsiblePerson: data.responsiblePerson || null,
+      initialRequirements: data.initialRequirements || null,
       updatedAt: new Date(),
     }, eq(leadsTable.id, id));
     if (!updated) return res.status(404).json({ error: "Lead not found" });
@@ -2266,6 +2268,7 @@ router.post("/leads/import", upload.single("file"), async (req: any, res) => {
       else if (k.includes("requiredstaff") || k.includes("stafftype") || k.includes("position")) headerMap[key] = "requiredStaff";
       else if (k.includes("numberofstaff") || k.includes("staffcount") || k.includes("quantity") || k.includes("noofstaff")) headerMap[key] = "numberOfStaff";
       else if (k.includes("responsible") || k.includes("assignedto") || k.includes("assignee")) headerMap[key] = "responsiblePerson";
+      else if (k.includes("initialrequirement") || k.includes("requirement")) headerMap[key] = "initialRequirements";
     }
 
     let imported = 0;
@@ -2296,6 +2299,7 @@ router.post("/leads/import", upload.single("file"), async (req: any, res) => {
           requiredStaff: mapped.requiredStaff || null,
           numberOfStaff: mapped.numberOfStaff ? parseInt(mapped.numberOfStaff) : null,
           responsiblePerson: mapped.responsiblePerson || null,
+          initialRequirements: mapped.initialRequirements || null,
         });
         imported++;
       } catch (err: any) {

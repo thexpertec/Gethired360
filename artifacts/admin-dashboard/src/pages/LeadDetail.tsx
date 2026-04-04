@@ -198,6 +198,7 @@ export default function LeadDetail() {
       source: lead.source || "",
       note: lead.note || "",
       responsiblePerson: lead.responsiblePerson || "",
+      initialRequirements: lead.initialRequirements || "",
     });
     setEditingLead(true);
   };
@@ -360,6 +361,10 @@ export default function LeadDetail() {
               </div>
             </div>
             <div className="mt-4">
+              <label className="block text-xs font-medium text-slate-600 mb-1.5">Initial Requirements</label>
+              <textarea className="w-full border rounded-lg px-3 py-2 text-sm min-h-[60px] focus:outline-none focus:ring-2 focus:ring-primary/20" value={leadForm.initialRequirements || ""} onChange={(e: any) => setLeadForm({ ...leadForm, initialRequirements: e.target.value })} placeholder="Initial requirements from this lead..." />
+            </div>
+            <div className="mt-4">
               <label className="block text-xs font-medium text-slate-600 mb-1.5">Note</label>
               <textarea className="w-full border rounded-lg px-3 py-2 text-sm min-h-[80px] focus:outline-none focus:ring-2 focus:ring-primary/20" value={leadForm.note} onChange={(e: any) => setLeadForm({ ...leadForm, note: e.target.value })} />
             </div>
@@ -406,8 +411,17 @@ export default function LeadDetail() {
                 <span className="text-slate-500 text-xs">Created {formatDate(lead.createdAt)}</span>
               </div>
             </div>
+            {lead.initialRequirements && (
+              <div className="mt-3">
+                <span className="text-xs font-medium text-slate-500">Initial Requirements</span>
+                <div className="mt-1 p-3 bg-blue-50 rounded-lg text-sm text-slate-700 whitespace-pre-wrap">{lead.initialRequirements}</div>
+              </div>
+            )}
             {lead.note && (
-              <div className="mt-3 p-3 bg-slate-50 rounded-lg text-sm text-slate-600 whitespace-pre-wrap">{lead.note}</div>
+              <div className="mt-3">
+                <span className="text-xs font-medium text-slate-500">Note</span>
+                <div className="mt-1 p-3 bg-slate-50 rounded-lg text-sm text-slate-600 whitespace-pre-wrap">{lead.note}</div>
+              </div>
             )}
           </div>
         )}
