@@ -268,6 +268,7 @@ export default function LeadDetail() {
           <ArrowLeft className="w-5 h-5" />
         </button>
         <div className="flex-1">
+          <p className="text-xs font-mono text-slate-400 mb-0.5">GH-Lead-{String(lead.id).padStart(4, "0")}</p>
           <h1 className="text-xl font-bold text-slate-800">{lead.name}</h1>
           {lead.companyName && <p className="text-sm text-slate-500">{lead.companyName}</p>}
         </div>

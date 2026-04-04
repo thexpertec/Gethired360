@@ -558,6 +558,7 @@ export default function Leads() {
             <thead>
               <tr className="border-b bg-slate-50/80">
                 <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3 w-8"></th>
+                <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Lead ID</th>
                 <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Name</th>
                 <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Company</th>
                 <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">City</th>
@@ -572,9 +573,9 @@ export default function Leads() {
               </tr>
             </thead>
             {isLoading ? (
-              <tbody><tr><td colSpan={12} className="text-center py-12 text-slate-400">Loading...</td></tr></tbody>
+              <tbody><tr><td colSpan={13} className="text-center py-12 text-slate-400">Loading...</td></tr></tbody>
             ) : leads.length === 0 ? (
-              <tbody><tr><td colSpan={12} className="text-center py-12 text-slate-400">No leads found</td></tr></tbody>
+              <tbody><tr><td colSpan={13} className="text-center py-12 text-slate-400">No leads found</td></tr></tbody>
             ) : leads.map((lead: any) => (
               <tbody key={lead.id} className="divide-y">
                 <tr className={`transition-colors border-b ${lead.isIrrelevant ? "bg-red-50 hover:bg-red-100/70" : "hover:bg-slate-50/50"}`}>
@@ -587,6 +588,7 @@ export default function Leads() {
                         {expandedReqs === lead.id ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                       </button>
                     </td>
+                    <td className="px-4 py-3 text-xs font-mono text-slate-500 whitespace-nowrap">GH-Lead-{String(lead.id).padStart(4, "0")}</td>
                     <td className="px-4 py-3 text-sm font-medium text-primary hover:underline cursor-pointer" onClick={() => navigate(`/leads/${lead.id}`)}>{lead.name}</td>
                     <td className="px-4 py-3 text-sm text-slate-600">{lead.companyName || "—"}</td>
                     <td className="px-4 py-3 text-sm text-slate-600">{lead.city || "—"}</td>
