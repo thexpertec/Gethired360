@@ -135,9 +135,8 @@ export const api = {
   importLeads: async (file: File) => {
     const formData = new FormData();
     formData.append("file", file);
-    const token = localStorage.getItem("admin_token");
-    const base = import.meta.env.VITE_API_URL || `${import.meta.env.BASE_URL}api/admin`;
-    const res = await fetch(`${base}/leads/import`, {
+    const token = getToken();
+    const res = await fetch(`${API_BASE}/leads/import`, {
       method: "POST",
       headers: token ? { Authorization: `Bearer ${token}` } : {},
       body: formData,
