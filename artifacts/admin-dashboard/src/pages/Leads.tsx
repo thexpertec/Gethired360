@@ -1,5 +1,6 @@
 import { useState, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -232,6 +233,7 @@ function RequirementsPanel({ leadId }: { leadId: number }) {
 export default function Leads() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, navigate] = useLocation();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [showForm, setShowForm] = useState(false);
@@ -566,7 +568,7 @@ export default function Leads() {
                         {expandedReqs === lead.id ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                       </button>
                     </td>
-                    <td className="px-4 py-3 text-sm font-medium text-slate-800">{lead.name}</td>
+                    <td className="px-4 py-3 text-sm font-medium text-primary hover:underline cursor-pointer" onClick={() => navigate(`/leads/${lead.id}`)}>{lead.name}</td>
                     <td className="px-4 py-3 text-sm text-slate-600">{lead.companyName || "—"}</td>
                     <td className="px-4 py-3 text-sm text-slate-600">{lead.city || "—"}</td>
                     <td className="px-4 py-3 text-sm text-slate-600">{lead.phone || "—"}</td>

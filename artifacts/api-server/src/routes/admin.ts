@@ -30,6 +30,7 @@ import {
   leadsTable,
   leadResponsiblePersonsTable,
   leadRequirementsTable,
+  leadCallLogsTable,
 } from "@workspace/db";
 import { eq, and, like, or, sql, desc, asc, count, inArray, isNotNull } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -2154,6 +2155,23 @@ router.delete("/leads/responsible-persons/:id", async (req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
 
+router.get("/leads/upcoming-reminders", async (_req, res) => {
+  try {
+    const logs = await db.select({
+      callLog: leadCallLogsTable,
+      leadName: leadsTable.name,
+      leadCompany: leadsTable.companyName,
+      leadPhone: leadsTable.phone,
+    })
+    .from(leadCallLogsTable)
+    .innerJoin(leadsTable, eq(leadCallLogsTable.leadId, leadsTable.id))
+    .where(isNotNull(leadCallLogsTable.nextCallDate))
+    .orderBy(asc(leadCallLogsTable.nextCallDate))
+    .limit(50);
+    res.json(logs);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
 router.get("/leads/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
@@ -2211,6 +2229,7 @@ router.put("/leads/:id", async (req, res) => {
 router.delete("/leads/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
+    await db.delete(leadCallLogsTable).where(eq(leadCallLogsTable.leadId, id));
     await db.delete(leadRequirementsTable).where(eq(leadRequirementsTable.leadId, id));
     await db.delete(leadsTable).where(eq(leadsTable.id, id));
     res.json({ success: true });
@@ -2344,6 +2363,68 @@ router.delete("/leads/:id/requirements/:reqId", async (req, res) => {
     const reqId = parseInt(req.params.reqId);
     if (isNaN(leadId) || isNaN(reqId)) return res.status(400).json({ error: "Invalid IDs" });
     await db.delete(leadRequirementsTable).where(and(eq(leadRequirementsTable.id, reqId), eq(leadRequirementsTable.leadId, leadId)));
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/leads/:id/call-logs", async (req, res) => {
+  try {
+    const leadId = parseInt(req.params.id);
+    if (isNaN(leadId)) return res.status(400).json({ error: "Invalid lead ID" });
+    const logs = await db.select().from(leadCallLogsTable)
+      .where(eq(leadCallLogsTable.leadId, leadId))
+      .orderBy(desc(leadCallLogsTable.callDate));
+    res.json(logs);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/leads/:id/call-logs", async (req, res) => {
+  try {
+    const leadId = parseInt(req.params.id);
+    if (isNaN(leadId)) return res.status(400).json({ error: "Invalid lead ID" });
+    const { callDate, duration, contactPerson, outcome, notes, nextCallDate, nextCallNotes, calledBy } = req.body;
+    const log = await insertAndReturn(leadCallLogsTable, {
+      leadId,
+      callDate: callDate ? new Date(callDate) : new Date(),
+      duration: duration || null,
+      contactPerson: contactPerson || null,
+      outcome: outcome || null,
+      notes: notes || null,
+      nextCallDate: nextCallDate ? new Date(nextCallDate) : null,
+      nextCallNotes: nextCallNotes || null,
+      calledBy: calledBy || null,
+    });
+    res.status(201).json(log);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/leads/:id/call-logs/:logId", async (req, res) => {
+  try {
+    const leadId = parseInt(req.params.id);
+    const logId = parseInt(req.params.logId);
+    if (isNaN(leadId) || isNaN(logId)) return res.status(400).json({ error: "Invalid IDs" });
+    const { callDate, duration, contactPerson, outcome, notes, nextCallDate, nextCallNotes, calledBy } = req.body;
+    const [updated] = await db.update(leadCallLogsTable).set({
+      callDate: callDate ? new Date(callDate) : undefined,
+      duration: duration || null,
+      contactPerson: contactPerson || null,
+      outcome: outcome || null,
+      notes: notes || null,
+      nextCallDate: nextCallDate ? new Date(nextCallDate) : null,
+      nextCallNotes: nextCallNotes || null,
+      calledBy: calledBy || null,
+    }).where(and(eq(leadCallLogsTable.id, logId), eq(leadCallLogsTable.leadId, leadId))).returning();
+    if (!updated) return res.status(404).json({ error: "Call log not found" });
+    res.json(updated);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.delete("/leads/:id/call-logs/:logId", async (req, res) => {
+  try {
+    const leadId = parseInt(req.params.id);
+    const logId = parseInt(req.params.logId);
+    if (isNaN(leadId) || isNaN(logId)) return res.status(400).json({ error: "Invalid IDs" });
+    await db.delete(leadCallLogsTable).where(and(eq(leadCallLogsTable.id, logId), eq(leadCallLogsTable.leadId, leadId)));
     res.json({ success: true });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });

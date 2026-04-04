@@ -171,6 +171,20 @@ export const leadRequirementsTable = pgTable("lead_requirements", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+export const leadCallLogsTable = pgTable("lead_call_logs", {
+  id: serial("id").primaryKey(),
+  leadId: integer("lead_id").notNull(),
+  callDate: timestamp("call_date").notNull().defaultNow(),
+  duration: varchar("duration", { length: 50 }),
+  contactPerson: varchar("contact_person", { length: 255 }),
+  outcome: varchar("outcome", { length: 100 }),
+  notes: text("notes"),
+  nextCallDate: timestamp("next_call_date"),
+  nextCallNotes: text("next_call_notes"),
+  calledBy: varchar("called_by", { length: 255 }),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export const leadResponsiblePersonsTable = pgTable("lead_responsible_persons", {
   id: serial("id").primaryKey(),
   name: varchar("name", { length: 255 }).notNull().unique(),
