@@ -7,8 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import {
   Search, ChevronLeft, ChevronRight, Plus, Pencil, Trash2, X, Filter,
-  Users, UserPlus, Building2, Phone, Mail, MapPin, FileText, MoreHorizontal,
-  ArrowUpDown, Target, TrendingUp, Upload, UserCheck,
+  Target, Upload, UserCheck, ChevronDown, ChevronUp, ClipboardList,
 } from "lucide-react";
 
 const LEAD_STATUSES = ["New", "Contacted", "Qualified", "Proposal", "Negotiation", "Won", "Lost"];
@@ -16,6 +15,8 @@ const LEAD_SOURCES = [
   "Website", "Referral", "LinkedIn", "Facebook", "Instagram", "Twitter/X", "TikTok", "WhatsApp", "YouTube",
   "Cold Call", "Email Campaign", "Job Portal", "Walk-in", "Other",
 ];
+const URGENCY_OPTIONS = ["Low", "Medium", "High", "Urgent"];
+const JOB_TYPE_OPTIONS = ["Onsite", "Remote", "Hybrid", "Contract", "Part-time", "Full-time"];
 
 const STATUS_COLORS: Record<string, string> = {
   New: "bg-blue-100 text-blue-700",
@@ -29,9 +30,204 @@ const STATUS_COLORS: Record<string, string> = {
 
 const emptyForm = {
   name: "", companyName: "", city: "", phone: "", email: "",
-  status: "New", source: "", note: "", requiredStaff: "", numberOfStaff: "",
-  responsiblePerson: "",
+  status: "New", source: "", note: "", responsiblePerson: "",
 };
+
+const emptyReqForm = {
+  requiredStaff: "", numberOfStaff: "", urgency: "", typeOfJob: "", location: "", packagePreferences: "",
+};
+
+function RequirementsPanel({ leadId }: { leadId: number }) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [editingReqId, setEditingReqId] = useState<number | null>(null);
+  const [reqForm, setReqForm] = useState(emptyReqForm);
+  const [deleteReqConfirm, setDeleteReqConfirm] = useState<number | null>(null);
+
+  const { data: requirements = [], isLoading } = useQuery({
+    queryKey: ["leadRequirements", leadId],
+    queryFn: () => api.getLeadRequirements(leadId),
+  });
+
+  const createReqMutation = useMutation({
+    mutationFn: (data: any) => api.createLeadRequirement(leadId, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["leadRequirements", leadId] });
+      toast({ title: "Requirement added" });
+      setReqForm(emptyReqForm);
+      setShowAddForm(false);
+    },
+    onError: () => toast({ title: "Failed to add requirement", variant: "destructive" }),
+  });
+
+  const updateReqMutation = useMutation({
+    mutationFn: ({ reqId, data }: { reqId: number; data: any }) => api.updateLeadRequirement(leadId, reqId, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["leadRequirements", leadId] });
+      toast({ title: "Requirement updated" });
+      setReqForm(emptyReqForm);
+      setEditingReqId(null);
+    },
+    onError: () => toast({ title: "Failed to update requirement", variant: "destructive" }),
+  });
+
+  const deleteReqMutation = useMutation({
+    mutationFn: (reqId: number) => api.deleteLeadRequirement(leadId, reqId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["leadRequirements", leadId] });
+      toast({ title: "Requirement deleted" });
+      setDeleteReqConfirm(null);
+    },
+    onError: () => toast({ title: "Failed to delete requirement", variant: "destructive" }),
+  });
+
+  const handleEditReq = (req: any) => {
+    setEditingReqId(req.id);
+    setReqForm({
+      requiredStaff: req.requiredStaff || "",
+      numberOfStaff: req.numberOfStaff != null ? String(req.numberOfStaff) : "",
+      urgency: req.urgency || "",
+      typeOfJob: req.typeOfJob || "",
+      location: req.location || "",
+      packagePreferences: req.packagePreferences || "",
+    });
+    setShowAddForm(false);
+  };
+
+  const handleSubmitReq = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (editingReqId) {
+      updateReqMutation.mutate({ reqId: editingReqId, data: reqForm });
+    } else {
+      createReqMutation.mutate(reqForm);
+    }
+  };
+
+  const cancelReqForm = () => {
+    setReqForm(emptyReqForm);
+    setEditingReqId(null);
+    setShowAddForm(false);
+  };
+
+  const isFormOpen = showAddForm || editingReqId !== null;
+
+  return (
+    <div className="bg-slate-50/70 px-4 py-3 border-t">
+      <div className="flex items-center justify-between mb-2">
+        <h4 className="text-xs font-semibold text-slate-600 uppercase tracking-wide flex items-center gap-1.5">
+          <ClipboardList className="w-3.5 h-3.5" /> Requirements ({(requirements as any[]).length})
+        </h4>
+        {!isFormOpen && (
+          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => { setShowAddForm(true); setEditingReqId(null); setReqForm(emptyReqForm); }}>
+            <Plus className="w-3 h-3 mr-1" /> Add Row
+          </Button>
+        )}
+      </div>
+
+      {(requirements as any[]).length > 0 && (
+        <div className="overflow-x-auto mb-2">
+          <table className="w-full min-w-[700px] text-xs">
+            <thead>
+              <tr className="border-b bg-white/60">
+                <th className="text-left font-semibold text-slate-500 px-2 py-1.5 w-10">Sr</th>
+                <th className="text-left font-semibold text-slate-500 px-2 py-1.5">Required Staff</th>
+                <th className="text-left font-semibold text-slate-500 px-2 py-1.5 w-16">No.</th>
+                <th className="text-left font-semibold text-slate-500 px-2 py-1.5">Urgency</th>
+                <th className="text-left font-semibold text-slate-500 px-2 py-1.5">Type of Job</th>
+                <th className="text-left font-semibold text-slate-500 px-2 py-1.5">Location</th>
+                <th className="text-left font-semibold text-slate-500 px-2 py-1.5">Package Preferences</th>
+                <th className="text-center font-semibold text-slate-500 px-2 py-1.5 w-20">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {(requirements as any[]).map((req: any) => (
+                <tr key={req.id} className="hover:bg-white/50">
+                  <td className="px-2 py-1.5 text-slate-500 font-medium">{req.srNo}</td>
+                  <td className="px-2 py-1.5 text-slate-700">{req.requiredStaff || "—"}</td>
+                  <td className="px-2 py-1.5 text-slate-700">{req.numberOfStaff ?? "—"}</td>
+                  <td className="px-2 py-1.5">
+                    {req.urgency ? (
+                      <Badge className={`text-[10px] ${req.urgency === "Urgent" ? "bg-red-100 text-red-700" : req.urgency === "High" ? "bg-orange-100 text-orange-700" : req.urgency === "Medium" ? "bg-yellow-100 text-yellow-700" : "bg-green-100 text-green-700"}`}>
+                        {req.urgency}
+                      </Badge>
+                    ) : "—"}
+                  </td>
+                  <td className="px-2 py-1.5 text-slate-700">{req.typeOfJob || "—"}</td>
+                  <td className="px-2 py-1.5 text-slate-700">{req.location || "—"}</td>
+                  <td className="px-2 py-1.5 text-slate-600 max-w-[150px] truncate" title={req.packagePreferences || ""}>{req.packagePreferences || "—"}</td>
+                  <td className="px-2 py-1.5 text-center">
+                    <div className="flex items-center justify-center gap-0.5">
+                      <button onClick={() => handleEditReq(req)} className="p-1 rounded hover:bg-slate-200 text-slate-500 hover:text-blue-600" title="Edit">
+                        <Pencil className="w-3 h-3" />
+                      </button>
+                      {deleteReqConfirm === req.id ? (
+                        <div className="flex items-center gap-0.5">
+                          <button onClick={() => deleteReqMutation.mutate(req.id)} className="px-1.5 py-0.5 text-[10px] bg-red-500 text-white rounded">Yes</button>
+                          <button onClick={() => setDeleteReqConfirm(null)} className="px-1.5 py-0.5 text-[10px] bg-slate-200 rounded">No</button>
+                        </div>
+                      ) : (
+                        <button onClick={() => setDeleteReqConfirm(req.id)} className="p-1 rounded hover:bg-red-50 text-slate-500 hover:text-red-600" title="Delete">
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {isLoading && <p className="text-xs text-slate-400 py-2">Loading requirements...</p>}
+
+      {isFormOpen && (
+        <form onSubmit={handleSubmitReq} className="bg-white rounded-lg border p-3 mt-2">
+          <p className="text-xs font-semibold text-slate-700 mb-2">{editingReqId ? "Edit Requirement" : "Add Requirement"}</p>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2">
+            <div>
+              <label className="block text-[10px] font-medium text-slate-500 mb-1">Required Staff</label>
+              <Input className="h-7 text-xs" value={reqForm.requiredStaff} onChange={e => setReqForm({ ...reqForm, requiredStaff: e.target.value })} placeholder="e.g. Software Engineers" />
+            </div>
+            <div>
+              <label className="block text-[10px] font-medium text-slate-500 mb-1">Number of Staff</label>
+              <Input type="number" className="h-7 text-xs" value={reqForm.numberOfStaff} onChange={e => setReqForm({ ...reqForm, numberOfStaff: e.target.value })} placeholder="e.g. 5" min="0" />
+            </div>
+            <div>
+              <label className="block text-[10px] font-medium text-slate-500 mb-1">Urgency</label>
+              <select className="w-full h-7 text-xs border rounded-md px-2 bg-white" value={reqForm.urgency} onChange={e => setReqForm({ ...reqForm, urgency: e.target.value })}>
+                <option value="">Select</option>
+                {URGENCY_OPTIONS.map(u => <option key={u} value={u}>{u}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[10px] font-medium text-slate-500 mb-1">Type of Job</label>
+              <select className="w-full h-7 text-xs border rounded-md px-2 bg-white" value={reqForm.typeOfJob} onChange={e => setReqForm({ ...reqForm, typeOfJob: e.target.value })}>
+                <option value="">Select</option>
+                {JOB_TYPE_OPTIONS.map(j => <option key={j} value={j}>{j}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[10px] font-medium text-slate-500 mb-1">Location (if onsite)</label>
+              <Input className="h-7 text-xs" value={reqForm.location} onChange={e => setReqForm({ ...reqForm, location: e.target.value })} placeholder="e.g. Karachi" />
+            </div>
+            <div>
+              <label className="block text-[10px] font-medium text-slate-500 mb-1">Package Preferences</label>
+              <Input className="h-7 text-xs" value={reqForm.packagePreferences} onChange={e => setReqForm({ ...reqForm, packagePreferences: e.target.value })} placeholder="e.g. 50k-80k PKR" />
+            </div>
+          </div>
+          <div className="flex justify-end gap-1.5 mt-2">
+            <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={cancelReqForm}>Cancel</Button>
+            <Button type="submit" size="sm" className="h-7 text-xs" disabled={createReqMutation.isPending || updateReqMutation.isPending}>
+              {editingReqId ? "Update" : "Add"}
+            </Button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}
 
 export default function Leads() {
   const { toast } = useToast();
@@ -45,6 +241,7 @@ export default function Leads() {
   const [filters, setFilters] = useState({ status: "all", source: "all" });
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
   const [expandedNote, setExpandedNote] = useState<number | null>(null);
+  const [expandedReqs, setExpandedReqs] = useState<number | null>(null);
   const [showImport, setShowImport] = useState(false);
   const [newPersonName, setNewPersonName] = useState("");
   const [showAddPerson, setShowAddPerson] = useState(false);
@@ -117,8 +314,6 @@ export default function Leads() {
       status: lead.status || "New",
       source: lead.source || "",
       note: lead.note || "",
-      requiredStaff: lead.requiredStaff || "",
-      numberOfStaff: lead.numberOfStaff != null ? String(lead.numberOfStaff) : "",
       responsiblePerson: lead.responsiblePerson || "",
     });
     setShowForm(true);
@@ -170,7 +365,7 @@ export default function Leads() {
             <button onClick={() => setShowImport(false)} className="text-blue-400 hover:text-blue-600"><X className="w-4 h-4" /></button>
           </div>
           <p className="text-xs text-blue-600 mb-3">
-            Upload an Excel file (.xlsx, .xls) with columns: Name, Company Name, City, Phone, Email, Status, Source, Note, Required Staff, Number of Staff, Responsible Person.
+            Upload an Excel file (.xlsx, .xls) with columns: Name, Company Name, City, Phone, Email, Status, Source, Note, Responsible Person.
             The system will auto-detect column headers. Name and Phone are required for each row.
           </p>
           <div className="flex gap-2 items-center">
@@ -287,14 +482,6 @@ export default function Leads() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1.5">Required Staff</label>
-                <Input value={form.requiredStaff} onChange={e => setForm({ ...form, requiredStaff: e.target.value })} placeholder="e.g. Software Engineers" />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1.5">Number of Staff</label>
-                <Input type="number" value={form.numberOfStaff} onChange={e => setForm({ ...form, numberOfStaff: e.target.value })} placeholder="e.g. 5" min="0" />
-              </div>
-              <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1.5">Responsible Person</label>
                 <div className="flex gap-1.5">
                   <select className="w-full h-9 text-sm border rounded-md px-3 bg-white" value={form.responsiblePerson} onChange={e => setForm({ ...form, responsiblePerson: e.target.value })}>
@@ -331,9 +518,10 @@ export default function Leads() {
 
       <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1200px]">
+          <table className="w-full min-w-[1100px]">
             <thead>
               <tr className="border-b bg-slate-50/80">
+                <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3 w-8"></th>
                 <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Name</th>
                 <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Company</th>
                 <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">City</th>
@@ -341,79 +529,84 @@ export default function Leads() {
                 <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Email</th>
                 <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Status</th>
                 <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Source</th>
-                <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Staff</th>
                 <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Responsible</th>
                 <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Note</th>
                 <th className="text-center text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y">
-              {isLoading ? (
-                <tr><td colSpan={11} className="text-center py-12 text-slate-400">Loading...</td></tr>
-              ) : leads.length === 0 ? (
-                <tr><td colSpan={11} className="text-center py-12 text-slate-400">No leads found</td></tr>
-              ) : leads.map((lead: any) => (
-                <tr key={lead.id} className="hover:bg-slate-50/50 transition-colors">
-                  <td className="px-4 py-3 text-sm font-medium text-slate-800">{lead.name}</td>
-                  <td className="px-4 py-3 text-sm text-slate-600">{lead.companyName || "—"}</td>
-                  <td className="px-4 py-3 text-sm text-slate-600">{lead.city || "—"}</td>
-                  <td className="px-4 py-3 text-sm text-slate-600">{lead.phone || "—"}</td>
-                  <td className="px-4 py-3 text-sm text-slate-600">{lead.email || "—"}</td>
-                  <td className="px-4 py-3">
-                    <Badge className={`text-[11px] font-medium ${STATUS_COLORS[lead.status] || "bg-slate-100 text-slate-600"}`}>
-                      {lead.status}
-                    </Badge>
-                  </td>
-                  <td className="px-4 py-3 text-sm text-slate-600">{lead.source || "—"}</td>
-                  <td className="px-4 py-3 text-sm text-slate-600">
-                    {lead.requiredStaff ? (
-                      <div>
-                        <span className="text-xs text-slate-500">{lead.requiredStaff}</span>
-                        {lead.numberOfStaff != null && <span className="text-xs font-semibold text-slate-700 ml-1">({lead.numberOfStaff})</span>}
-                      </div>
-                    ) : lead.numberOfStaff != null ? (
-                      <span className="text-xs font-semibold text-slate-700">{lead.numberOfStaff}</span>
-                    ) : "—"}
-                  </td>
-                  <td className="px-4 py-3 text-sm text-slate-600">
-                    {lead.responsiblePerson ? (
-                      <Badge variant="outline" className="text-[11px] font-medium">
-                        <UserCheck className="w-3 h-3 mr-1" />{lead.responsiblePerson}
+            {isLoading ? (
+              <tbody><tr><td colSpan={11} className="text-center py-12 text-slate-400">Loading...</td></tr></tbody>
+            ) : leads.length === 0 ? (
+              <tbody><tr><td colSpan={11} className="text-center py-12 text-slate-400">No leads found</td></tr></tbody>
+            ) : leads.map((lead: any) => (
+              <tbody key={lead.id} className="divide-y">
+                <tr className="hover:bg-slate-50/50 transition-colors border-b">
+                    <td className="px-4 py-3">
+                      <button
+                        onClick={() => setExpandedReqs(expandedReqs === lead.id ? null : lead.id)}
+                        className="p-0.5 rounded hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition-colors"
+                        title="Toggle requirements"
+                      >
+                        {expandedReqs === lead.id ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                      </button>
+                    </td>
+                    <td className="px-4 py-3 text-sm font-medium text-slate-800">{lead.name}</td>
+                    <td className="px-4 py-3 text-sm text-slate-600">{lead.companyName || "—"}</td>
+                    <td className="px-4 py-3 text-sm text-slate-600">{lead.city || "—"}</td>
+                    <td className="px-4 py-3 text-sm text-slate-600">{lead.phone || "—"}</td>
+                    <td className="px-4 py-3 text-sm text-slate-600">{lead.email || "—"}</td>
+                    <td className="px-4 py-3">
+                      <Badge className={`text-[11px] font-medium ${STATUS_COLORS[lead.status] || "bg-slate-100 text-slate-600"}`}>
+                        {lead.status}
                       </Badge>
-                    ) : "—"}
-                  </td>
-                  <td className="px-4 py-3 text-sm text-slate-500 max-w-[180px]">
-                    {lead.note ? (
-                      <div>
-                        <span className="line-clamp-1 cursor-pointer" onClick={() => setExpandedNote(expandedNote === lead.id ? null : lead.id)}>
-                          {lead.note}
-                        </span>
-                        {expandedNote === lead.id && (
-                          <div className="mt-1 p-2 bg-slate-50 rounded text-xs text-slate-600 whitespace-pre-wrap">{lead.note}</div>
+                    </td>
+                    <td className="px-4 py-3 text-sm text-slate-600">{lead.source || "—"}</td>
+                    <td className="px-4 py-3 text-sm text-slate-600">
+                      {lead.responsiblePerson ? (
+                        <Badge variant="outline" className="text-[11px] font-medium">
+                          <UserCheck className="w-3 h-3 mr-1" />{lead.responsiblePerson}
+                        </Badge>
+                      ) : "—"}
+                    </td>
+                    <td className="px-4 py-3 text-sm text-slate-500 max-w-[180px]">
+                      {lead.note ? (
+                        <div>
+                          <span className="line-clamp-1 cursor-pointer" onClick={() => setExpandedNote(expandedNote === lead.id ? null : lead.id)}>
+                            {lead.note}
+                          </span>
+                          {expandedNote === lead.id && (
+                            <div className="mt-1 p-2 bg-slate-50 rounded text-xs text-slate-600 whitespace-pre-wrap">{lead.note}</div>
+                          )}
+                        </div>
+                      ) : "—"}
+                    </td>
+                    <td className="px-4 py-3 text-center">
+                      <div className="flex items-center justify-center gap-1">
+                        <button onClick={() => handleEdit(lead)} className="p-1.5 rounded-md hover:bg-slate-100 text-slate-500 hover:text-blue-600 transition-colors" title="Edit">
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        {deleteConfirm === lead.id ? (
+                          <div className="flex items-center gap-1">
+                            <button onClick={() => deleteMutation.mutate(lead.id)} className="px-2 py-1 text-xs bg-red-500 text-white rounded hover:bg-red-600">Yes</button>
+                            <button onClick={() => setDeleteConfirm(null)} className="px-2 py-1 text-xs bg-slate-200 rounded hover:bg-slate-300">No</button>
+                          </div>
+                        ) : (
+                          <button onClick={() => setDeleteConfirm(lead.id)} className="p-1.5 rounded-md hover:bg-red-50 text-slate-500 hover:text-red-600 transition-colors" title="Delete">
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
                         )}
                       </div>
-                    ) : "—"}
-                  </td>
-                  <td className="px-4 py-3 text-center">
-                    <div className="flex items-center justify-center gap-1">
-                      <button onClick={() => handleEdit(lead)} className="p-1.5 rounded-md hover:bg-slate-100 text-slate-500 hover:text-blue-600 transition-colors" title="Edit">
-                        <Pencil className="w-3.5 h-3.5" />
-                      </button>
-                      {deleteConfirm === lead.id ? (
-                        <div className="flex items-center gap-1">
-                          <button onClick={() => deleteMutation.mutate(lead.id)} className="px-2 py-1 text-xs bg-red-500 text-white rounded hover:bg-red-600">Yes</button>
-                          <button onClick={() => setDeleteConfirm(null)} className="px-2 py-1 text-xs bg-slate-200 rounded hover:bg-slate-300">No</button>
-                        </div>
-                      ) : (
-                        <button onClick={() => setDeleteConfirm(lead.id)} className="p-1.5 rounded-md hover:bg-red-50 text-slate-500 hover:text-red-600 transition-colors" title="Delete">
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
+                    </td>
+                  </tr>
+                  {expandedReqs === lead.id && (
+                    <tr>
+                      <td colSpan={11} className="p-0">
+                        <RequirementsPanel leadId={lead.id} />
+                      </td>
+                    </tr>
+                  )}
+              </tbody>
+            ))}
           </table>
         </div>
       </div>

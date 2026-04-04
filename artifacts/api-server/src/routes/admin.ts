@@ -29,6 +29,7 @@ import {
   proposalCommentsTable,
   leadsTable,
   leadResponsiblePersonsTable,
+  leadRequirementsTable,
 } from "@workspace/db";
 import { eq, and, like, or, sql, desc, asc, count, inArray, isNotNull } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -2210,6 +2211,7 @@ router.put("/leads/:id", async (req, res) => {
 router.delete("/leads/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
+    await db.delete(leadRequirementsTable).where(eq(leadRequirementsTable.leadId, id));
     await db.delete(leadsTable).where(eq(leadsTable.id, id));
     res.json({ success: true });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
@@ -2285,6 +2287,65 @@ router.post("/leads/import", upload.single("file"), async (req: any, res) => {
 
     res.json({ imported, skipped, total: rows.length, errors: errors.slice(0, 10) });
   } catch (e: any) { console.error(e); res.status(500).json({ error: e.message || "Failed to import" }); }
+});
+
+router.get("/leads/:id/requirements", async (req, res) => {
+  try {
+    const leadId = parseInt(req.params.id);
+    const requirements = await db.select().from(leadRequirementsTable)
+      .where(eq(leadRequirementsTable.leadId, leadId))
+      .orderBy(asc(leadRequirementsTable.srNo));
+    res.json(requirements);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/leads/:id/requirements", async (req, res) => {
+  try {
+    const leadId = parseInt(req.params.id);
+    const { requiredStaff, numberOfStaff, urgency, typeOfJob, location, packagePreferences } = req.body;
+    const existing = await db.select({ maxSr: sql<number>`COALESCE(MAX(${leadRequirementsTable.srNo}), 0)` })
+      .from(leadRequirementsTable).where(eq(leadRequirementsTable.leadId, leadId));
+    const srNo = (existing[0]?.maxSr || 0) + 1;
+    const requirement = await insertAndReturn(leadRequirementsTable, {
+      leadId, srNo,
+      requiredStaff: requiredStaff || null,
+      numberOfStaff: numberOfStaff ? parseInt(numberOfStaff) : null,
+      urgency: urgency || null,
+      typeOfJob: typeOfJob || null,
+      location: location || null,
+      packagePreferences: packagePreferences || null,
+    });
+    res.status(201).json(requirement);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/leads/:id/requirements/:reqId", async (req, res) => {
+  try {
+    const leadId = parseInt(req.params.id);
+    const reqId = parseInt(req.params.reqId);
+    if (isNaN(leadId) || isNaN(reqId)) return res.status(400).json({ error: "Invalid IDs" });
+    const { requiredStaff, numberOfStaff, urgency, typeOfJob, location, packagePreferences } = req.body;
+    const [updated] = await db.update(leadRequirementsTable).set({
+      requiredStaff: requiredStaff || null,
+      numberOfStaff: numberOfStaff ? parseInt(numberOfStaff) : null,
+      urgency: urgency || null,
+      typeOfJob: typeOfJob || null,
+      location: location || null,
+      packagePreferences: packagePreferences || null,
+    }).where(and(eq(leadRequirementsTable.id, reqId), eq(leadRequirementsTable.leadId, leadId))).returning();
+    if (!updated) return res.status(404).json({ error: "Requirement not found" });
+    res.json(updated);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.delete("/leads/:id/requirements/:reqId", async (req, res) => {
+  try {
+    const leadId = parseInt(req.params.id);
+    const reqId = parseInt(req.params.reqId);
+    if (isNaN(leadId) || isNaN(reqId)) return res.status(400).json({ error: "Invalid IDs" });
+    await db.delete(leadRequirementsTable).where(and(eq(leadRequirementsTable.id, reqId), eq(leadRequirementsTable.leadId, leadId)));
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
 
 export default router;

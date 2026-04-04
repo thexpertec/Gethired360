@@ -124,6 +124,10 @@ export const api = {
   getResponsiblePersons: () => request("/leads/responsible-persons"),
   createResponsiblePerson: (name: string) => request("/leads/responsible-persons", { method: "POST", body: JSON.stringify({ name }) }),
   deleteResponsiblePerson: (id: number) => request(`/leads/responsible-persons/${id}`, { method: "DELETE" }),
+  getLeadRequirements: (leadId: number) => request(`/leads/${leadId}/requirements`),
+  createLeadRequirement: (leadId: number, data: any) => request(`/leads/${leadId}/requirements`, { method: "POST", body: JSON.stringify(data) }),
+  updateLeadRequirement: (leadId: number, reqId: number, data: any) => request(`/leads/${leadId}/requirements/${reqId}`, { method: "PUT", body: JSON.stringify(data) }),
+  deleteLeadRequirement: (leadId: number, reqId: number) => request(`/leads/${leadId}/requirements/${reqId}`, { method: "DELETE" }),
   importLeads: async (file: File) => {
     const formData = new FormData();
     formData.append("file", file);

@@ -158,6 +158,19 @@ export const leadsTable = pgTable("leads", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
+export const leadRequirementsTable = pgTable("lead_requirements", {
+  id: serial("id").primaryKey(),
+  leadId: integer("lead_id").notNull(),
+  srNo: integer("sr_no").notNull(),
+  requiredStaff: varchar("required_staff", { length: 255 }),
+  numberOfStaff: integer("number_of_staff"),
+  urgency: varchar("urgency", { length: 50 }),
+  typeOfJob: varchar("type_of_job", { length: 100 }),
+  location: varchar("location", { length: 255 }),
+  packagePreferences: text("package_preferences"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export const leadResponsiblePersonsTable = pgTable("lead_responsible_persons", {
   id: serial("id").primaryKey(),
   name: varchar("name", { length: 255 }).notNull().unique(),
