@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -8,11 +8,14 @@ import { useToast } from "@/hooks/use-toast";
 import {
   Search, ChevronLeft, ChevronRight, Plus, Pencil, Trash2, X, Filter,
   Users, UserPlus, Building2, Phone, Mail, MapPin, FileText, MoreHorizontal,
-  ArrowUpDown, Target, TrendingUp,
+  ArrowUpDown, Target, TrendingUp, Upload, UserCheck,
 } from "lucide-react";
 
 const LEAD_STATUSES = ["New", "Contacted", "Qualified", "Proposal", "Negotiation", "Won", "Lost"];
-const LEAD_SOURCES = ["Website", "Referral", "LinkedIn", "Cold Call", "Email Campaign", "Job Portal", "Walk-in", "Social Media", "Other"];
+const LEAD_SOURCES = [
+  "Website", "Referral", "LinkedIn", "Facebook", "Instagram", "Twitter/X", "TikTok", "WhatsApp", "YouTube",
+  "Cold Call", "Email Campaign", "Job Portal", "Walk-in", "Other",
+];
 
 const STATUS_COLORS: Record<string, string> = {
   New: "bg-blue-100 text-blue-700",
@@ -27,6 +30,7 @@ const STATUS_COLORS: Record<string, string> = {
 const emptyForm = {
   name: "", companyName: "", city: "", phone: "", email: "",
   status: "New", source: "", note: "", requiredStaff: "", numberOfStaff: "",
+  responsiblePerson: "",
 };
 
 export default function Leads() {
@@ -41,6 +45,10 @@ export default function Leads() {
   const [filters, setFilters] = useState({ status: "all", source: "all" });
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
   const [expandedNote, setExpandedNote] = useState<number | null>(null);
+  const [showImport, setShowImport] = useState(false);
+  const [newPersonName, setNewPersonName] = useState("");
+  const [showAddPerson, setShowAddPerson] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const params: Record<string, string> = { page: String(page), limit: "20", search };
   if (filters.status !== "all") params.status = filters.status;
@@ -49,6 +57,11 @@ export default function Leads() {
   const { data, isLoading } = useQuery({
     queryKey: ["leads", page, search, filters],
     queryFn: () => api.getLeads(params),
+  });
+
+  const { data: responsiblePersons = [] } = useQuery({
+    queryKey: ["responsiblePersons"],
+    queryFn: () => api.getResponsiblePersons(),
   });
 
   const createMutation = useMutation({
@@ -69,7 +82,29 @@ export default function Leads() {
     onError: () => toast({ title: "Failed to delete lead", variant: "destructive" }),
   });
 
-  const resetForm = () => { setForm(emptyForm); setEditingId(null); setShowForm(false); };
+  const addPersonMutation = useMutation({
+    mutationFn: (name: string) => api.createResponsiblePerson(name),
+    onSuccess: (person: any) => {
+      queryClient.invalidateQueries({ queryKey: ["responsiblePersons"] });
+      setForm(f => ({ ...f, responsiblePerson: person.name }));
+      setNewPersonName("");
+      setShowAddPerson(false);
+      toast({ title: "Person added" });
+    },
+    onError: () => toast({ title: "Failed to add person", variant: "destructive" }),
+  });
+
+  const importMutation = useMutation({
+    mutationFn: (file: File) => api.importLeads(file),
+    onSuccess: (result: any) => {
+      queryClient.invalidateQueries({ queryKey: ["leads"] });
+      toast({ title: `Imported ${result.imported} leads (${result.skipped} skipped)` });
+      setShowImport(false);
+    },
+    onError: (err: any) => toast({ title: err.message || "Import failed", variant: "destructive" }),
+  });
+
+  const resetForm = () => { setForm(emptyForm); setEditingId(null); setShowForm(false); setShowAddPerson(false); };
 
   const handleEdit = (lead: any) => {
     setEditingId(lead.id);
@@ -84,6 +119,7 @@ export default function Leads() {
       note: lead.note || "",
       requiredStaff: lead.requiredStaff || "",
       numberOfStaff: lead.numberOfStaff != null ? String(lead.numberOfStaff) : "",
+      responsiblePerson: lead.responsiblePerson || "",
     });
     setShowForm(true);
   };
@@ -91,11 +127,19 @@ export default function Leads() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name) return toast({ title: "Name is required", variant: "destructive" });
+    if (!form.phone) return toast({ title: "Phone number is required", variant: "destructive" });
     if (editingId) {
       updateMutation.mutate({ id: editingId, data: form });
     } else {
       createMutation.mutate(form);
     }
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    importMutation.mutate(file);
+    e.target.value = "";
   };
 
   const leads = data?.leads || [];
@@ -109,10 +153,35 @@ export default function Leads() {
           <h1 className="text-xl font-bold text-slate-800">Leads</h1>
           <p className="text-sm text-slate-500">{data?.total ?? 0} total leads</p>
         </div>
-        <Button onClick={() => { resetForm(); setShowForm(true); }} className="bg-primary hover:bg-primary/90">
-          <Plus className="w-4 h-4 mr-1.5" /> Add Lead
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setShowImport(!showImport)}>
+            <Upload className="w-4 h-4 mr-1.5" /> Import Excel
+          </Button>
+          <Button onClick={() => { resetForm(); setShowForm(true); }} className="bg-primary hover:bg-primary/90">
+            <Plus className="w-4 h-4 mr-1.5" /> Add Lead
+          </Button>
+        </div>
       </div>
+
+      {showImport && (
+        <div className="bg-blue-50 rounded-xl border border-blue-200 p-4">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-sm font-semibold text-blue-800">Import Leads from Excel</h3>
+            <button onClick={() => setShowImport(false)} className="text-blue-400 hover:text-blue-600"><X className="w-4 h-4" /></button>
+          </div>
+          <p className="text-xs text-blue-600 mb-3">
+            Upload an Excel file (.xlsx, .xls) with columns: Name, Company Name, City, Phone, Email, Status, Source, Note, Required Staff, Number of Staff, Responsible Person.
+            The system will auto-detect column headers. Name and Phone are required for each row.
+          </p>
+          <div className="flex gap-2 items-center">
+            <input ref={fileInputRef} type="file" accept=".xlsx,.xls,.csv" onChange={handleFileUpload} className="hidden" />
+            <Button size="sm" onClick={() => fileInputRef.current?.click()} disabled={importMutation.isPending}>
+              <Upload className="w-3.5 h-3.5 mr-1.5" />
+              {importMutation.isPending ? "Importing..." : "Choose File"}
+            </Button>
+          </div>
+        </div>
+      )}
 
       {stats && (
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
@@ -197,7 +266,7 @@ export default function Leads() {
                 <Input value={form.city} onChange={e => setForm({ ...form, city: e.target.value })} placeholder="City" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1.5">Phone</label>
+                <label className="block text-xs font-medium text-slate-600 mb-1.5">Phone *</label>
                 <Input value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} placeholder="Phone number" />
               </div>
               <div>
@@ -225,6 +294,26 @@ export default function Leads() {
                 <label className="block text-xs font-medium text-slate-600 mb-1.5">Number of Staff</label>
                 <Input type="number" value={form.numberOfStaff} onChange={e => setForm({ ...form, numberOfStaff: e.target.value })} placeholder="e.g. 5" min="0" />
               </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1.5">Responsible Person</label>
+                <div className="flex gap-1.5">
+                  <select className="w-full h-9 text-sm border rounded-md px-3 bg-white" value={form.responsiblePerson} onChange={e => setForm({ ...form, responsiblePerson: e.target.value })}>
+                    <option value="">Select Person</option>
+                    {(responsiblePersons as any[]).map((p: any) => <option key={p.id} value={p.name}>{p.name}</option>)}
+                  </select>
+                  <Button type="button" variant="outline" size="sm" className="h-9 px-2 shrink-0" onClick={() => setShowAddPerson(!showAddPerson)} title="Add new person">
+                    <Plus className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+                {showAddPerson && (
+                  <div className="flex gap-1.5 mt-2">
+                    <Input value={newPersonName} onChange={e => setNewPersonName(e.target.value)} placeholder="New person name" className="h-8 text-sm" onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); if (newPersonName.trim()) addPersonMutation.mutate(newPersonName.trim()); } }} />
+                    <Button type="button" size="sm" className="h-8 px-2" disabled={!newPersonName.trim() || addPersonMutation.isPending} onClick={() => addPersonMutation.mutate(newPersonName.trim())}>
+                      Add
+                    </Button>
+                  </div>
+                )}
+              </div>
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 mb-1.5">Note</label>
@@ -242,7 +331,7 @@ export default function Leads() {
 
       <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1100px]">
+          <table className="w-full min-w-[1200px]">
             <thead>
               <tr className="border-b bg-slate-50/80">
                 <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Name</th>
@@ -253,15 +342,16 @@ export default function Leads() {
                 <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Status</th>
                 <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Source</th>
                 <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Staff</th>
+                <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Responsible</th>
                 <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Note</th>
                 <th className="text-center text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y">
               {isLoading ? (
-                <tr><td colSpan={10} className="text-center py-12 text-slate-400">Loading...</td></tr>
+                <tr><td colSpan={11} className="text-center py-12 text-slate-400">Loading...</td></tr>
               ) : leads.length === 0 ? (
-                <tr><td colSpan={10} className="text-center py-12 text-slate-400">No leads found</td></tr>
+                <tr><td colSpan={11} className="text-center py-12 text-slate-400">No leads found</td></tr>
               ) : leads.map((lead: any) => (
                 <tr key={lead.id} className="hover:bg-slate-50/50 transition-colors">
                   <td className="px-4 py-3 text-sm font-medium text-slate-800">{lead.name}</td>
@@ -285,7 +375,14 @@ export default function Leads() {
                       <span className="text-xs font-semibold text-slate-700">{lead.numberOfStaff}</span>
                     ) : "—"}
                   </td>
-                  <td className="px-4 py-3 text-sm text-slate-500 max-w-[200px]">
+                  <td className="px-4 py-3 text-sm text-slate-600">
+                    {lead.responsiblePerson ? (
+                      <Badge variant="outline" className="text-[11px] font-medium">
+                        <UserCheck className="w-3 h-3 mr-1" />{lead.responsiblePerson}
+                      </Badge>
+                    ) : "—"}
+                  </td>
+                  <td className="px-4 py-3 text-sm text-slate-500 max-w-[180px]">
                     {lead.note ? (
                       <div>
                         <span className="line-clamp-1 cursor-pointer" onClick={() => setExpandedNote(expandedNote === lead.id ? null : lead.id)}>

@@ -28,6 +28,7 @@ import {
   employerRequirementsTable,
   proposalCommentsTable,
   leadsTable,
+  leadResponsiblePersonsTable,
 } from "@workspace/db";
 import { eq, and, like, or, sql, desc, asc, count, inArray, isNotNull } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -2126,6 +2127,32 @@ router.get("/leads", async (req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
 
+router.get("/leads/responsible-persons", async (_req, res) => {
+  try {
+    const persons = await db.select().from(leadResponsiblePersonsTable).orderBy(asc(leadResponsiblePersonsTable.name));
+    res.json(persons);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/leads/responsible-persons", async (req, res) => {
+  try {
+    const { name } = req.body;
+    if (!name) return res.status(400).json({ error: "Name is required" });
+    const existing = await db.select().from(leadResponsiblePersonsTable).where(eq(leadResponsiblePersonsTable.name, name.trim()));
+    if (existing.length > 0) return res.json(existing[0]);
+    const person = await insertAndReturn(leadResponsiblePersonsTable, { name: name.trim() });
+    res.status(201).json(person);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.delete("/leads/responsible-persons/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    await db.delete(leadResponsiblePersonsTable).where(eq(leadResponsiblePersonsTable.id, id));
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
 router.get("/leads/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
@@ -2139,17 +2166,19 @@ router.post("/leads", async (req, res) => {
   try {
     const data = req.body;
     if (!data.name) return res.status(400).json({ error: "Name is required" });
+    if (!data.phone) return res.status(400).json({ error: "Phone is required" });
     const lead = await insertAndReturn(leadsTable, {
       name: data.name,
       companyName: data.companyName || null,
       city: data.city || null,
-      phone: data.phone || null,
+      phone: data.phone,
       email: data.email || null,
       status: data.status || "New",
       source: data.source || null,
       note: data.note || null,
       requiredStaff: data.requiredStaff || null,
       numberOfStaff: data.numberOfStaff ? parseInt(data.numberOfStaff) : null,
+      responsiblePerson: data.responsiblePerson || null,
     });
     res.status(201).json(lead);
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
@@ -2170,6 +2199,7 @@ router.put("/leads/:id", async (req, res) => {
       note: data.note || null,
       requiredStaff: data.requiredStaff || null,
       numberOfStaff: data.numberOfStaff ? parseInt(data.numberOfStaff) : null,
+      responsiblePerson: data.responsiblePerson || null,
       updatedAt: new Date(),
     }, eq(leadsTable.id, id));
     if (!updated) return res.status(404).json({ error: "Lead not found" });
@@ -2183,6 +2213,78 @@ router.delete("/leads/:id", async (req, res) => {
     await db.delete(leadsTable).where(eq(leadsTable.id, id));
     res.json({ success: true });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+import multer from "multer";
+import * as XLSX from "xlsx";
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
+
+router.post("/leads/import", upload.single("file"), async (req: any, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ error: "No file uploaded" });
+    const workbook = XLSX.read(req.file.buffer, { type: "buffer" });
+    const sheetName = workbook.SheetNames[0];
+    const sheet = workbook.Sheets[sheetName];
+    const rows: any[] = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+
+    if (rows.length === 0) return res.status(400).json({ error: "No data found in file" });
+
+    const headerMap: Record<string, string> = {};
+    const firstRow = rows[0];
+    const keys = Object.keys(firstRow);
+    for (const key of keys) {
+      const k = key.toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (k.includes("name") && !k.includes("company") && !k.includes("degree") && !k.includes("staff") && !k.includes("responsible")) headerMap[key] = "name";
+      else if (k.includes("company")) headerMap[key] = "companyName";
+      else if (k.includes("city") || k.includes("location")) headerMap[key] = "city";
+      else if (k.includes("phone") || k.includes("mobile") || k.includes("contact")) headerMap[key] = "phone";
+      else if (k.includes("email") || k.includes("mail")) headerMap[key] = "email";
+      else if (k.includes("status")) headerMap[key] = "status";
+      else if (k.includes("source")) headerMap[key] = "source";
+      else if (k.includes("note") || k.includes("remark") || k.includes("comment")) headerMap[key] = "note";
+      else if (k.includes("requiredstaff") || k.includes("stafftype") || k.includes("position")) headerMap[key] = "requiredStaff";
+      else if (k.includes("numberofstaff") || k.includes("staffcount") || k.includes("quantity") || k.includes("noofstaff")) headerMap[key] = "numberOfStaff";
+      else if (k.includes("responsible") || k.includes("assignedto") || k.includes("assignee")) headerMap[key] = "responsiblePerson";
+    }
+
+    let imported = 0;
+    let skipped = 0;
+    const errors: string[] = [];
+
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const mapped: Record<string, any> = {};
+      for (const [origKey, field] of Object.entries(headerMap)) {
+        mapped[field] = String(row[origKey] ?? "").trim();
+      }
+
+      if (!mapped.name && !mapped.phone) { skipped++; continue; }
+      if (!mapped.name) { errors.push(`Row ${i + 2}: Missing name`); skipped++; continue; }
+      if (!mapped.phone) { errors.push(`Row ${i + 2}: Missing phone`); skipped++; continue; }
+
+      try {
+        await insertAndReturn(leadsTable, {
+          name: mapped.name,
+          companyName: mapped.companyName || null,
+          city: mapped.city || null,
+          phone: mapped.phone,
+          email: mapped.email || null,
+          status: mapped.status || "New",
+          source: mapped.source || null,
+          note: mapped.note || null,
+          requiredStaff: mapped.requiredStaff || null,
+          numberOfStaff: mapped.numberOfStaff ? parseInt(mapped.numberOfStaff) : null,
+          responsiblePerson: mapped.responsiblePerson || null,
+        });
+        imported++;
+      } catch (err: any) {
+        errors.push(`Row ${i + 2}: ${err.message}`);
+        skipped++;
+      }
+    }
+
+    res.json({ imported, skipped, total: rows.length, errors: errors.slice(0, 10) });
+  } catch (e: any) { console.error(e); res.status(500).json({ error: e.message || "Failed to import" }); }
 });
 
 export default router;

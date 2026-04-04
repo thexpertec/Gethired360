@@ -121,4 +121,20 @@ export const api = {
   createLead: (data: any) => request("/leads", { method: "POST", body: JSON.stringify(data) }),
   updateLead: (id: number, data: any) => request(`/leads/${id}`, { method: "PUT", body: JSON.stringify(data) }),
   deleteLead: (id: number) => request(`/leads/${id}`, { method: "DELETE" }),
+  getResponsiblePersons: () => request("/leads/responsible-persons"),
+  createResponsiblePerson: (name: string) => request("/leads/responsible-persons", { method: "POST", body: JSON.stringify({ name }) }),
+  deleteResponsiblePerson: (id: number) => request(`/leads/responsible-persons/${id}`, { method: "DELETE" }),
+  importLeads: async (file: File) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    const token = localStorage.getItem("admin_token");
+    const base = import.meta.env.VITE_API_URL || `${import.meta.env.BASE_URL}api/admin`;
+    const res = await fetch(`${base}/leads/import`, {
+      method: "POST",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: formData,
+    });
+    if (!res.ok) { const err = await res.json().catch(() => ({})); throw new Error(err.error || "Import failed"); }
+    return res.json();
+  },
 };
