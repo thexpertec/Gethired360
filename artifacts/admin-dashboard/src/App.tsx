@@ -16,6 +16,7 @@ import Employers from "@/pages/Employers";
 import Requirements from "@/pages/Requirements";
 import InterviewEvaluation from "@/pages/InterviewEvaluation";
 import EmailManagement from "@/pages/EmailManagement";
+import Leads from "@/pages/Leads";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
@@ -42,6 +43,7 @@ function Router() {
       <Route path="/candidates"><ProtectedRoute component={Candidates} /></Route>
       <Route path="/skills"><ProtectedRoute component={Skills} /></Route>
       <Route path="/employers"><ProtectedRoute component={Employers} /></Route>
+      <Route path="/leads"><ProtectedRoute component={Leads} /></Route>
       <Route path="/requirements"><ProtectedRoute component={Requirements} /></Route>
       <Route path="/email"><ProtectedRoute component={EmailManagement} /></Route>
       <Route component={NotFound} />

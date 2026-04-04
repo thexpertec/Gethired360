@@ -1,6 +1,6 @@
 import { useLocation, Link } from "wouter";
 import { useAuth } from "@/lib/auth";
-import { LayoutDashboard, Briefcase, Users, LogOut, ChevronLeft, ChevronRight, Menu, Settings, Layers, Building2, ClipboardList, Globe, Mail } from "lucide-react";
+import { LayoutDashboard, Briefcase, Users, LogOut, ChevronLeft, ChevronRight, Menu, Settings, Layers, Building2, ClipboardList, Globe, Mail, Target } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useState } from "react";
@@ -10,6 +10,7 @@ const navItems = [
   { path: "/jobs", label: "Jobs", icon: Briefcase },
   { path: "/candidates", label: "Candidates", icon: Users },
   { path: "/employers", label: "Employers", icon: Building2 },
+  { path: "/leads", label: "Leads", icon: Target },
   { path: "/requirements", label: "Requirements", icon: ClipboardList },
   { path: "/skills", label: "Skills", icon: Layers },
   { path: "/email", label: "Email", icon: Mail },

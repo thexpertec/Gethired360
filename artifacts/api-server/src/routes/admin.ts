@@ -27,6 +27,7 @@ import {
   interviewEvaluationsTable,
   employerRequirementsTable,
   proposalCommentsTable,
+  leadsTable,
 } from "@workspace/db";
 import { eq, and, like, or, sql, desc, asc, count, inArray, isNotNull } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -2078,6 +2079,108 @@ router.delete("/comments/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     await db.delete(proposalCommentsTable).where(eq(proposalCommentsTable.id, id));
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/leads", async (req, res) => {
+  try {
+    const { search, status, source, city, page = "1", limit = "20", sort = "createdAt", order = "desc" } = req.query as Record<string, string>;
+    let leads = await db.select().from(leadsTable).orderBy(order === "asc" ? asc(leadsTable.createdAt) : desc(leadsTable.createdAt));
+
+    if (search) {
+      const s = search.toLowerCase();
+      leads = leads.filter(l => l.name?.toLowerCase().includes(s) || l.companyName?.toLowerCase().includes(s) || l.email?.toLowerCase().includes(s) || l.phone?.includes(s) || l.city?.toLowerCase().includes(s));
+    }
+    if (status && status !== "all") leads = leads.filter(l => l.status === status);
+    if (source && source !== "all") leads = leads.filter(l => l.source === source);
+    if (city) leads = leads.filter(l => l.city?.toLowerCase().includes(city.toLowerCase()));
+
+    if (sort && sort !== "createdAt") {
+      leads.sort((a: any, b: any) => {
+        const av = a[sort] ?? "";
+        const bv = b[sort] ?? "";
+        return order === "asc" ? String(av).localeCompare(String(bv)) : String(bv).localeCompare(String(av));
+      });
+    }
+
+    const total = leads.length;
+    const pageNum = parseInt(page);
+    const lim = parseInt(limit);
+    const paginated = leads.slice((pageNum - 1) * lim, pageNum * lim);
+
+    const statusCounts: Record<string, number> = {};
+    const allLeads = await db.select().from(leadsTable);
+    allLeads.forEach(l => { statusCounts[l.status] = (statusCounts[l.status] || 0) + 1; });
+
+    res.json({
+      leads: paginated,
+      total,
+      page: pageNum,
+      totalPages: Math.ceil(total / lim),
+      stats: {
+        total: allLeads.length,
+        statusCounts,
+      },
+    });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/leads/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const [lead] = await db.select().from(leadsTable).where(eq(leadsTable.id, id));
+    if (!lead) return res.status(404).json({ error: "Lead not found" });
+    res.json(lead);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/leads", async (req, res) => {
+  try {
+    const data = req.body;
+    if (!data.name) return res.status(400).json({ error: "Name is required" });
+    const lead = await insertAndReturn(leadsTable, {
+      name: data.name,
+      companyName: data.companyName || null,
+      city: data.city || null,
+      phone: data.phone || null,
+      email: data.email || null,
+      status: data.status || "New",
+      source: data.source || null,
+      note: data.note || null,
+      requiredStaff: data.requiredStaff || null,
+      numberOfStaff: data.numberOfStaff ? parseInt(data.numberOfStaff) : null,
+    });
+    res.status(201).json(lead);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/leads/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const data = req.body;
+    const updated = await updateAndReturn(leadsTable, {
+      name: data.name,
+      companyName: data.companyName || null,
+      city: data.city || null,
+      phone: data.phone || null,
+      email: data.email || null,
+      status: data.status || "New",
+      source: data.source || null,
+      note: data.note || null,
+      requiredStaff: data.requiredStaff || null,
+      numberOfStaff: data.numberOfStaff ? parseInt(data.numberOfStaff) : null,
+      updatedAt: new Date(),
+    }, eq(leadsTable.id, id));
+    if (!updated) return res.status(404).json({ error: "Lead not found" });
+    res.json(updated);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.delete("/leads/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    await db.delete(leadsTable).where(eq(leadsTable.id, id));
     res.json({ success: true });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });

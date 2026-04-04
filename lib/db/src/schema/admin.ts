@@ -141,6 +141,22 @@ export const proposalCommentsTable = pgTable("proposal_comments", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+export const leadsTable = pgTable("leads", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  companyName: varchar("company_name", { length: 255 }),
+  city: varchar("city", { length: 255 }),
+  phone: varchar("phone", { length: 50 }),
+  email: varchar("email", { length: 255 }),
+  status: varchar("status", { length: 50 }).notNull().default("New"),
+  source: varchar("source", { length: 100 }),
+  note: text("note"),
+  requiredStaff: varchar("required_staff", { length: 255 }),
+  numberOfStaff: integer("number_of_staff"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
 export const insertAdminUserSchema = createInsertSchema(adminUsersTable).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertJobCategorySchema = createInsertSchema(jobCategoriesTable).omit({ id: true, createdAt: true });
 export const insertActivityLogSchema = createInsertSchema(activityLogsTable).omit({ id: true, createdAt: true });
@@ -152,3 +168,4 @@ export type JobApplicationExt = typeof jobApplicationsExtTable.$inferSelect;
 export type JobPipeline = typeof jobPipelineTable.$inferSelect;
 export type Employer = typeof employersTable.$inferSelect;
 export type EmployerRequirement = typeof employerRequirementsTable.$inferSelect;
+export type Lead = typeof leadsTable.$inferSelect;

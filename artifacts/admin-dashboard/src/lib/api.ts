@@ -115,4 +115,10 @@ export const api = {
   toggleEmailTrigger: (key: string, enabled: boolean) => request(`/email/triggers/${key}`, { method: "PUT", body: JSON.stringify({ enabled }) }),
   sendTestEmail: (to: string, templateId?: string) => request("/email/test", { method: "POST", body: JSON.stringify({ to, templateId }) }),
   previewEmailTemplate: (templateId: string) => request(`/email/preview/${templateId}`),
+
+  getLeads: (params: Record<string, string>) => request(`/leads?${new URLSearchParams(params)}`),
+  getLead: (id: number) => request(`/leads/${id}`),
+  createLead: (data: any) => request("/leads", { method: "POST", body: JSON.stringify(data) }),
+  updateLead: (id: number, data: any) => request(`/leads/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  deleteLead: (id: number) => request(`/leads/${id}`, { method: "DELETE" }),
 };
