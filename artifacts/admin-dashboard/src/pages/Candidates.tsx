@@ -12,7 +12,8 @@ import {
   MoreHorizontal, Eye, ExternalLink, Pencil, Trash2, Filter,
   X, Users, ArrowUpDown, CheckSquare, Square, Check, LogIn, KeyRound, EyeOff,
   UserPlus, CalendarDays, CalendarCheck, ShieldCheck, FileText, TrendingUp,
-  UserCircle, UserCircle2, HelpCircle,
+  UserCircle, UserCircle2, HelpCircle, ClipboardList, ScanSearch, ListChecks,
+  MessageSquare, Gift, UserCheck, XCircle, Briefcase,
 } from "lucide-react";
 import { createPortal } from "react-dom";
 import { SearchableSelect } from "@/components/SearchableSelect";
@@ -317,6 +318,7 @@ export default function Candidates() {
   const [passwordModal, setPasswordModal] = useState<{ id: number; name: string } | null>(null);
   const [newPassword, setNewPassword] = useState("");
   const [showPasswordField, setShowPasswordField] = useState(false);
+  const [showStageStats, setShowStageStats] = useState(false);
 
   const actionBtnRefs = useRef<Map<number, HTMLButtonElement>>(new Map());
   const stageBtnRefs = useRef<Map<number, HTMLButtonElement>>(new Map());
@@ -530,6 +532,50 @@ export default function Candidates() {
               </div>
             </div>
           ))}
+        </div>
+        <div className="mt-3">
+          <button
+            onClick={() => setShowStageStats(!showStageStats)}
+            className="flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-800 transition-colors px-1"
+          >
+            <Briefcase className="w-4 h-4" />
+            <span>Hiring Stage Summary</span>
+            {showStageStats ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          </button>
+          {showStageStats && stats.stageCounts && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 mt-2">
+              {[
+                { key: "applied", label: "Applied", icon: ClipboardList, color: "text-slate-600", bg: "bg-slate-50", border: "border-slate-200" },
+                { key: "screening", label: "Screening", icon: ScanSearch, color: "text-amber-600", bg: "bg-amber-50", border: "border-amber-200" },
+                { key: "shortlisted", label: "Shortlisted", icon: ListChecks, color: "text-indigo-600", bg: "bg-indigo-50", border: "border-indigo-200" },
+                { key: "interview", label: "Interview", icon: MessageSquare, color: "text-purple-600", bg: "bg-purple-50", border: "border-purple-200" },
+                { key: "offered", label: "Offered", icon: Gift, color: "text-cyan-600", bg: "bg-cyan-50", border: "border-cyan-200" },
+                { key: "hired", label: "Hired", icon: UserCheck, color: "text-green-600", bg: "bg-green-50", border: "border-green-200" },
+                { key: "rejected", label: "Rejected", icon: XCircle, color: "text-red-600", bg: "bg-red-50", border: "border-red-200" },
+              ].map(s => {
+                const count = stats.stageCounts?.[s.key] || 0;
+                const pct = stats.totalCandidates ? Math.round((count / stats.totalCandidates) * 100) : 0;
+                return (
+                  <div
+                    key={s.key}
+                    className={`${s.bg} ${s.border} rounded-xl border p-3 flex items-center gap-3 cursor-pointer hover:shadow-sm transition-shadow`}
+                    onClick={() => { setFilters(f => ({ ...f, stage: s.key })); setPage(1); }}
+                  >
+                    <div className={`w-9 h-9 rounded-lg ${s.bg} flex items-center justify-center shrink-0`}>
+                      <s.icon className={`w-4.5 h-4.5 ${s.color}`} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-baseline gap-1.5">
+                        <p className="text-lg font-bold text-slate-800 leading-tight">{count}</p>
+                        <span className="text-xs text-slate-400 font-medium">({pct}%)</span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 font-medium">{s.label}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
         </>
       )}

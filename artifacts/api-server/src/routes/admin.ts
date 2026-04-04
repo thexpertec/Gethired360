@@ -727,7 +727,7 @@ router.get("/candidates", async (req, res) => {
         totalExperience: Math.round(totalExpYears * 10) / 10,
         skillsCount: skills.length,
         appliedJobsCount: applications.length,
-        currentStage: c.currentStage || latestApp?.status || "applied",
+        currentStage: ({ new: "applied", pending: "applied", reviewed: "applied", interviewed: "interview", recommended: "offered", interview_scheduled: "interview", interview_completed: "interview", evaluation: "interview", on_hold: "applied" } as Record<string, string>)[c.currentStage || latestApp?.status || "applied"] || c.currentStage || latestApp?.status || "applied",
         skillBased: c.skillBased || null,
         status: c.profileStatus || "new",
         gender: c.gender || null,
@@ -848,6 +848,14 @@ router.get("/candidates", async (req, res) => {
     const otherGenderCount = allCandidates.filter(c => c.gender && !["male", "female"].includes(c.gender.toLowerCase())).length;
     const unspecifiedGenderCount = allCandidates.filter(c => !c.gender).length;
 
+    const stageNormalize = (s: string) => ({ new: "applied", pending: "applied", reviewed: "applied", interviewed: "interview", recommended: "offered", interview_scheduled: "interview", interview_completed: "interview", evaluation: "interview", on_hold: "applied" } as Record<string, string>)[s] || s;
+    const stageCounts: Record<string, number> = {};
+    allProfiles.forEach(c => {
+      const raw = c.currentStage || "applied";
+      const normalized = stageNormalize(raw);
+      stageCounts[normalized] = (stageCounts[normalized] || 0) + 1;
+    });
+
     res.json({
       candidates: paginated,
       total: candidates.length,
@@ -865,6 +873,7 @@ router.get("/candidates", async (req, res) => {
         femaleCount,
         otherGenderCount,
         unspecifiedGenderCount,
+        stageCounts,
       },
     });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
