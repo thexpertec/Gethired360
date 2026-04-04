@@ -2199,6 +2199,7 @@ router.post("/leads", async (req, res) => {
       numberOfStaff: data.numberOfStaff ? parseInt(data.numberOfStaff) : null,
       responsiblePerson: data.responsiblePerson || null,
       initialRequirements: data.initialRequirements || null,
+      isIrrelevant: data.isIrrelevant === true ? true : false,
     });
     res.status(201).json(lead);
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
@@ -2221,6 +2222,7 @@ router.put("/leads/:id", async (req, res) => {
       numberOfStaff: data.numberOfStaff ? parseInt(data.numberOfStaff) : null,
       responsiblePerson: data.responsiblePerson || null,
       initialRequirements: data.initialRequirements || null,
+      isIrrelevant: data.isIrrelevant === true ? true : false,
       updatedAt: new Date(),
     }, eq(leadsTable.id, id));
     if (!updated) return res.status(404).json({ error: "Lead not found" });

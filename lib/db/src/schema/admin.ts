@@ -155,6 +155,7 @@ export const leadsTable = pgTable("leads", {
   numberOfStaff: integer("number_of_staff"),
   responsiblePerson: varchar("responsible_person", { length: 255 }),
   initialRequirements: text("initial_requirements"),
+  isIrrelevant: boolean("is_irrelevant").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

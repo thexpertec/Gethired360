@@ -9,7 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   ArrowLeft, Phone, Mail, Building2, MapPin, Pencil, Trash2, Plus, X,
   ClipboardList, PhoneCall, Calendar, Clock, User, Save, AlertCircle, Bell,
-  UserCheck,
+  UserCheck, Ban,
 } from "lucide-react";
 
 const LEAD_STATUSES = ["New", "Contacted", "Qualified", "Proposal", "Negotiation", "Won", "Lost"];
@@ -112,6 +112,12 @@ export default function LeadDetail() {
   const updateLeadMutation = useMutation({
     mutationFn: (data: any) => api.updateLead(leadId, data),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["lead", leadId] }); toast({ title: "Lead updated" }); setEditingLead(false); },
+    onError: () => toast({ title: "Failed to update", variant: "destructive" }),
+  });
+
+  const toggleIrrelevantMutation = useMutation({
+    mutationFn: () => api.updateLead(leadId, { ...lead, isIrrelevant: !lead.isIrrelevant }),
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["lead", leadId] }); queryClient.invalidateQueries({ queryKey: ["leads"] }); toast({ title: lead.isIrrelevant ? "Lead marked as relevant" : "Lead marked as irrelevant" }); },
     onError: () => toast({ title: "Failed to update", variant: "destructive" }),
   });
 
@@ -265,9 +271,20 @@ export default function LeadDetail() {
           <h1 className="text-xl font-bold text-slate-800">{lead.name}</h1>
           {lead.companyName && <p className="text-sm text-slate-500">{lead.companyName}</p>}
         </div>
-        <Badge className={`text-xs font-medium ${STATUS_COLORS[lead.status] || "bg-slate-100 text-slate-600"}`}>
-          {lead.status}
-        </Badge>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => toggleIrrelevantMutation.mutate()}
+            disabled={toggleIrrelevantMutation.isPending}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${lead.isIrrelevant ? "bg-red-50 border-red-200 text-red-700 hover:bg-red-100" : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"}`}
+            title={lead.isIrrelevant ? "Mark as relevant" : "Mark as irrelevant"}
+          >
+            <Ban className="w-3.5 h-3.5" />
+            {lead.isIrrelevant ? "Irrelevant" : "Mark Irrelevant"}
+          </button>
+          <Badge className={`text-xs font-medium ${STATUS_COLORS[lead.status] || "bg-slate-100 text-slate-600"}`}>
+            {lead.status}
+          </Badge>
+        </div>
       </div>
 
       {overdueReminders.length > 0 && (

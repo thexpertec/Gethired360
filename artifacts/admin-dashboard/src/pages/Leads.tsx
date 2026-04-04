@@ -564,7 +564,7 @@ export default function Leads() {
               <tbody><tr><td colSpan={12} className="text-center py-12 text-slate-400">No leads found</td></tr></tbody>
             ) : leads.map((lead: any) => (
               <tbody key={lead.id} className="divide-y">
-                <tr className="hover:bg-slate-50/50 transition-colors border-b">
+                <tr className={`transition-colors border-b ${lead.isIrrelevant ? "bg-red-50 hover:bg-red-100/70" : "hover:bg-slate-50/50"}`}>
                     <td className="px-4 py-3">
                       <button
                         onClick={() => setExpandedReqs(expandedReqs === lead.id ? null : lead.id)}
