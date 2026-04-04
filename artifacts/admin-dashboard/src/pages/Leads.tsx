@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import {
   Search, ChevronLeft, ChevronRight, Plus, Pencil, Trash2, X, Filter,
-  Target, Upload, UserCheck, ChevronDown, ChevronUp, ClipboardList,
+  Target, Upload, UserCheck, ChevronDown, ChevronUp, ClipboardList, Download,
 } from "lucide-react";
 
 const LEAD_STATUSES = ["New", "Contacted", "Qualified", "Proposal", "Negotiation", "Won", "Lost"];
@@ -303,6 +303,19 @@ export default function Leads() {
 
   const resetForm = () => { setForm(emptyForm); setEditingId(null); setShowForm(false); setShowAddPerson(false); };
 
+  const downloadTemplate = () => {
+    const headers = ["Name", "Company Name", "City", "Phone", "Email", "Status", "Source", "Note", "Responsible Person"];
+    const sampleRow = ["John Doe", "Acme Corp", "Karachi", "03001234567", "john@example.com", "New", "LinkedIn", "Sample note", "Ahmed Khan"];
+    const csv = [headers.join(","), sampleRow.join(",")].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "leads_import_template.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const handleEdit = (lead: any) => {
     setEditingId(lead.id);
     setForm({
@@ -370,9 +383,12 @@ export default function Leads() {
           </p>
           <div className="flex gap-2 items-center">
             <input ref={fileInputRef} type="file" accept=".xlsx,.xls,.csv" onChange={handleFileUpload} className="hidden" />
+            <Button size="sm" variant="outline" onClick={downloadTemplate}>
+              <Download className="w-3.5 h-3.5 mr-1.5" /> Download Template
+            </Button>
             <Button size="sm" onClick={() => fileInputRef.current?.click()} disabled={importMutation.isPending}>
               <Upload className="w-3.5 h-3.5 mr-1.5" />
-              {importMutation.isPending ? "Importing..." : "Choose File"}
+              {importMutation.isPending ? "Importing..." : "Upload File"}
             </Button>
           </div>
         </div>
