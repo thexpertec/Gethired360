@@ -97,8 +97,8 @@ router.post("/login", async (req, res) => {
     if (!valid) return res.status(401).json({ error: "Invalid credentials" });
     if (!user.isActive) return res.status(403).json({ error: "Account disabled" });
     const token = generateToken();
-    adminSessions.set(token, { userId: user.id, role: user.role, email: user.email, fullName: user.fullName, expiresAt: Date.now() + 24 * 60 * 60 * 1000 });
-    res.json({ id: user.id, fullName: user.fullName, email: user.email, role: user.role, avatar: user.avatar, token });
+    adminSessions.set(token, { userId: user.id, role: user.role, email: user.email, fullName: user.fullName, roleId: user.roleId, expiresAt: Date.now() + 24 * 60 * 60 * 1000 });
+    res.json({ id: user.id, fullName: user.fullName, email: user.email, role: user.role, roleId: user.roleId, avatar: user.avatar, token });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
 
@@ -2437,6 +2437,85 @@ router.delete("/leads/:id/call-logs/:logId", async (req, res) => {
     const logId = parseInt(req.params.logId);
     if (isNaN(leadId) || isNaN(logId)) return res.status(400).json({ error: "Invalid IDs" });
     await db.delete(leadCallLogsTable).where(and(eq(leadCallLogsTable.id, logId), eq(leadCallLogsTable.leadId, leadId)));
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/users", async (_req, res) => {
+  try {
+    const users = await db.select({
+      id: adminUsersTable.id,
+      fullName: adminUsersTable.fullName,
+      email: adminUsersTable.email,
+      role: adminUsersTable.role,
+      roleId: adminUsersTable.roleId,
+      phone: adminUsersTable.phone,
+      avatar: adminUsersTable.avatar,
+      isActive: adminUsersTable.isActive,
+      createdAt: adminUsersTable.createdAt,
+      updatedAt: adminUsersTable.updatedAt,
+    }).from(adminUsersTable).orderBy(asc(adminUsersTable.fullName));
+    res.json(users);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/users", async (req, res) => {
+  try {
+    const { fullName, email, password, role, roleId, phone, isActive } = req.body;
+    if (!fullName || !email || !password) return res.status(400).json({ error: "Name, email and password are required" });
+    const passwordHash = await bcrypt.hash(password, 10);
+    const user = await insertAndReturn(adminUsersTable, {
+      fullName,
+      email,
+      passwordHash,
+      role: role || "recruiter",
+      roleId: roleId || null,
+      phone: phone || null,
+      isActive: isActive !== undefined ? isActive : true,
+    });
+    res.status(201).json({ id: user.id, fullName: user.fullName, email: user.email, role: user.role, roleId: user.roleId, phone: user.phone, isActive: user.isActive, createdAt: user.createdAt });
+  } catch (e: any) {
+    if (e.message?.includes("unique") || e.code === "23505") return res.status(400).json({ error: "Email already exists" });
+    console.error(e); res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.put("/users/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const { fullName, email, role, roleId, phone, isActive } = req.body;
+    const updateData: any = { updatedAt: new Date() };
+    if (fullName !== undefined) updateData.fullName = fullName;
+    if (email !== undefined) updateData.email = email;
+    if (role !== undefined) updateData.role = role;
+    if (roleId !== undefined) updateData.roleId = roleId || null;
+    if (phone !== undefined) updateData.phone = phone || null;
+    if (isActive !== undefined) updateData.isActive = isActive;
+    const updated = await updateAndReturn(adminUsersTable, updateData, eq(adminUsersTable.id, id));
+    if (!updated) return res.status(404).json({ error: "User not found" });
+    res.json({ id: updated.id, fullName: updated.fullName, email: updated.email, role: updated.role, roleId: updated.roleId, phone: updated.phone, isActive: updated.isActive, createdAt: updated.createdAt, updatedAt: updated.updatedAt });
+  } catch (e: any) {
+    if (e.message?.includes("unique") || e.code === "23505") return res.status(400).json({ error: "Email already exists" });
+    console.error(e); res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.post("/users/:id/reset-password", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const { newPassword } = req.body;
+    if (!newPassword || newPassword.length < 6) return res.status(400).json({ error: "Password must be at least 6 characters" });
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+    const updated = await updateAndReturn(adminUsersTable, { passwordHash, updatedAt: new Date() }, eq(adminUsersTable.id, id));
+    if (!updated) return res.status(404).json({ error: "User not found" });
+    res.json({ success: true, message: "Password reset successfully" });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.delete("/users/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    await db.delete(adminUsersTable).where(eq(adminUsersTable.id, id));
     res.json({ success: true });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });

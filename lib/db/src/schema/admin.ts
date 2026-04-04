@@ -9,6 +9,7 @@ export const adminUsersTable = pgTable("admin_users", {
   email: varchar("email", { length: 255 }).notNull().unique(),
   passwordHash: varchar("password_hash", { length: 255 }).notNull(),
   role: varchar("role", { length: 50 }).notNull().default("recruiter"),
+  roleId: integer("role_id"),
   phone: varchar("phone", { length: 50 }),
   avatar: text("avatar"),
   isActive: boolean("is_active").notNull().default(true),

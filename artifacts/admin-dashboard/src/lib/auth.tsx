@@ -5,6 +5,7 @@ interface AdminUser {
   fullName: string;
   email: string;
   role: string;
+  roleId?: number | null;
   avatar?: string;
 }
 

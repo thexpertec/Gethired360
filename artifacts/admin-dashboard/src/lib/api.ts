@@ -145,6 +145,12 @@ export const api = {
     return res.json();
   },
 
+  getUsers: () => request("/users"),
+  createUser: (data: any) => request("/users", { method: "POST", body: JSON.stringify(data) }),
+  updateUser: (id: number, data: any) => request(`/users/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  deleteUser: (id: number) => request(`/users/${id}`, { method: "DELETE" }),
+  resetUserPassword: (id: number, newPassword: string) => request(`/users/${id}/reset-password`, { method: "POST", body: JSON.stringify({ newPassword }) }),
+
   getRoles: () => request("/roles"),
   getRole: (id: number) => request(`/roles/${id}`),
   createRole: (data: any) => request("/roles", { method: "POST", body: JSON.stringify(data) }),
