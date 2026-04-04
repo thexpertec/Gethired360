@@ -18,6 +18,7 @@ import InterviewEvaluation from "@/pages/InterviewEvaluation";
 import EmailManagement from "@/pages/EmailManagement";
 import Leads from "@/pages/Leads";
 import LeadDetail from "@/pages/LeadDetail";
+import Roles from "@/pages/Roles";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
@@ -48,6 +49,7 @@ function Router() {
       <Route path="/leads"><ProtectedRoute component={Leads} /></Route>
       <Route path="/requirements"><ProtectedRoute component={Requirements} /></Route>
       <Route path="/email"><ProtectedRoute component={EmailManagement} /></Route>
+      <Route path="/roles"><ProtectedRoute component={Roles} /></Route>
       <Route component={NotFound} />
     </Switch>
   );

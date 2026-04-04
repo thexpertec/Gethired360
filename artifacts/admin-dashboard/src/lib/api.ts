@@ -144,4 +144,10 @@ export const api = {
     if (!res.ok) { const err = await res.json().catch(() => ({})); throw new Error(err.error || "Import failed"); }
     return res.json();
   },
+
+  getRoles: () => request("/roles"),
+  getRole: (id: number) => request(`/roles/${id}`),
+  createRole: (data: any) => request("/roles", { method: "POST", body: JSON.stringify(data) }),
+  updateRole: (id: number, data: any) => request(`/roles/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  deleteRole: (id: number) => request(`/roles/${id}`, { method: "DELETE" }),
 };

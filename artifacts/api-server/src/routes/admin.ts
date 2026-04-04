@@ -31,6 +31,7 @@ import {
   leadResponsiblePersonsTable,
   leadRequirementsTable,
   leadCallLogsTable,
+  rolesTable,
 } from "@workspace/db";
 import { eq, and, like, or, sql, desc, asc, count, inArray, isNotNull } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -2436,6 +2437,65 @@ router.delete("/leads/:id/call-logs/:logId", async (req, res) => {
     const logId = parseInt(req.params.logId);
     if (isNaN(leadId) || isNaN(logId)) return res.status(400).json({ error: "Invalid IDs" });
     await db.delete(leadCallLogsTable).where(and(eq(leadCallLogsTable.id, logId), eq(leadCallLogsTable.leadId, leadId)));
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/roles", async (_req, res) => {
+  try {
+    const roles = await db.select().from(rolesTable).orderBy(asc(rolesTable.name));
+    res.json(roles);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/roles/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const [role] = await db.select().from(rolesTable).where(eq(rolesTable.id, id));
+    if (!role) return res.status(404).json({ error: "Role not found" });
+    res.json(role);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/roles", async (req, res) => {
+  try {
+    const { name, description, permissions } = req.body;
+    if (!name) return res.status(400).json({ error: "Role name is required" });
+    const role = await insertAndReturn(rolesTable, {
+      name,
+      description: description || null,
+      permissions: permissions || {},
+    });
+    res.status(201).json(role);
+  } catch (e: any) {
+    if (e.message?.includes("unique") || e.code === "23505") return res.status(400).json({ error: "Role name already exists" });
+    console.error(e); res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.put("/roles/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const { name, description, permissions, isActive } = req.body;
+    const updated = await updateAndReturn(rolesTable, {
+      name,
+      description: description || null,
+      permissions: permissions || {},
+      isActive: isActive !== undefined ? isActive : true,
+      updatedAt: new Date(),
+    }, eq(rolesTable.id, id));
+    if (!updated) return res.status(404).json({ error: "Role not found" });
+    res.json(updated);
+  } catch (e: any) {
+    if (e.message?.includes("unique") || e.code === "23505") return res.status(400).json({ error: "Role name already exists" });
+    console.error(e); res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.delete("/roles/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    await db.delete(rolesTable).where(eq(rolesTable.id, id));
     res.json({ success: true });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
