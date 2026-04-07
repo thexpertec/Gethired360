@@ -120,7 +120,6 @@ function JobCard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ candidateId, coverLetter }),
       });
-      if (res.status === 409) { toast({ title: "Already applied to this job" }); return; }
       if (res.status === 422) {
         const data = await res.json();
         if (data.error === "incomplete_profile" && data.missingFields) {
@@ -268,15 +267,9 @@ function JobCard({
 
         <div className="flex items-center justify-between px-5 py-3 bg-slate-50/80 border-t border-slate-100">
           <div className="flex items-center gap-2">
-            {isApplied ? (
-              <Btn variant="outline" size="sm" className="opacity-70 cursor-not-allowed">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> Applied
-              </Btn>
-            ) : (
-              <Btn variant="primary" size="md" onClick={() => setShowApplyModal(true)}>
-                <Send className="w-4 h-4" /> Apply Now
-              </Btn>
-            )}
+            <Btn variant="primary" size="md" onClick={() => setShowApplyModal(true)}>
+              <Send className="w-4 h-4" /> Apply Now
+            </Btn>
             <Btn variant="ghost" size="sm" onClick={() => setShowDetail(!showDetail)}>
               <Eye className="w-3.5 h-3.5" /> {showDetail ? "Hide Details" : "View Details"}
             </Btn>
@@ -360,13 +353,11 @@ function JobCard({
               <div className="text-xs text-slate-400 pt-2 border-t border-slate-100">Posted by: {job.postedBy}</div>
             )}
 
-            {!isApplied && (
-              <div className="pt-2">
-                <Btn variant="primary" className="!flex w-full justify-center" onClick={() => setShowApplyModal(true)}>
-                  <Send className="w-4 h-4" /> Apply Now
-                </Btn>
-              </div>
-            )}
+            <div className="pt-2">
+              <Btn variant="primary" className="!flex w-full justify-center" onClick={() => setShowApplyModal(true)}>
+                <Send className="w-4 h-4" /> Apply Now
+              </Btn>
+            </div>
           </div>
         )}
       </div>

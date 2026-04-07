@@ -234,12 +234,6 @@ export default function JobDetail() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ candidateId: Number(candidateId), coverLetter }),
       });
-      if (res.status === 409) {
-        toast({ title: "Already applied to this job" });
-        setApplied(true);
-        setShowApplyModal(false);
-        return;
-      }
       if (res.status === 422) {
         const data = await res.json();
         if (data.error === "incomplete_profile" && data.missingFields) {
@@ -482,23 +476,17 @@ export default function JobDetail() {
           <div className="px-6 sm:px-8 py-6 bg-slate-50 border-t border-slate-200">
             {isLoggedIn ? (
               <>
-                {applied ? (
-                  <div className="flex items-center justify-center gap-2 px-6 py-3.5 bg-primary/10 text-primary font-bold text-base rounded-lg">
-                    <CheckCircle2 className="w-5 h-5" /> Application Submitted
-                  </div>
-                ) : (
-                  <div className="flex flex-col sm:flex-row gap-3">
-                    <button
-                      onClick={() => setShowApplyModal(true)}
-                      className="flex-1 flex items-center justify-center gap-2 px-6 py-3.5 bg-primary text-white font-bold text-base hover:bg-primary/90 transition-colors cursor-pointer"
-                    >
-                      <Send className="w-4 h-4" /> Apply Now
-                    </button>
-                    <Link href="/dashboard" className="flex-1 flex items-center justify-center gap-2 px-6 py-3.5 border-2 border-primary text-primary font-bold text-base hover:bg-primary hover:text-white transition-colors">
-                      <ArrowRight className="w-4 h-4" /> Go to Dashboard
-                    </Link>
-                  </div>
-                )}
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <button
+                    onClick={() => setShowApplyModal(true)}
+                    className="flex-1 flex items-center justify-center gap-2 px-6 py-3.5 bg-primary text-white font-bold text-base hover:bg-primary/90 transition-colors cursor-pointer"
+                  >
+                    <Send className="w-4 h-4" /> Apply Now
+                  </button>
+                  <Link href="/dashboard" className="flex-1 flex items-center justify-center gap-2 px-6 py-3.5 border-2 border-primary text-primary font-bold text-base hover:bg-primary hover:text-white transition-colors">
+                    <ArrowRight className="w-4 h-4" /> Go to Dashboard
+                  </Link>
+                </div>
                 <p className="text-center text-xs text-slate-400 mt-3">
                   Logged in as <span className="font-medium text-slate-600">{candidateName || "Candidate"}</span>
                 </p>

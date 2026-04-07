@@ -502,10 +502,6 @@ router.post("/:id/apply", async (req, res) => {
       return res.status(422).json({ error: "incomplete_profile", missingFields });
     }
 
-    const existing = await db.select().from(jobApplicationsTable)
-      .where(and(eq(jobApplicationsTable.candidateId, candidateId), eq(jobApplicationsTable.jobId, jobId)));
-    if (existing.length > 0) return res.status(409).json({ error: "Already applied" });
-
     const app = await insertAndReturn(jobApplicationsTable, { candidateId, jobId, status: "pending", coverLetter: coverLetter ?? null });
 
     db.select().from(publishedJobsTable).where(eq(publishedJobsTable.id, jobId)).then(([job]) => {
