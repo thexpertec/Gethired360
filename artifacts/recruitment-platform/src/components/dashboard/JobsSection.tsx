@@ -109,24 +109,14 @@ function JobCard({
   const skills: string[] = job.requiredSkills ?? [];
   const categoryLabel = job.jobCategory || job.industry || "";
 
-  const [profileMissing, setProfileMissing] = useState<string[]>([]);
-
   const handleApply = async () => {
     setApplying(true);
-    setProfileMissing([]);
     try {
       const res = await fetch(`/api/jobs/${job.id}/apply`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ candidateId, coverLetter }),
       });
-      if (res.status === 422) {
-        const data = await res.json();
-        if (data.error === "incomplete_profile" && data.missingFields) {
-          setProfileMissing(data.missingFields);
-          return;
-        }
-      }
       if (!res.ok) throw new Error();
       toast({ title: "Application submitted!", description: `Applied to ${job.title} at ${job.company}` });
       setShowApplyModal(false);
@@ -363,62 +353,35 @@ function JobCard({
       </div>
 
       {showApplyModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => { setShowApplyModal(false); setProfileMissing([]); }}>
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowApplyModal(false)}>
           <div className="bg-white rounded-2xl w-full max-w-lg shadow-2xl" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between p-5 border-b border-slate-100">
               <div>
                 <h3 className="font-bold text-slate-800">Apply to {job.title}</h3>
                 <p className="text-sm text-slate-500">{job.company} · {job.location}</p>
               </div>
-              <button onClick={() => { setShowApplyModal(false); setProfileMissing([]); }} className="p-1 rounded-lg hover:bg-slate-100"><X className="w-5 h-5" /></button>
+              <button onClick={() => setShowApplyModal(false)} className="p-1 rounded-lg hover:bg-slate-100"><X className="w-5 h-5" /></button>
             </div>
             <div className="p-5 space-y-4">
-              {profileMissing.length > 0 && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-                  <div className="flex items-start gap-2 mb-2">
-                    <AlertCircle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
-                    <div>
-                      <p className="text-sm font-semibold text-amber-800">Complete your profile to apply</p>
-                      <p className="text-xs text-amber-600 mt-0.5">The following information is required before you can apply for any job:</p>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5 mt-2 ml-7">
-                    {profileMissing.map(f => (
-                      <span key={f} className="inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 text-xs font-medium">{f}</span>
-                    ))}
-                  </div>
-                  <div className="mt-3 ml-7">
-                    <a href={`/candidate/${candidateId}`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline">
-                      Go to Dashboard to complete your profile <ChevronRight className="w-3.5 h-3.5" />
-                    </a>
-                  </div>
-                </div>
-              )}
-              {profileMissing.length === 0 && (
-                <>
-                  <div className="p-3 bg-blue-50 rounded-xl text-sm text-blue-700">
-                    Your profile information will be shared with the employer automatically.
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-slate-700">Cover Letter (Optional)</label>
-                    <textarea
-                      value={coverLetter}
-                      onChange={e => setCoverLetter(e.target.value)}
-                      placeholder="Add a personal message to stand out..."
-                      className="w-full border border-slate-200 rounded-xl p-3 text-sm min-h-[120px] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none"
-                    />
-                  </div>
-                </>
-              )}
+              <div className="p-3 bg-blue-50 rounded-xl text-sm text-blue-700">
+                Your profile information will be shared with the employer automatically.
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-slate-700">Cover Letter (Optional)</label>
+                <textarea
+                  value={coverLetter}
+                  onChange={e => setCoverLetter(e.target.value)}
+                  placeholder="Add a personal message to stand out..."
+                  className="w-full border border-slate-200 rounded-xl p-3 text-sm min-h-[120px] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none"
+                />
+              </div>
             </div>
             <div className="flex gap-2 p-5 pt-0">
-              {profileMissing.length === 0 && (
-                <Btn variant="primary" className="flex-1" onClick={handleApply} disabled={applying}>
-                  {applying ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                  {applying ? "Submitting..." : "Submit Application"}
-                </Btn>
-              )}
-              <Btn variant="outline" onClick={() => { setShowApplyModal(false); setProfileMissing([]); }}>Cancel</Btn>
+              <Btn variant="primary" className="flex-1" onClick={handleApply} disabled={applying}>
+                {applying ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                {applying ? "Submitting..." : "Submit Application"}
+              </Btn>
+              <Btn variant="outline" onClick={() => setShowApplyModal(false)}>Cancel</Btn>
             </div>
           </div>
         </div>

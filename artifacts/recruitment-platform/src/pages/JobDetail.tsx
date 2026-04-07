@@ -222,28 +222,17 @@ export default function JobDetail() {
       .catch(() => {});
   }, [job]);
 
-  const [profileMissing, setProfileMissing] = useState<string[]>([]);
-
   const handleApply = async () => {
     if (!candidateId || !job) return;
     setApplying(true);
-    setProfileMissing([]);
     try {
       const res = await fetch(`/api/jobs/${job.id}/apply`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ candidateId: Number(candidateId), coverLetter }),
       });
-      if (res.status === 422) {
-        const data = await res.json();
-        if (data.error === "incomplete_profile" && data.missingFields) {
-          setProfileMissing(data.missingFields);
-          return;
-        }
-      }
       if (!res.ok) throw new Error();
       toast({ title: "Application submitted!", description: `Applied to ${job.title} at ${job.company}` });
-      setApplied(true);
       setShowApplyModal(false);
       setCoverLetter("");
     } catch {
@@ -584,69 +573,44 @@ export default function JobDetail() {
       </div>
 
       {showApplyModal && job && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => { setShowApplyModal(false); setProfileMissing([]); }}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setShowApplyModal(false)}>
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between p-6 border-b border-slate-200">
               <div>
                 <h3 className="text-lg font-bold text-slate-900">Apply for this position</h3>
                 <p className="text-sm text-slate-500 mt-0.5">{job.title} at {job.company}</p>
               </div>
-              <button onClick={() => { setShowApplyModal(false); setProfileMissing([]); }} className="p-1 hover:bg-slate-100 rounded-lg transition-colors">
+              <button onClick={() => setShowApplyModal(false)} className="p-1 hover:bg-slate-100 rounded-lg transition-colors">
                 <X className="w-5 h-5 text-slate-400" />
               </button>
             </div>
             <div className="p-6 space-y-4">
-              {profileMissing.length > 0 && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-                  <div className="flex items-start gap-2 mb-2">
-                    <AlertCircle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
-                    <div>
-                      <p className="text-sm font-semibold text-amber-800">Complete your profile to apply</p>
-                      <p className="text-xs text-amber-600 mt-0.5">The following information is required before you can apply for any job:</p>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5 mt-2 ml-7">
-                    {profileMissing.map(f => (
-                      <span key={f} className="inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 text-xs font-medium">{f}</span>
-                    ))}
-                  </div>
-                  <div className="mt-3 ml-7">
-                    <a href={`/candidate/${candidateId}`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline">
-                      Go to Dashboard to complete your profile <ArrowRight className="w-3.5 h-3.5" />
-                    </a>
-                  </div>
-                </div>
-              )}
-              {profileMissing.length === 0 && (
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1.5">Cover Letter <span className="text-slate-400 font-normal">(optional)</span></label>
-                  <textarea
-                    value={coverLetter}
-                    onChange={e => setCoverLetter(e.target.value)}
-                    placeholder="Tell the employer why you're a great fit for this role..."
-                    rows={5}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition resize-none"
-                  />
-                </div>
-              )}
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">Cover Letter <span className="text-slate-400 font-normal">(optional)</span></label>
+                <textarea
+                  value={coverLetter}
+                  onChange={e => setCoverLetter(e.target.value)}
+                  placeholder="Tell the employer why you're a great fit for this role..."
+                  rows={5}
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition resize-none"
+                />
+              </div>
             </div>
             <div className="flex gap-3 p-6 border-t border-slate-200">
               <button
-                onClick={() => { setShowApplyModal(false); setProfileMissing([]); }}
+                onClick={() => setShowApplyModal(false)}
                 className="flex-1 px-4 py-2.5 border border-slate-200 text-slate-600 font-medium rounded-xl hover:bg-slate-50 transition-colors"
               >
                 Cancel
               </button>
-              {profileMissing.length === 0 && (
-                <button
-                  onClick={handleApply}
-                  disabled={applying}
-                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-white font-bold rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-60"
-                >
-                  {applying ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                  {applying ? "Submitting..." : "Submit Application"}
-                </button>
-              )}
+              <button
+                onClick={handleApply}
+                disabled={applying}
+                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-white font-bold rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-60"
+              >
+                {applying ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                {applying ? "Submitting..." : "Submit Application"}
+              </button>
             </div>
           </div>
         </div>
