@@ -101,6 +101,7 @@ interface FormData {
   benefits: string;
   priority: string;
   termsAndConditions: string;
+  selectedPackage: string;
   proposedCharges: number;
   chargesType: string;
   chargesNotes: string;
@@ -117,7 +118,7 @@ const DEFAULT_FORM: FormData = {
   requiredSkills: [], skillIds: [], preferredCertifications: [],
   salaryMin: 0, salaryMax: 0, salaryNegotiable: false, joiningDate: "",
   jobDescription: "", responsibilities: "", additionalRequirements: "", benefits: "",
-  priority: "normal", termsAndConditions: "", proposedCharges: 0, chargesType: "per_hire",
+  priority: "normal", termsAndConditions: "", selectedPackage: "", proposedCharges: 0, chargesType: "per_hire",
   chargesNotes: "", paymentStatus: "unpaid", payments: [], adminNotes: "",
 };
 
@@ -251,6 +252,7 @@ export default function Requirements() {
       benefits: req.benefits || "",
       priority: req.priority || "normal",
       termsAndConditions: req.termsAndConditions || "",
+      selectedPackage: req.selectedPackage || "",
       proposedCharges: Number(req.proposedCharges) || 0,
       chargesType: req.chargesType || "per_hire",
       chargesNotes: req.chargesNotes || "",
@@ -529,6 +531,34 @@ export default function Requirements() {
               <Label>Terms & Conditions</Label>
               <Textarea value={form.termsAndConditions} onChange={e => set("termsAndConditions", e.target.value)} placeholder="Terms and conditions agreed with the employer..." rows={4} />
             </div>
+            <Separator />
+            <h4 className="text-xs font-semibold text-slate-500 uppercase">Recruitment Package</h4>
+            <div className="space-y-1.5">
+              <Label>Selected Package</Label>
+              <Select value={form.selectedPackage || "none"} onValueChange={v => set("selectedPackage", v === "none" ? "" : v)}>
+                <SelectTrigger><SelectValue placeholder="Select a package" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">No package selected</SelectItem>
+                  <SelectItem value="starter">Starter Hiring Plan — PKR 10,000 (Fixed)</SelectItem>
+                  <SelectItem value="professional">Professional Hiring Plan — Half Salary Commission</SelectItem>
+                  <SelectItem value="premium">Premium Hiring Plan — Full Salary Commission</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {form.selectedPackage && form.salaryMin > 0 && form.salaryMax > 0 && (
+              <div className="bg-primary/5 border border-primary/20 rounded-lg p-3 text-sm">
+                <p className="font-semibold text-slate-700">Estimated Fee:</p>
+                <p className="text-primary font-bold text-lg mt-1">
+                  {form.selectedPackage === "starter" ? "PKR 10,000" :
+                   form.selectedPackage === "professional" ? `PKR ${Math.round(form.salaryMin * 0.5).toLocaleString()} – ${Math.round(form.salaryMax * 0.5).toLocaleString()}` :
+                   `PKR ${form.salaryMin.toLocaleString()} – ${form.salaryMax.toLocaleString()}`}
+                </p>
+                <p className="text-xs text-slate-500 mt-1">
+                  {form.selectedPackage === "starter" ? "Fixed price" :
+                   form.selectedPackage === "professional" ? "50% of final salary" : "100% of final salary"}
+                </p>
+              </div>
+            )}
             <Separator />
             <h4 className="text-xs font-semibold text-slate-500 uppercase">Proposed Recruitment Charges</h4>
             <div className="grid sm:grid-cols-2 gap-4">
@@ -932,10 +962,27 @@ function DetailView({ data, onBack, onEdit, onConvert, onStatusChange, isConvert
         </Card>
       </div>
 
-      {(data.termsAndConditions || data.proposedCharges || data.chargesNotes) && (
+      {(data.termsAndConditions || data.proposedCharges || data.chargesNotes || data.selectedPackage) && (
         <Card>
           <CardContent className="p-5 space-y-3">
             <h3 className="text-sm font-semibold flex items-center gap-2"><Shield className="w-4 h-4 text-primary" /> Terms & Charges</h3>
+            {data.selectedPackage && (
+              <div className="bg-primary/5 border border-primary/20 rounded-lg p-3">
+                <p className="text-xs text-muted-foreground mb-1">Selected Package</p>
+                <p className="text-sm font-semibold">
+                  {data.selectedPackage === "starter" ? "Starter Hiring Plan — PKR 10,000" :
+                   data.selectedPackage === "professional" ? "Professional Hiring Plan — Half Salary" :
+                   data.selectedPackage === "premium" ? "Premium Hiring Plan — Full Salary" : data.selectedPackage}
+                </p>
+                {(data.salaryMin > 0 && data.salaryMax > 0) && data.selectedPackage !== "starter" && (
+                  <p className="text-xs text-primary font-semibold mt-1">
+                    Est. Fee: PKR {data.selectedPackage === "professional"
+                      ? `${Math.round(data.salaryMin * 0.5).toLocaleString()} – ${Math.round(data.salaryMax * 0.5).toLocaleString()}`
+                      : `${Number(data.salaryMin).toLocaleString()} – ${Number(data.salaryMax).toLocaleString()}`}
+                  </p>
+                )}
+              </div>
+            )}
             {data.termsAndConditions && (
               <div>
                 <p className="text-xs text-muted-foreground mb-1">Terms & Conditions</p>
