@@ -32,6 +32,7 @@ import {
   leadRequirementsTable,
   leadCallLogsTable,
   rolesTable,
+  policyDocumentsTable,
 } from "@workspace/db";
 import { eq, and, like, or, sql, desc, asc, count, inArray, isNotNull } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -1688,7 +1689,7 @@ router.post("/requirements", async (req, res) => {
       preferredCertifications, salaryMin, salaryMax, salaryNegotiable,
       joiningDate, jobDescription, responsibilities, additionalRequirements,
       benefits, priority, termsAndConditions, proposedCharges, chargesType,
-      chargesNotes, paymentStatus, payments, adminNotes, submittedBy,
+      chargesNotes, paymentStatus, payments, documentIds, adminNotes, submittedBy,
     } = req.body;
 
     if (!jobTitle || !companyName) {
@@ -1723,6 +1724,7 @@ router.post("/requirements", async (req, res) => {
       chargesNotes: chargesNotes || null,
       paymentStatus: paymentStatus || "unpaid",
       payments: payments || [],
+      documentIds: documentIds || [],
       adminNotes: adminNotes || null,
       submittedBy: submittedBy || null,
     });
@@ -1748,7 +1750,7 @@ router.put("/requirements/:id", async (req, res) => {
       "preferredCertifications", "salaryMin", "salaryMax", "salaryNegotiable",
       "joiningDate", "jobDescription", "responsibilities", "additionalRequirements",
       "benefits", "status", "priority", "termsAndConditions", "proposedCharges",
-      "chargesType", "chargesNotes", "paymentStatus", "payments", "selectedPackage", "jobStage", "adminNotes", "submittedBy",
+      "chargesType", "chargesNotes", "paymentStatus", "payments", "selectedPackage", "jobStage", "documentIds", "adminNotes", "submittedBy",
     ];
     fields.forEach(f => { if (req.body[f] !== undefined) updates[f] = req.body[f]; });
     if (updates.employerId === 0 || updates.employerId === "") updates.employerId = null;
@@ -2595,6 +2597,48 @@ router.delete("/roles/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     await db.delete(rolesTable).where(eq(rolesTable.id, id));
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/documents", async (req, res) => {
+  try {
+    const docs = await db.select().from(policyDocumentsTable).orderBy(asc(policyDocumentsTable.sortOrder), desc(policyDocumentsTable.createdAt));
+    res.json(docs);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/documents", async (req, res) => {
+  try {
+    const { title, content, category, isActive, sortOrder } = req.body;
+    if (!title || !content) return res.status(400).json({ error: "Title and content are required" });
+    const [doc] = await db.insert(policyDocumentsTable).values({
+      title, content, category: category || "general", isActive: isActive !== false, sortOrder: sortOrder || 0,
+    }).returning();
+    res.json(doc);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/documents/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const { title, content, category, isActive, sortOrder } = req.body;
+    const fields: any = { updatedAt: new Date() };
+    if (title !== undefined) fields.title = title;
+    if (content !== undefined) fields.content = content;
+    if (category !== undefined) fields.category = category;
+    if (isActive !== undefined) fields.isActive = isActive;
+    if (sortOrder !== undefined) fields.sortOrder = sortOrder;
+    const [doc] = await db.update(policyDocumentsTable).set(fields).where(eq(policyDocumentsTable.id, id)).returning();
+    if (!doc) return res.status(404).json({ error: "Document not found" });
+    res.json(doc);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.delete("/documents/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    await db.delete(policyDocumentsTable).where(eq(policyDocumentsTable.id, id));
     res.json({ success: true });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });

@@ -906,6 +906,39 @@ export default function Proposal() {
               )}
             </section>
 
+            {proposal.documents && proposal.documents.length > 0 && (
+              <section>
+                <SectionHeading icon={FileText} title="Terms, Policies & Agreements" />
+                <div className="space-y-8">
+                  {proposal.documents.map((doc: any, idx: number) => (
+                    <div key={doc.id} className={`${idx > 0 ? "pt-8 border-t border-slate-200" : ""}`}>
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center flex-shrink-0">
+                          <span className="text-white text-xs font-bold">{idx + 1}</span>
+                        </div>
+                        <h3 className="text-lg font-bold text-slate-900">{doc.title}</h3>
+                      </div>
+                      <div className="pl-11 text-[15px] text-slate-700 leading-relaxed whitespace-pre-line">
+                        {doc.content.split("\n").map((line: string, i: number) => {
+                          const trimmed = line.trim();
+                          if (trimmed.startsWith("*") || trimmed.startsWith("-") || trimmed.startsWith("•")) {
+                            return (
+                              <div key={i} className="flex items-start gap-2.5 mb-1.5">
+                                <span className="text-primary mt-1.5 text-xs">●</span>
+                                <span>{trimmed.replace(/^[-*•]\s*/, "")}</span>
+                              </div>
+                            );
+                          }
+                          if (!trimmed) return <div key={i} className="h-3" />;
+                          return <p key={i} className="mb-2">{trimmed}</p>;
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
           </div>
 
           <div className="bg-gradient-to-br from-slate-50 to-emerald-50/50 px-8 sm:px-12 py-10 border-t border-slate-200">

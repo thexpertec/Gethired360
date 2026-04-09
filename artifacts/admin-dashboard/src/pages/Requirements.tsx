@@ -107,6 +107,7 @@ interface FormData {
   chargesNotes: string;
   paymentStatus: string;
   payments: { amount: number; date: string; method: string; reference: string; notes: string }[];
+  documentIds: number[];
   adminNotes: string;
 }
 
@@ -119,7 +120,7 @@ const DEFAULT_FORM: FormData = {
   salaryMin: 0, salaryMax: 0, salaryNegotiable: false, joiningDate: "",
   jobDescription: "", responsibilities: "", additionalRequirements: "", benefits: "",
   priority: "normal", termsAndConditions: "", selectedPackage: "", proposedCharges: 0, chargesType: "per_hire",
-  chargesNotes: "", paymentStatus: "unpaid", payments: [], adminNotes: "",
+  chargesNotes: "", paymentStatus: "unpaid", payments: [], documentIds: [], adminNotes: "",
 };
 
 export default function Requirements() {
@@ -147,6 +148,11 @@ export default function Requirements() {
   const { data: leadsData } = useQuery({
     queryKey: ["leads-list-all"],
     queryFn: () => api.getLeads({ limit: "500" }),
+  });
+
+  const { data: allDocuments = [] } = useQuery({
+    queryKey: ["documents-list"],
+    queryFn: () => api.getDocuments(),
   });
 
   const { data: requirementsData, isLoading } = useQuery({
@@ -258,6 +264,7 @@ export default function Requirements() {
       chargesNotes: req.chargesNotes || "",
       paymentStatus: req.paymentStatus || "unpaid",
       payments: req.payments || [],
+      documentIds: req.documentIds || [],
       adminNotes: req.adminNotes || "",
     });
     setEditingId(req.id);
@@ -692,6 +699,35 @@ export default function Requirements() {
             <div className="space-y-1.5">
               <Label>Benefits Offered</Label>
               <Textarea value={form.benefits} onChange={e => set("benefits", e.target.value)} placeholder="Medical, transport, bonuses..." rows={2} />
+            </div>
+            <Separator />
+            <div className="space-y-1.5">
+              <Label>Attach Policy Documents</Label>
+              <p className="text-xs text-muted-foreground">Select documents to display on the proposal page.</p>
+              {allDocuments.filter((d: any) => d.isActive).length === 0 ? (
+                <p className="text-xs text-muted-foreground italic py-2">No active documents. Create them in the Documents section first.</p>
+              ) : (
+                <div className="space-y-2 max-h-48 overflow-y-auto border rounded-lg p-3 bg-slate-50/50">
+                  {allDocuments.filter((d: any) => d.isActive).map((doc: any) => {
+                    const isChecked = form.documentIds.includes(doc.id);
+                    return (
+                      <label key={doc.id} className="flex items-start gap-3 cursor-pointer hover:bg-white p-2 rounded-lg transition-colors">
+                        <input type="checkbox" checked={isChecked} onChange={() => {
+                          set("documentIds", isChecked ? form.documentIds.filter((id: number) => id !== doc.id) : [...form.documentIds, doc.id]);
+                        }} className="mt-0.5 w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary" />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-slate-800">{doc.title}</p>
+                          <p className="text-xs text-muted-foreground line-clamp-1">{doc.content.substring(0, 100)}...</p>
+                        </div>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-500 flex-shrink-0">{doc.category}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+              {form.documentIds.length > 0 && (
+                <p className="text-xs text-primary font-medium">{form.documentIds.length} document(s) selected</p>
+              )}
             </div>
             <Separator />
             <div className="space-y-1.5">

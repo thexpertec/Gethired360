@@ -156,4 +156,9 @@ export const api = {
   createRole: (data: any) => request("/roles", { method: "POST", body: JSON.stringify(data) }),
   updateRole: (id: number, data: any) => request(`/roles/${id}`, { method: "PUT", body: JSON.stringify(data) }),
   deleteRole: (id: number) => request(`/roles/${id}`, { method: "DELETE" }),
+
+  getDocuments: () => request("/documents"),
+  createDocument: (data: any) => request("/documents", { method: "POST", body: JSON.stringify(data) }),
+  updateDocument: (id: number, data: any) => request(`/documents/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  deleteDocument: (id: number) => request(`/documents/${id}`, { method: "DELETE" }),
 };

@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { employersTable, employerRequirementsTable, proposalCommentsTable, masterSkillCategoriesTable, masterSkillSubcategoriesTable, masterSkillsTable } from "@workspace/db/schema";
-import { eq, desc, and } from "drizzle-orm";
+import { employersTable, employerRequirementsTable, proposalCommentsTable, masterSkillCategoriesTable, masterSkillSubcategoriesTable, masterSkillsTable, policyDocumentsTable } from "@workspace/db/schema";
+import { eq, desc, and, inArray } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { sendTriggeredEmail, sendEmail, emailTemplates, getAdminNotificationEmail, buildEmailTemplate } from "../lib/email";
 import { insertAndReturn, updateAndReturn } from "../lib/db-helpers";
@@ -244,8 +244,21 @@ router.get("/proposal/:id", async (req, res) => {
       employer = emp || null;
     }
 
+    let documents: any[] = [];
+    const docIds = (requirement.documentIds as number[]) || [];
+    if (docIds.length > 0) {
+      documents = await db.select({
+        id: policyDocumentsTable.id,
+        title: policyDocumentsTable.title,
+        content: policyDocumentsTable.content,
+        category: policyDocumentsTable.category,
+      }).from(policyDocumentsTable).where(
+        and(inArray(policyDocumentsTable.id, docIds), eq(policyDocumentsTable.isActive, true))
+      );
+    }
+
     const { adminNotes, ...publicData } = requirement;
-    res.json({ ...publicData, employer });
+    res.json({ ...publicData, employer, documents });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
 
