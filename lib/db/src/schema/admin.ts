@@ -88,6 +88,7 @@ export const employersTable = pgTable("employers", {
 export const employerRequirementsTable = pgTable("employer_requirements", {
   id: serial("id").primaryKey(),
   employerId: integer("employer_id").references(() => employersTable.id, { onDelete: "set null" }),
+  leadId: integer("lead_id"),
   companyName: varchar("company_name", { length: 255 }).notNull(),
   companyAddress: text("company_address"),
   contactPerson: varchar("contact_person", { length: 255 }),

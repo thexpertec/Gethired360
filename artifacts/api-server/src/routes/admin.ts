@@ -1681,7 +1681,7 @@ router.get("/requirements/:id", async (req, res) => {
 router.post("/requirements", async (req, res) => {
   try {
     const {
-      employerId, companyName, contactPerson, contactEmail, contactPhone,
+      employerId, leadId, companyName, contactPerson, contactEmail, contactPhone,
       jobTitle, department, jobCategory, jobSubcategory, numberOfPositions,
       jobType, workMode, location, experienceMin, experienceMax,
       requiredEducation, requiredDegree, requiredSkills, skillIds,
@@ -1697,6 +1697,7 @@ router.post("/requirements", async (req, res) => {
 
     const created = await insertAndReturn(employerRequirementsTable, {
       employerId: employerId || null,
+      leadId: leadId || null,
       companyName, contactPerson: contactPerson || null,
       contactEmail: contactEmail || null, contactPhone: contactPhone || null,
       jobTitle, department: department || null,
@@ -1728,7 +1729,11 @@ router.post("/requirements", async (req, res) => {
 
     logActivity("requirement", created.id, "created", `Job requirement "${jobTitle}" created for ${companyName}`, undefined, submittedBy);
     res.json(created);
-  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+  } catch (e: any) {
+    console.error("Failed query:", e.message || e);
+    const msg = e.message?.includes("foreign key") ? "Invalid employer or lead reference" : e.message?.includes("not-null") ? "Missing required field" : e.message || "Failed to create requirement";
+    res.status(500).json({ error: msg });
+  }
 });
 
 router.put("/requirements/:id", async (req, res) => {
@@ -1736,7 +1741,7 @@ router.put("/requirements/:id", async (req, res) => {
     const id = parseInt(req.params.id);
     const updates: any = { updatedAt: new Date() };
     const fields = [
-      "employerId", "companyName", "contactPerson", "contactEmail", "contactPhone",
+      "employerId", "leadId", "companyName", "contactPerson", "contactEmail", "contactPhone",
       "jobTitle", "department", "jobCategory", "jobSubcategory", "numberOfPositions",
       "jobType", "workMode", "location", "experienceMin", "experienceMax",
       "requiredEducation", "requiredDegree", "requiredSkills", "skillIds",
@@ -1747,11 +1752,16 @@ router.put("/requirements/:id", async (req, res) => {
     ];
     fields.forEach(f => { if (req.body[f] !== undefined) updates[f] = req.body[f]; });
     if (updates.employerId === 0 || updates.employerId === "") updates.employerId = null;
+    if (updates.leadId === 0 || updates.leadId === "") updates.leadId = null;
 
     const updated = await updateAndReturn(employerRequirementsTable, updates, eq(employerRequirementsTable.id, id));
     if (!updated) return res.status(404).json({ error: "Requirement not found" });
     res.json(updated);
-  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+  } catch (e: any) {
+    console.error("Failed query:", e.message || e);
+    const msg = e.message?.includes("foreign key") ? "Invalid employer or lead reference" : e.message?.includes("not-null") ? "Missing required field" : e.message || "Failed to update requirement";
+    res.status(500).json({ error: msg });
+  }
 });
 
 router.delete("/requirements/:id", async (req, res) => {

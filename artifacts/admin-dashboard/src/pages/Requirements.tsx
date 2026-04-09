@@ -71,6 +71,7 @@ const PAYMENT_STATUSES = [
 
 interface FormData {
   employerId: number;
+  leadId: number;
   companyName: string;
   contactPerson: string;
   contactEmail: string;
@@ -109,7 +110,7 @@ interface FormData {
 }
 
 const DEFAULT_FORM: FormData = {
-  employerId: 0, companyName: "", contactPerson: "", contactEmail: "", contactPhone: "",
+  employerId: 0, leadId: 0, companyName: "", contactPerson: "", contactEmail: "", contactPhone: "",
   jobTitle: "", department: "", jobCategory: "", jobSubcategory: "",
   numberOfPositions: 1, jobType: "Full-time", workMode: "On-site", location: "",
   experienceMin: 0, experienceMax: 0, requiredEducation: "", requiredDegree: "",
@@ -140,6 +141,11 @@ export default function Requirements() {
   const { data: employersList } = useQuery({
     queryKey: ["employers-list"],
     queryFn: () => api.getEmployersList(),
+  });
+
+  const { data: leadsData } = useQuery({
+    queryKey: ["leads-list-all"],
+    queryFn: () => api.getLeads({ limit: "500" }),
   });
 
   const { data: requirementsData, isLoading } = useQuery({
@@ -215,6 +221,7 @@ export default function Requirements() {
   const openEdit = (req: any) => {
     setForm({
       employerId: req.employerId || 0,
+      leadId: req.leadId || 0,
       companyName: req.companyName || "",
       contactPerson: req.contactPerson || "",
       contactEmail: req.contactEmail || "",
@@ -330,6 +337,29 @@ export default function Requirements() {
                 <option value="">Select employer or enter manually</option>
                 {employersList?.map((emp: any) => (
                   <option key={emp.id} value={emp.id}>{emp.id} | {emp.companyName} — {emp.employerName}</option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label>Select Lead</Label>
+              <select
+                value={form.leadId || ""}
+                onChange={e => {
+                  const id = parseInt(e.target.value) || 0;
+                  set("leadId", id);
+                  const lead = leadsData?.leads?.find((l: any) => l.id === id);
+                  if (lead) {
+                    if (!form.companyName && lead.companyName) set("companyName", lead.companyName);
+                    if (!form.contactPerson && lead.name) set("contactPerson", lead.name);
+                    if (!form.contactEmail && lead.email) set("contactEmail", lead.email);
+                    if (!form.contactPhone && lead.phone) set("contactPhone", lead.phone);
+                  }
+                }}
+                className="w-full border rounded-lg px-3 py-2 text-sm bg-white"
+              >
+                <option value="">Select lead (optional)</option>
+                {leadsData?.leads?.map((lead: any) => (
+                  <option key={lead.id} value={lead.id}>GH-Lead-{String(lead.id).padStart(4, "0")} | {lead.name}{lead.companyName ? ` — ${lead.companyName}` : ""}</option>
                 ))}
               </select>
             </div>
