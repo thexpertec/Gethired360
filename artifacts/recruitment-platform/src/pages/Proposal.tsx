@@ -435,7 +435,7 @@ export default function Proposal() {
                 <div>
                   <p className="text-primary font-bold text-sm tracking-[0.2em] uppercase mb-2">GetHired360</p>
                   <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight">
-                    Job Requirement Proposal
+                    Recruitment Service Proposal
                   </h1>
                 </div>
                 <div className={`px-4 py-2 rounded-lg border font-bold text-sm ${status.bg} ${status.color}`}>
@@ -722,8 +722,8 @@ export default function Proposal() {
                             }`}
                           >
                             {pkg.popular && (
-                              <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                                <span className="px-4 py-1 bg-primary text-white text-[10px] font-extrabold uppercase tracking-wider rounded-full shadow-md">Most Popular</span>
+                              <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 z-10">
+                                <span className="inline-block whitespace-nowrap px-4 py-1 bg-primary text-white text-[10px] font-extrabold uppercase tracking-wider rounded-full shadow-md">Most Popular</span>
                               </div>
                             )}
                             {isSelected && (
@@ -731,7 +731,7 @@ export default function Proposal() {
                                 <CheckCircle className="w-6 h-6 text-primary" />
                               </div>
                             )}
-                            <h3 className="font-bold text-slate-800 text-base mb-1">{pkg.name}</h3>
+                            <h3 className={`font-bold text-slate-800 text-base mb-1 ${pkg.popular ? "mt-2" : ""}`}>{pkg.name}</h3>
                             <p className="text-xl font-extrabold text-primary mb-1">{pricing.label}</p>
                             <p className="text-xs text-slate-400 mb-4">{pricing.sub}</p>
                             <ul className="space-y-2">
