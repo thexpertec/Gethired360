@@ -1746,6 +1746,7 @@ router.put("/requirements/:id", async (req, res) => {
       "chargesType", "chargesNotes", "paymentStatus", "payments", "selectedPackage", "jobStage", "adminNotes", "submittedBy",
     ];
     fields.forEach(f => { if (req.body[f] !== undefined) updates[f] = req.body[f]; });
+    if (updates.employerId === 0 || updates.employerId === "") updates.employerId = null;
 
     const updated = await updateAndReturn(employerRequirementsTable, updates, eq(employerRequirementsTable.id, id));
     if (!updated) return res.status(404).json({ error: "Requirement not found" });
