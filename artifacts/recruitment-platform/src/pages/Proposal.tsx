@@ -806,23 +806,6 @@ export default function Proposal() {
                 <span className="text-[15px] font-semibold text-slate-700">Payment Status:</span>
                 <span className={`px-4 py-1.5 rounded-lg text-sm font-bold ${paymentStatus.color}`}>{paymentStatus.label}</span>
               </div>
-              {proposal.proposedCharges && (
-                <div className="bg-slate-50 rounded-xl p-5 mb-5 border border-slate-200">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[15px] font-semibold text-slate-600">Proposed Charges</span>
-                    <span className="text-xl font-extrabold text-slate-900">PKR {Number(proposal.proposedCharges).toLocaleString()}</span>
-                  </div>
-                  {proposal.chargesType && (
-                    <div className="flex items-center justify-between mt-2">
-                      <span className="text-sm text-slate-500">Charges Type</span>
-                      <span className="text-[15px] font-semibold text-slate-700 capitalize">{proposal.chargesType.replace(/_/g, " ")}</span>
-                    </div>
-                  )}
-                  {proposal.chargesNotes && (
-                    <p className="text-sm text-slate-500 mt-3 pt-3 border-t border-slate-200">{proposal.chargesNotes}</p>
-                  )}
-                </div>
-              )}
               {payments.length > 0 ? (
                 <div className="border border-slate-200 rounded-xl overflow-hidden">
                   <table className="w-full">
