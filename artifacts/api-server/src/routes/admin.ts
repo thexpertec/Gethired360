@@ -141,8 +141,13 @@ router.post("/forgot-password", async (req, res) => {
       const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
       await db.insert(adminPasswordResetTokensTable).values({ adminUserId: user.id, token, expiresAt });
 
-      const appUrl = process.env.APP_URL || `https://${process.env.REPLIT_DEV_DOMAIN || "gethired360.com"}`;
-      const resetLink = `${appUrl}/admin/reset-password?token=${token}`;
+      // Derive base URL from the incoming request (works in dev workspace and production).
+      // The admin dashboard is served at /admin path prefix.
+      const origin = (req.headers.origin as string)
+        || (req.headers.referer ? new URL(req.headers.referer as string).origin : null)
+        || process.env.APP_URL
+        || `https://${req.headers.host}`;
+      const resetLink = `${origin.replace(/\/$/, "")}/admin/reset-password?token=${token}`;
       const tmpl = emailTemplates.forgot_password({ first_name: user.fullName.split(" ")[0] || "Admin", reset_link: resetLink });
       sendTriggeredEmail("forgot_password", { to: user.email, ...tmpl }).catch(e => console.error("[forgot-password] email failed", e));
       logActivity("admin_user", user.id, "password_reset_requested", `Password reset requested for ${user.email}`);
