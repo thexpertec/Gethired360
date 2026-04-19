@@ -837,24 +837,59 @@ router.get("/candidates", async (req, res) => {
           suggestedJob = job || null;
           const applicationStatusByCandidate = new Map<number, string>();
           allApplications.filter(a => a.jobId === jid).forEach(a => applicationStatusByCandidate.set(a.candidateId, a.status));
-          const jobSkills: string[] = ((job?.requiredSkills as string[]) || []).map(s => String(s || "").toLowerCase()).filter(Boolean);
+          // Tokenize job skills into normalized word sets so we match by shared words,
+          // not loose substrings ("es" matching "Test" etc).
+          const norm = (s: string) => String(s || "").toLowerCase().replace(/[^a-z0-9+#.\s]/g, " ").replace(/\s+/g, " ").trim();
+          const tokens = (s: string) => new Set(norm(s).split(" ").filter(t => t.length >= 3));
+          const stop = new Set(["and", "the", "for", "with", "skills", "skill", "knowledge", "experience", "ability", "able", "good", "strong"]);
+          const skillsMatch = (jobSkill: string, candSkill: string): boolean => {
+            const j = norm(jobSkill); const c = norm(candSkill);
+            if (!j || !c) return false;
+            if (j === c) return true;
+            // Phrase containment for multi-word skills (e.g. "Social Media Marketing" ⊂ "Social Media Marketing Manager")
+            if (j.length >= 4 && c.includes(j)) return true;
+            if (c.length >= 4 && j.includes(c)) return true;
+            // Otherwise require a shared meaningful word.
+            const jt = tokens(j); const ct = tokens(c);
+            for (const t of jt) { if (!stop.has(t) && ct.has(t)) return true; }
+            return false;
+          };
+
+          const rawJobSkills: string[] = ((job?.requiredSkills as string[]) || []).filter(s => norm(String(s || "")).length > 0);
           const reqExp = job?.requiredExperienceYears ?? 0;
           const reqDegree = (job?.requiredEducation as string | null) || null;
           candidates = candidates.map((c: any) => {
-            const cSkills = (skillsMap.get(c.id) || []).map((sk: any) => (sk.skillName || "").toLowerCase()).filter(Boolean);
-            const matched = jobSkills.length > 0
-              ? jobSkills.filter(js => cSkills.some((cs: string) => cs.includes(js) || js.includes(cs)))
-              : [];
-            const skillScore = jobSkills.length > 0 ? matched.length / jobSkills.length : 0.5;
-            const expScore = reqExp <= 0 ? 1 : Math.min(1, (c.totalExperience || 0) / reqExp);
-            const degreeScore = reqDegree ? (getDegreeRank(c.highestDegree) >= getDegreeRank(reqDegree) ? 1 : 0.5) : 1;
-            const matchScore = Math.min(99, Math.max(5, Math.round(skillScore * 55 + expScore * 25 + degreeScore * 20)));
+            const cSkillNames = (skillsMap.get(c.id) || []).map((sk: any) => sk.skillName).filter(Boolean);
+            const matched = rawJobSkills.filter(js => cSkillNames.some((cs: string) => skillsMatch(js, cs)));
+            const hasJobSkills = rawJobSkills.length > 0;
+            const skillCoverage = hasJobSkills ? matched.length / rawJobSkills.length : 0;
+            const expScore = reqExp <= 0 ? 0.6 : Math.min(1, (c.totalExperience || 0) / reqExp);
+            const degreeScore = reqDegree ? (getDegreeRank(c.highestDegree) >= getDegreeRank(reqDegree) ? 1 : 0.4) : 0.6;
+
+            // Skills are the dominant signal — if the job lists required skills and the
+            // candidate matches none, the overall score must reflect that (no free credit).
+            let matchScore: number;
+            if (hasJobSkills) {
+              if (matched.length === 0) {
+                // No skill overlap at all → cap score very low so these are excluded by any reasonable threshold.
+                matchScore = Math.round(expScore * 8 + degreeScore * 7); // 0-15 range
+              } else {
+                // Skills weighted 70%, exp 20%, degree 10%.
+                matchScore = Math.round(skillCoverage * 70 + expScore * 20 + degreeScore * 10);
+              }
+            } else {
+              // Job has no required skills defined → fall back to exp + degree only.
+              matchScore = Math.round(expScore * 60 + degreeScore * 40);
+            }
+            matchScore = Math.min(99, Math.max(0, matchScore));
+
             const appStatus = applicationStatusByCandidate.get(c.id);
             return {
               ...c,
               matchScore,
               matchedSkillsCount: matched.length,
-              jobSkillsCount: jobSkills.length,
+              matchedSkills: matched,
+              jobSkillsCount: rawJobSkills.length,
               hasApplied: !!appStatus,
               applicationStatus: appStatus || null,
             };
