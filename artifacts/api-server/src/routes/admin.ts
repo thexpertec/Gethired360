@@ -767,7 +767,7 @@ router.get("/candidates", async (req, res) => {
   try {
     const { search, page = "1", limit = "20", sort, order, city, stage, status, degree, minCompletion, maxCompletion, fromDate, toDate,
       category, subcategory, skills: skillsFilter, subjects: subjectsFilter, degreeName, jobId, profileStatus: profileStatusFilter, skillBased: skillBasedFilter, gender: genderFilter,
-      jobMode, selectedSkills } = req.query as Record<string, string>;
+      jobMode, selectedSkills, minApplications } = req.query as Record<string, string>;
 
     const allProfiles = await db.select().from(candidateProfilesTable).orderBy(desc(candidateProfilesTable.createdAt));
     const allInsights = await db.select().from(candidateProfileInsightsTable);
@@ -922,6 +922,10 @@ router.get("/candidates", async (req, res) => {
     if (degree && degree !== "all") candidates = candidates.filter(c => c.highestDegree?.toLowerCase() === degree.toLowerCase());
     if (minCompletion) candidates = candidates.filter(c => c.completionPercentage >= parseInt(minCompletion));
     if (maxCompletion) candidates = candidates.filter(c => c.completionPercentage <= parseInt(maxCompletion));
+    if (minApplications) {
+      const n = parseInt(minApplications);
+      if (!isNaN(n)) candidates = candidates.filter(c => (c.appliedJobsCount ?? 0) >= n);
+    }
     if (fromDate) candidates = candidates.filter(c => c.createdAt && new Date(c.createdAt) >= new Date(fromDate));
     if (toDate) candidates = candidates.filter(c => c.createdAt && new Date(c.createdAt) <= new Date(toDate));
 

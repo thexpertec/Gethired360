@@ -511,25 +511,66 @@ export default function Candidates() {
       {stats && (
         <>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
-          {[
-            { label: "Total", value: stats.totalCandidates, icon: Users, color: "text-slate-600", bg: "bg-slate-50" },
-            { label: "Today", value: stats.joinedToday, icon: UserPlus, color: "text-green-600", bg: "bg-green-50" },
-            { label: "This Week", value: stats.joinedThisWeek, icon: CalendarDays, color: "text-blue-600", bg: "bg-blue-50" },
-            { label: "This Month", value: stats.joinedThisMonth, icon: CalendarCheck, color: "text-indigo-600", bg: "bg-indigo-50" },
-            { label: "Verified", value: stats.verifiedCount, icon: ShieldCheck, color: "text-emerald-600", bg: "bg-emerald-50" },
-            { label: "Applications", value: stats.totalApplications, icon: FileText, color: "text-purple-600", bg: "bg-purple-50" },
-            { label: "Avg Profile", value: `${stats.avgCompletion}%`, icon: TrendingUp, color: "text-amber-600", bg: "bg-amber-50" },
-          ].map(s => (
-            <div key={s.label} className={`${s.bg} rounded-xl border p-3 flex items-center gap-3`}>
-              <div className={`w-9 h-9 rounded-lg ${s.bg} flex items-center justify-center shrink-0`}>
-                <s.icon className={`w-4.5 h-4.5 ${s.color}`} />
-              </div>
-              <div>
-                <p className="text-lg font-bold text-slate-800 leading-tight">{s.value}</p>
-                <p className="text-[11px] text-slate-500 font-medium">{s.label}</p>
-              </div>
-            </div>
-          ))}
+          {(() => {
+            const todayStr = new Date().toISOString().slice(0, 10);
+            const startOfWeek = new Date(); startOfWeek.setDate(startOfWeek.getDate() - 6);
+            const weekStr = startOfWeek.toISOString().slice(0, 10);
+            const startOfMonth = new Date(); startOfMonth.setDate(startOfMonth.getDate() - 29);
+            const monthStr = startOfMonth.toISOString().slice(0, 10);
+            const filterIsActive = (key: string) => {
+              if (key === "Total") return !filters.fromDate && !filters.toDate && filters.profileStatus === "all" && !filters.minCompletion && !filters.minApplications;
+              if (key === "Today") return filters.fromDate === todayStr && filters.toDate === todayStr;
+              if (key === "This Week") return filters.fromDate === weekStr && filters.toDate === todayStr;
+              if (key === "This Month") return filters.fromDate === monthStr && filters.toDate === todayStr;
+              if (key === "Verified") return filters.profileStatus === "verified";
+              if (key === "Applications") return filters.minApplications === "1";
+              if (key === "Avg Profile") return filters.minCompletion === String(stats.avgCompletion);
+              return false;
+            };
+            const applyFilter = (key: string) => {
+              setPage(1);
+              setFilters(f => {
+                const cleared = { ...f, fromDate: "", toDate: "", profileStatus: "all", minCompletion: "", minApplications: "" };
+                if (key === "Total") return cleared;
+                if (key === "Today") return { ...cleared, fromDate: todayStr, toDate: todayStr };
+                if (key === "This Week") return { ...cleared, fromDate: weekStr, toDate: todayStr };
+                if (key === "This Month") return { ...cleared, fromDate: monthStr, toDate: todayStr };
+                if (key === "Verified") return { ...cleared, profileStatus: "verified" };
+                if (key === "Applications") return { ...cleared, minApplications: "1" };
+                if (key === "Avg Profile") return { ...cleared, minCompletion: String(stats.avgCompletion) };
+                return f;
+              });
+            };
+            return [
+              { label: "Total", value: stats.totalCandidates, icon: Users, color: "text-slate-600", bg: "bg-slate-50", ring: "ring-slate-400" },
+              { label: "Today", value: stats.joinedToday, icon: UserPlus, color: "text-green-600", bg: "bg-green-50", ring: "ring-green-400" },
+              { label: "This Week", value: stats.joinedThisWeek, icon: CalendarDays, color: "text-blue-600", bg: "bg-blue-50", ring: "ring-blue-400" },
+              { label: "This Month", value: stats.joinedThisMonth, icon: CalendarCheck, color: "text-indigo-600", bg: "bg-indigo-50", ring: "ring-indigo-400" },
+              { label: "Verified", value: stats.verifiedCount, icon: ShieldCheck, color: "text-emerald-600", bg: "bg-emerald-50", ring: "ring-emerald-400" },
+              { label: "Applications", value: stats.totalApplications, icon: FileText, color: "text-purple-600", bg: "bg-purple-50", ring: "ring-purple-400" },
+              { label: "Avg Profile", value: `${stats.avgCompletion}%`, icon: TrendingUp, color: "text-amber-600", bg: "bg-amber-50", ring: "ring-amber-400" },
+            ].map(s => {
+              const active = filterIsActive(s.label);
+              return (
+                <button
+                  key={s.label}
+                  type="button"
+                  onClick={() => applyFilter(s.label)}
+                  data-testid={`stat-filter-${s.label.toLowerCase().replace(/\s+/g, "-")}`}
+                  title={s.label === "Total" ? "Clear quick filters" : `Filter by ${s.label}`}
+                  className={`${s.bg} rounded-xl border p-3 flex items-center gap-3 text-left cursor-pointer hover:shadow-sm transition-all ${active ? `ring-2 ${s.ring} shadow-sm` : ""}`}
+                >
+                  <div className={`w-9 h-9 rounded-lg ${s.bg} flex items-center justify-center shrink-0`}>
+                    <s.icon className={`w-4.5 h-4.5 ${s.color}`} />
+                  </div>
+                  <div>
+                    <p className="text-lg font-bold text-slate-800 leading-tight">{s.value}</p>
+                    <p className="text-[11px] text-slate-500 font-medium">{s.label}</p>
+                  </div>
+                </button>
+              );
+            });
+          })()}
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3">
           {[
