@@ -13,7 +13,7 @@ import {
   X, Users, ArrowUpDown, CheckSquare, Square, Check, LogIn, KeyRound, EyeOff,
   UserPlus, CalendarDays, CalendarCheck, ShieldCheck, FileText, TrendingUp,
   UserCircle, UserCircle2, HelpCircle, ClipboardList, ScanSearch, ListChecks,
-  MessageSquare, Gift, UserCheck, XCircle, Briefcase,
+  MessageSquare, Gift, UserCheck, XCircle, Briefcase, User as UserIcon,
 } from "lucide-react";
 import { createPortal } from "react-dom";
 import { SearchableSelect } from "@/components/SearchableSelect";
@@ -839,6 +839,8 @@ export default function Candidates() {
                 <th className="px-3 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Hiring Stage</th>
                 <th className="px-3 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Skill Based</th>
                 <SortHeader col="createdAt" label="Joined" />
+                <th className="px-3 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider w-14">Profile</th>
+                <th className="px-3 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider w-14">CV</th>
                 <th className="px-3 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider w-16">Actions</th>
               </tr>
             </thead>
@@ -988,6 +990,30 @@ export default function Candidates() {
                     </td>
 
                     <td className="px-3 py-2.5 text-xs text-slate-500 whitespace-nowrap">{c.createdAt ? new Date(c.createdAt).toLocaleDateString() : "—"}</td>
+                    <td className="px-3 py-2.5 text-center">
+                      <button
+                        type="button"
+                        onClick={() => window.open(`/profile/${c.id}`, "_blank", "noopener")}
+                        className="inline-flex items-center justify-center w-8 h-8 rounded-md border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                        title="Open public profile (no login required)"
+                        aria-label="Open public profile"
+                        data-testid={`row-profile-${c.id}`}
+                      >
+                        <UserIcon className="w-4 h-4" />
+                      </button>
+                    </td>
+                    <td className="px-3 py-2.5 text-center">
+                      <button
+                        type="button"
+                        onClick={() => window.open(`/candidate/${c.id}/cv`, "_blank", "noopener")}
+                        className="inline-flex items-center justify-center w-8 h-8 rounded-md border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                        title="View CV (no login required)"
+                        aria-label="View CV"
+                        data-testid={`row-cv-${c.id}`}
+                      >
+                        <Eye className="w-4 h-4" />
+                      </button>
+                    </td>
                     <td className="px-3 py-2.5 text-center">
                       <button
                         ref={el => { if (el) actionBtnRefs.current.set(c.id, el); }}
