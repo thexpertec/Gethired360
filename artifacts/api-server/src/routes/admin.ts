@@ -3,6 +3,7 @@ import { sendEmail, sendTriggeredEmail, emailTemplates } from "../lib/email";
 import { db } from "@workspace/db";
 import {
   adminUsersTable,
+  adminPasswordResetTokensTable,
   publishedJobsTable,
   jobApplicationsTable,
   candidateProfilesTable,
@@ -124,6 +125,68 @@ router.get("/candidates/:id/cv", adminAuth, async (req, res) => {
     if (!resume) return res.status(404).json({ error: "No CV found for this candidate" });
     res.json({ fileUrl: resume.fileUrl, fileName: resume.fileName, fileType: resume.fileType });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+// ─── Password Recovery (public endpoints) ────────────────────────────────────
+router.post("/forgot-password", async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email || typeof email !== "string") return res.status(400).json({ error: "Email required" });
+
+    const [user] = await db.select().from(adminUsersTable).where(eq(adminUsersTable.email, email.toLowerCase().trim()));
+
+    // Always return success to prevent email enumeration
+    if (user && user.isActive) {
+      const token = generateToken() + generateToken();
+      const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+      await db.insert(adminPasswordResetTokensTable).values({ adminUserId: user.id, token, expiresAt });
+
+      const appUrl = process.env.APP_URL || `https://${process.env.REPLIT_DEV_DOMAIN || "gethired360.com"}`;
+      const resetLink = `${appUrl}/admin/reset-password?token=${token}`;
+      const tmpl = emailTemplates.forgot_password({ first_name: user.fullName.split(" ")[0] || "Admin", reset_link: resetLink });
+      sendTriggeredEmail("forgot_password", { to: user.email, ...tmpl }).catch(e => console.error("[forgot-password] email failed", e));
+      logActivity("admin_user", user.id, "password_reset_requested", `Password reset requested for ${user.email}`);
+    }
+
+    res.json({ success: true, message: "If an account with that email exists, a password reset link has been sent." });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/reset-password", async (req, res) => {
+  try {
+    const { token, password } = req.body;
+    if (!token || !password) return res.status(400).json({ error: "Token and password required" });
+    if (password.length < 8) return res.status(400).json({ error: "Password must be at least 8 characters" });
+
+    const [reset] = await db.select().from(adminPasswordResetTokensTable).where(eq(adminPasswordResetTokensTable.token, token));
+    if (!reset) return res.status(400).json({ error: "Invalid or expired reset link" });
+    if (reset.usedAt) return res.status(400).json({ error: "This reset link has already been used" });
+    if (new Date() > reset.expiresAt) return res.status(400).json({ error: "This reset link has expired" });
+
+    const passwordHash = await bcrypt.hash(password, 10);
+    await db.update(adminUsersTable).set({ passwordHash, updatedAt: new Date() }).where(eq(adminUsersTable.id, reset.adminUserId));
+    await db.update(adminPasswordResetTokensTable).set({ usedAt: new Date() }).where(eq(adminPasswordResetTokensTable.id, reset.id));
+
+    // Invalidate any active sessions for this user
+    for (const [tok, sess] of adminSessions.entries()) {
+      if (sess.userId === reset.adminUserId) adminSessions.delete(tok);
+    }
+
+    logActivity("admin_user", reset.adminUserId, "password_reset_completed", `Password reset completed via email link`);
+    res.json({ success: true, message: "Password reset successfully. You can now log in with your new password." });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/reset-password/validate", async (req, res) => {
+  try {
+    const token = req.query.token as string;
+    if (!token) return res.status(400).json({ valid: false, error: "Token required" });
+    const [reset] = await db.select().from(adminPasswordResetTokensTable).where(eq(adminPasswordResetTokensTable.token, token));
+    if (!reset) return res.json({ valid: false, error: "Invalid reset link" });
+    if (reset.usedAt) return res.json({ valid: false, error: "This reset link has already been used" });
+    if (new Date() > reset.expiresAt) return res.json({ valid: false, error: "This reset link has expired" });
+    res.json({ valid: true });
+  } catch (e) { console.error(e); res.status(500).json({ valid: false, error: "Internal server error" }); }
 });
 
 router.use(adminAuth);

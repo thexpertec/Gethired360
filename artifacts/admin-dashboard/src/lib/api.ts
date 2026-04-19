@@ -40,6 +40,35 @@ export const api = {
     }
     return res.json();
   },
+  forgotPassword: async (email: string) => {
+    const res = await fetch(`${API_BASE}/forgot-password`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: res.statusText }));
+      throw new Error(err.error || "Request failed");
+    }
+    return res.json();
+  },
+  validateResetToken: async (token: string) => {
+    const res = await fetch(`${API_BASE}/reset-password/validate?token=${encodeURIComponent(token)}`);
+    if (!res.ok) return { valid: false, error: "Validation failed" };
+    return res.json();
+  },
+  resetPassword: async (token: string, password: string) => {
+    const res = await fetch(`${API_BASE}/reset-password`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token, password }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: res.statusText }));
+      throw new Error(err.error || "Reset failed");
+    }
+    return res.json();
+  },
   getRecruiters: () => request("/recruiters"),
   getDashboardSummary: () => request("/dashboard/summary"),
   getJobs: (params: Record<string, string>) => request(`/jobs?${new URLSearchParams(params)}`),

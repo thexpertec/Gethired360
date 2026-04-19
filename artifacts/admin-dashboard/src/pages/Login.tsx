@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
@@ -93,6 +93,10 @@ export default function Login() {
                 {loading ? <Loader2 className="w-5 h-5 mr-2 animate-spin" /> : <LogIn className="w-5 h-5 mr-2" />}
                 {loading ? "Signing in…" : "Sign In"}
               </Button>
+
+              <div className="text-center">
+                <Link href="/forgot-password" className="text-sm text-primary hover:underline">Forgot your password?</Link>
+              </div>
 
             </form>
           </div>

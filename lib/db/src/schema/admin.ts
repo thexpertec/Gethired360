@@ -17,6 +17,15 @@ export const adminUsersTable = pgTable("admin_users", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
+export const adminPasswordResetTokensTable = pgTable("admin_password_reset_tokens", {
+  id: serial("id").primaryKey(),
+  adminUserId: integer("admin_user_id").notNull().references(() => adminUsersTable.id, { onDelete: "cascade" }),
+  token: varchar("token", { length: 128 }).notNull().unique(),
+  expiresAt: timestamp("expires_at").notNull(),
+  usedAt: timestamp("used_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export const jobCategoriesTable = pgTable("job_categories", {
   id: serial("id").primaryKey(),
   name: varchar("name", { length: 255 }).notNull(),

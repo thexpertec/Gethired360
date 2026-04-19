@@ -5,6 +5,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import Layout from "@/components/Layout";
 import Login from "@/pages/Login";
+import ForgotPassword from "@/pages/ForgotPassword";
+import ResetPassword from "@/pages/ResetPassword";
 import Dashboard from "@/pages/Dashboard";
 import Jobs from "@/pages/Jobs";
 import JobDetail from "@/pages/JobDetail";
@@ -37,6 +39,8 @@ function Router() {
   return (
     <Switch>
       <Route path="/login">{isAuthenticated ? <Redirect to="/" /> : <Login />}</Route>
+      <Route path="/forgot-password"><ForgotPassword /></Route>
+      <Route path="/reset-password"><ResetPassword /></Route>
       <Route path="/"><ProtectedRoute component={Dashboard} /></Route>
       <Route path="/jobs/new"><ProtectedRoute component={JobForm} /></Route>
       <Route path="/jobs/:jobId/evaluate/:candidateId/:evalId"><ProtectedRoute component={InterviewEvaluation} /></Route>
