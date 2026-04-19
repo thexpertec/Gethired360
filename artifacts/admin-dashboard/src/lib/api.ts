@@ -68,6 +68,7 @@ export const api = {
   bulkCandidateAction: (candidateIds: number[], action: string, stage?: string) => request("/candidates/bulk-action", { method: "POST", body: JSON.stringify({ candidateIds, action, stage }) }),
   getCandidateEvalPrefill: (id: number) => request(`/candidates/${id}/eval-prefill`),
   getJobEvaluations: (jobId: number) => request(`/jobs/${jobId}/evaluations`),
+  getInterviewsReport: (params: Record<string, string>) => request(`/reports/interviews?${new URLSearchParams(params)}`),
   getEvaluation: (id: number) => request(`/evaluations/${id}`),
   getCandidateJobEvaluations: (candidateId: number, jobId: number) => request(`/evaluations/candidate/${candidateId}/job/${jobId}`),
   createEvaluation: (data: any) => request("/evaluations", { method: "POST", body: JSON.stringify(data) }),

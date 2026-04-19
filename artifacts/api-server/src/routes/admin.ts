@@ -1204,6 +1204,125 @@ router.post("/evaluations", async (req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
 
+// ─── Interview Reports: aggregated evaluations + stats with filters ──────────
+router.get("/reports/interviews", async (req, res) => {
+  try {
+    const jobId = req.query.jobId ? parseInt(req.query.jobId as string) : null;
+    const decision = req.query.decision as string;
+    const rating = req.query.rating as string;
+    const interviewer = req.query.interviewer as string;
+    const interviewType = req.query.interviewType as string;
+    const fromDate = req.query.fromDate as string;
+    const toDate = req.query.toDate as string;
+
+    const rows = await db.select({
+      id: interviewEvaluationsTable.id,
+      candidateId: interviewEvaluationsTable.candidateId,
+      jobId: interviewEvaluationsTable.jobId,
+      interviewDate: interviewEvaluationsTable.interviewDate,
+      interviewRound: interviewEvaluationsTable.interviewRound,
+      interviewType: interviewEvaluationsTable.interviewType,
+      interviewerName: interviewEvaluationsTable.interviewerName,
+      overallRating: interviewEvaluationsTable.overallRating,
+      finalDecision: interviewEvaluationsTable.finalDecision,
+      generalNotes: interviewEvaluationsTable.generalNotes,
+      redFlags: interviewEvaluationsTable.redFlags,
+      createdAt: interviewEvaluationsTable.createdAt,
+      candidateName: candidateProfilesTable.fullName,
+      candidateEmail: candidateProfilesTable.email,
+      jobTitle: publishedJobsTable.title,
+      jobCompany: publishedJobsTable.company,
+      jobLocation: publishedJobsTable.location,
+    })
+      .from(interviewEvaluationsTable)
+      .leftJoin(candidateProfilesTable, eq(candidateProfilesTable.id, interviewEvaluationsTable.candidateId))
+      .leftJoin(publishedJobsTable, eq(publishedJobsTable.id, interviewEvaluationsTable.jobId))
+      .orderBy(desc(interviewEvaluationsTable.createdAt));
+
+    let evals = rows;
+    if (jobId) evals = evals.filter(e => e.jobId === jobId);
+    if (decision) evals = evals.filter(e => e.finalDecision === decision);
+    if (rating) evals = evals.filter(e => e.overallRating === rating);
+    if (interviewer) evals = evals.filter(e => (e.interviewerName || "").toLowerCase().includes(interviewer.toLowerCase()));
+    if (interviewType) evals = evals.filter(e => e.interviewType === interviewType);
+    if (fromDate) evals = evals.filter(e => e.interviewDate >= fromDate);
+    if (toDate) evals = evals.filter(e => e.interviewDate <= toDate);
+
+    const ratingCounts: Record<string, number> = { excellent: 0, strong: 0, good: 0, average: 0, poor: 0 };
+    const decisionCounts: Record<string, number> = { hire: 0, recommended: 0, next_interview: 0, hold: 0, reject: 0 };
+    const typeCounts: Record<string, number> = {};
+    const jobCounts: Record<string, { jobId: number; jobTitle: string; total: number; hired: number; rejected: number }> = {};
+    const interviewerCounts: Record<string, { name: string; total: number; hired: number; rejected: number }> = {};
+    const monthlyTrend: Record<string, { month: string; total: number; hired: number; rejected: number }> = {};
+    const uniqueCandidates = new Set<number>();
+
+    for (const ev of evals) {
+      uniqueCandidates.add(ev.candidateId);
+      if (ev.overallRating && ratingCounts[ev.overallRating] !== undefined) ratingCounts[ev.overallRating]++;
+      if (ev.finalDecision && decisionCounts[ev.finalDecision] !== undefined) decisionCounts[ev.finalDecision]++;
+      if (ev.interviewType) typeCounts[ev.interviewType] = (typeCounts[ev.interviewType] || 0) + 1;
+
+      const jobKey = String(ev.jobId);
+      if (!jobCounts[jobKey]) jobCounts[jobKey] = { jobId: ev.jobId, jobTitle: ev.jobTitle || `Job #${ev.jobId}`, total: 0, hired: 0, rejected: 0 };
+      jobCounts[jobKey].total++;
+      if (ev.finalDecision === "hire") jobCounts[jobKey].hired++;
+      if (ev.finalDecision === "reject") jobCounts[jobKey].rejected++;
+
+      const intKey = (ev.interviewerName || "Unknown").trim();
+      if (!interviewerCounts[intKey]) interviewerCounts[intKey] = { name: intKey, total: 0, hired: 0, rejected: 0 };
+      interviewerCounts[intKey].total++;
+      if (ev.finalDecision === "hire") interviewerCounts[intKey].hired++;
+      if (ev.finalDecision === "reject") interviewerCounts[intKey].rejected++;
+
+      if (ev.interviewDate) {
+        const month = ev.interviewDate.substring(0, 7);
+        if (!monthlyTrend[month]) monthlyTrend[month] = { month, total: 0, hired: 0, rejected: 0 };
+        monthlyTrend[month].total++;
+        if (ev.finalDecision === "hire") monthlyTrend[month].hired++;
+        if (ev.finalDecision === "reject") monthlyTrend[month].rejected++;
+      }
+    }
+
+    const totalEvals = evals.length;
+    const decisionsMade = decisionCounts.hire + decisionCounts.recommended + decisionCounts.reject + decisionCounts.hold;
+    const hireRate = decisionsMade > 0 ? Math.round(((decisionCounts.hire + decisionCounts.recommended) / decisionsMade) * 100) : 0;
+    const rejectRate = decisionsMade > 0 ? Math.round((decisionCounts.reject / decisionsMade) * 100) : 0;
+    const pending = totalEvals - decisionsMade;
+
+    const ratingScore: Record<string, number> = { poor: 1, average: 2, good: 3, strong: 4, excellent: 5 };
+    let ratingTotal = 0, ratingN = 0;
+    for (const ev of evals) {
+      if (ev.overallRating && ratingScore[ev.overallRating]) {
+        ratingTotal += ratingScore[ev.overallRating];
+        ratingN++;
+      }
+    }
+    const avgRating = ratingN > 0 ? +(ratingTotal / ratingN).toFixed(2) : 0;
+
+    res.json({
+      evaluations: evals,
+      stats: {
+        totalEvaluations: totalEvals,
+        uniqueCandidates: uniqueCandidates.size,
+        decisionsMade,
+        pending,
+        hireRate,
+        rejectRate,
+        avgRating,
+        avgRatingLabel: avgRating >= 4.5 ? "Excellent" : avgRating >= 3.5 ? "Strong" : avgRating >= 2.5 ? "Good" : avgRating >= 1.5 ? "Average" : avgRating > 0 ? "Poor" : "—",
+      },
+      charts: {
+        ratingCounts,
+        decisionCounts,
+        typeCounts,
+        topJobs: Object.values(jobCounts).sort((a, b) => b.total - a.total).slice(0, 10),
+        topInterviewers: Object.values(interviewerCounts).sort((a, b) => b.total - a.total).slice(0, 10),
+        monthlyTrend: Object.values(monthlyTrend).sort((a, b) => a.month.localeCompare(b.month)),
+      },
+    });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
 router.put("/evaluations/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
