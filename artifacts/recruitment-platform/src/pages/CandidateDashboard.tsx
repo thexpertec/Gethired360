@@ -62,10 +62,35 @@ export default function CandidateDashboard() {
   const qc = useQueryClient();
   const { toast } = useToast();
 
-  const loggedInId = localStorage.getItem("candidateId");
-  const isAuthed = loggedInId && parseInt(loggedInId, 10) === id;
+  const [adminImpersonated, setAdminImpersonated] = useState(false);
+  const [adminCheckDone, setAdminCheckDone] = useState(false);
 
-  const { data, isLoading, error } = useGetCandidate(id, { query: { enabled: !isNaN(id) && !!isAuthed } });
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const adminToken = url.searchParams.get("adminToken");
+    if (adminToken && !isNaN(id)) {
+      fetch(`/api/admin/impersonate/${id}`, { headers: { Authorization: `Bearer ${adminToken}` } })
+        .then(r => r.ok ? r.json() : Promise.reject())
+        .then(d => {
+          localStorage.setItem("candidateId", String(d.candidateId));
+          if (d.candidateName) localStorage.setItem("candidateName", d.candidateName);
+          sessionStorage.setItem("adminImpersonating", "1");
+          setAdminImpersonated(true);
+          url.searchParams.delete("adminToken");
+          window.history.replaceState({}, "", url.toString());
+        })
+        .catch(() => {})
+        .finally(() => setAdminCheckDone(true));
+    } else {
+      setAdminCheckDone(true);
+    }
+  }, [id]);
+
+  const loggedInId = localStorage.getItem("candidateId");
+  const isAuthed = (loggedInId && parseInt(loggedInId, 10) === id) || adminImpersonated;
+  const isAdminView = adminImpersonated || sessionStorage.getItem("adminImpersonating") === "1";
+
+  const { data, isLoading, error } = useGetCandidate(id, { query: { enabled: !isNaN(id) && !!isAuthed && adminCheckDone } });
 
   useEffect(() => {
     if (data && !isNaN(id)) {

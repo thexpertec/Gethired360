@@ -11,7 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   ArrowLeft, MapPin, Clock, Users, Briefcase, Calendar, DollarSign,
   GraduationCap, Star, MoreVertical, Copy, Trash2, UserCheck, FileText,
-  TrendingUp, Activity, ClipboardList,
+  TrendingUp, Activity, ClipboardList, User as UserIcon, Eye,
 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
@@ -280,15 +280,51 @@ export default function JobDetail() {
                       <span className="text-xs text-muted-foreground">{ev?.lastEvaluatedDate ? new Date(ev.lastEvaluatedDate).toLocaleDateString() : "—"}</span>
                     </td>
                     <td className="p-3 text-center">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-7 text-xs gap-1"
-                        onClick={() => navigate(`/jobs/${jobId}/evaluate/${a.candidateId}`)}
-                      >
-                        <ClipboardList className="w-3 h-3" />
-                        {ev ? "Re-evaluate" : "Evaluate"}
-                      </Button>
+                      <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-7 text-xs gap-1"
+                          onClick={() => {
+                            const stored = localStorage.getItem("adminUser");
+                            if (!stored) return;
+                            try {
+                              const token = JSON.parse(stored).token;
+                              window.open(`/candidate/${a.candidateId}?adminToken=${encodeURIComponent(token)}`, "_blank", "noopener");
+                            } catch {}
+                          }}
+                          title="Open candidate profile in new tab"
+                        >
+                          <UserIcon className="w-3 h-3" />
+                          Profile
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-7 text-xs gap-1"
+                          onClick={async () => {
+                            try {
+                              const cv = await api.getCandidateCv(a.candidateId);
+                              window.open(cv.fileUrl, "_blank", "noopener");
+                            } catch (e: any) {
+                              toast({ title: "CV unavailable", description: e?.message || "No CV uploaded for this candidate", variant: "destructive" });
+                            }
+                          }}
+                          title="Preview candidate CV"
+                        >
+                          <Eye className="w-3 h-3" />
+                          CV
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-7 text-xs gap-1"
+                          onClick={() => navigate(`/jobs/${jobId}/evaluate/${a.candidateId}`)}
+                        >
+                          <ClipboardList className="w-3 h-3" />
+                          {ev ? "Re-evaluate" : "Evaluate"}
+                        </Button>
+                      </div>
                     </td>
                   </tr>
                   );

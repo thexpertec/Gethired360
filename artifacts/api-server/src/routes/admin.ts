@@ -103,6 +103,29 @@ router.post("/login", async (req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
 
+// ─── Admin impersonation: validate token + return candidate basics ────────────
+// Used by recruitment-platform to let admin view a candidate profile without login.
+router.get("/impersonate/:candidateId", adminAuth, async (req, res) => {
+  try {
+    const id = parseInt(req.params.candidateId);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid candidate id" });
+    const [profile] = await db.select().from(candidateProfilesTable).where(eq(candidateProfilesTable.id, id));
+    if (!profile) return res.status(404).json({ error: "Candidate not found" });
+    res.json({ candidateId: profile.id, candidateName: profile.fullName });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+// ─── Admin: get candidate's CV/resume URL ────────────────────────────────────
+router.get("/candidates/:id/cv", adminAuth, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const docs = await db.select().from(candidateDocumentsTable).where(eq(candidateDocumentsTable.candidateId, id));
+    const resume = docs.find(d => d.documentType === "resume") || docs[0];
+    if (!resume) return res.status(404).json({ error: "No CV found for this candidate" });
+    res.json({ fileUrl: resume.fileUrl, fileName: resume.fileName, fileType: resume.fileType });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
 router.use(adminAuth);
 
 router.get("/recruiters", async (_req, res) => {

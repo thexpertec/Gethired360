@@ -59,6 +59,7 @@ export const api = {
   getCandidateFilterOptions: () => request("/candidates/filter-options"),
   getCandidates: (params: Record<string, string>) => request(`/candidates?${new URLSearchParams(params)}`),
   getCandidate: (id: number) => request(`/candidates/${id}`),
+  getCandidateCv: (id: number) => request(`/candidates/${id}/cv`),
   deleteCandidate: (id: number) => request(`/candidates/${id}`, { method: "DELETE" }),
   updateCandidateStage: (id: number, stage: string, applicationId?: number) => request(`/candidates/${id}/stage`, { method: "PUT", body: JSON.stringify({ stage, applicationId }) }),
   updateCandidateProfileStatus: (id: number, profileStatus: string) => request(`/candidates/${id}/profile-status`, { method: "PUT", body: JSON.stringify({ profileStatus }) }),
