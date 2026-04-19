@@ -767,7 +767,7 @@ router.get("/candidates", async (req, res) => {
   try {
     const { search, page = "1", limit = "20", sort, order, city, stage, status, degree, minCompletion, maxCompletion, fromDate, toDate,
       category, subcategory, skills: skillsFilter, subjects: subjectsFilter, degreeName, jobId, profileStatus: profileStatusFilter, skillBased: skillBasedFilter, gender: genderFilter,
-      jobMode, minMatchScore } = req.query as Record<string, string>;
+      jobMode, selectedSkills } = req.query as Record<string, string>;
 
     const allProfiles = await db.select().from(candidateProfilesTable).orderBy(desc(candidateProfilesTable.createdAt));
     const allInsights = await db.select().from(candidateProfileInsightsTable);
@@ -856,32 +856,22 @@ router.get("/candidates", async (req, res) => {
           };
 
           const rawJobSkills: string[] = ((job?.requiredSkills as string[]) || []).filter(s => norm(String(s || "")).length > 0);
-          const reqExp = job?.requiredExperienceYears ?? 0;
-          const reqDegree = (job?.requiredEducation as string | null) || null;
+          // Caller may pass a comma-separated subset of skills to score against.
+          // If absent, default to all of the job's required skills.
+          const selected = (selectedSkills ?? "").split(",").map(s => s.trim()).filter(Boolean);
+          const activeSkills = selected.length > 0
+            ? rawJobSkills.filter(js => selected.some(sel => norm(sel) === norm(js)))
+            : rawJobSkills;
+
+          if (suggestedJob) {
+            (suggestedJob as any).skillsForMatching = rawJobSkills;
+          }
+
           candidates = candidates.map((c: any) => {
             const cSkillNames = (skillsMap.get(c.id) || []).map((sk: any) => sk.skillName).filter(Boolean);
-            const matched = rawJobSkills.filter(js => cSkillNames.some((cs: string) => skillsMatch(js, cs)));
-            const hasJobSkills = rawJobSkills.length > 0;
-            const skillCoverage = hasJobSkills ? matched.length / rawJobSkills.length : 0;
-            const expScore = reqExp <= 0 ? 0.6 : Math.min(1, (c.totalExperience || 0) / reqExp);
-            const degreeScore = reqDegree ? (getDegreeRank(c.highestDegree) >= getDegreeRank(reqDegree) ? 1 : 0.4) : 0.6;
-
-            // Skills are the dominant signal — if the job lists required skills and the
-            // candidate matches none, the overall score must reflect that (no free credit).
-            let matchScore: number;
-            if (hasJobSkills) {
-              if (matched.length === 0) {
-                // No skill overlap at all → cap score very low so these are excluded by any reasonable threshold.
-                matchScore = Math.round(expScore * 8 + degreeScore * 7); // 0-15 range
-              } else {
-                // Skills weighted 70%, exp 20%, degree 10%.
-                matchScore = Math.round(skillCoverage * 70 + expScore * 20 + degreeScore * 10);
-              }
-            } else {
-              // Job has no required skills defined → fall back to exp + degree only.
-              matchScore = Math.round(expScore * 60 + degreeScore * 40);
-            }
-            matchScore = Math.min(99, Math.max(0, matchScore));
+            const matched = activeSkills.filter(js => cSkillNames.some((cs: string) => skillsMatch(js, cs)));
+            const coverage = activeSkills.length > 0 ? matched.length / activeSkills.length : 0;
+            const matchScore = Math.min(99, Math.round(coverage * 100));
 
             const appStatus = applicationStatusByCandidate.get(c.id);
             return {
@@ -889,14 +879,14 @@ router.get("/candidates", async (req, res) => {
               matchScore,
               matchedSkillsCount: matched.length,
               matchedSkills: matched,
-              jobSkillsCount: rawJobSkills.length,
+              jobSkillsCount: activeSkills.length,
               hasApplied: !!appStatus,
               applicationStatus: appStatus || null,
             };
           });
-          if (minMatchScore) {
-            const ms = parseInt(minMatchScore);
-            if (!isNaN(ms)) candidates = candidates.filter((c: any) => (c.matchScore ?? 0) >= ms);
+          // Hide candidates with zero matched skills — they're noise in skill-only mode.
+          if (activeSkills.length > 0) {
+            candidates = candidates.filter((c: any) => (c.matchedSkillsCount ?? 0) > 0);
           }
         } else {
           const applicantIds = new Set(
@@ -1024,6 +1014,11 @@ router.get("/candidates", async (req, res) => {
       total: candidates.length,
       page: pageNum,
       totalPages: Math.ceil(candidates.length / lim),
+      suggestedJob: suggestedJob ? {
+        id: suggestedJob.id,
+        title: suggestedJob.title,
+        requiredSkills: (suggestedJob as any).skillsForMatching ?? suggestedJob.requiredSkills ?? [],
+      } : null,
       stats: {
         totalCandidates: allCandidates.length,
         joinedToday,

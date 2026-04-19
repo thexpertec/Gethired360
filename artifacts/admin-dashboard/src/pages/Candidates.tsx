@@ -305,7 +305,7 @@ export default function Candidates() {
   const [showFilters, setShowFilters] = useState(false);
   const [jobFilter, setJobFilter] = useState("");
   const [suggestedMode, setSuggestedMode] = useState(false);
-  const [minMatchScore, setMinMatchScore] = useState("");
+  const [activeJobSkills, setActiveJobSkills] = useState<string[] | null>(null);
   const [filters, setFilters] = useState({
     city: "", stage: "all", degree: "all", minCompletion: "", maxCompletion: "",
     category: "", subcategory: "", skills: [] as string[], subjects: [] as string[], degreeName: "",
@@ -336,7 +336,7 @@ export default function Candidates() {
     params.jobId = jobFilter;
     if (suggestedMode) {
       params.jobMode = "suggested";
-      if (minMatchScore) params.minMatchScore = minMatchScore;
+      if (activeJobSkills && activeJobSkills.length > 0) params.selectedSkills = activeJobSkills.join(",");
       if (!sort) { params.sort = "matchScore"; params.order = "desc"; }
     }
   }
@@ -377,6 +377,13 @@ export default function Candidates() {
   const totalPages = data?.totalPages || 1;
   const total = data?.total || 0;
   const stats = data?.stats || null;
+  const suggestedJobSkills: string[] = data?.suggestedJob?.requiredSkills || [];
+
+  useEffect(() => {
+    if (suggestedMode && suggestedJobSkills.length > 0 && activeJobSkills === null) {
+      setActiveJobSkills(suggestedJobSkills);
+    }
+  }, [suggestedMode, suggestedJobSkills, activeJobSkills]);
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => api.deleteCandidate(id),
@@ -614,7 +621,7 @@ export default function Candidates() {
       {jobFilter && (
         <div className="flex flex-wrap items-center gap-3 px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-lg text-xs">
           <button
-            onClick={() => { setSuggestedMode(s => !s); setPage(1); }}
+            onClick={() => { setSuggestedMode(s => !s); setActiveJobSkills(null); setPage(1); }}
             className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-md font-medium transition-colors ${suggestedMode ? "bg-emerald-600 text-white" : "bg-white text-emerald-700 border border-emerald-300 hover:bg-emerald-100"}`}
             data-testid="toggle-suggested-mode"
           >
@@ -622,16 +629,42 @@ export default function Candidates() {
             {suggestedMode ? "Showing suggested matches" : "Show suggested matches (incl. non-applicants)"}
           </button>
           {suggestedMode && (
-            <>
-              <span className="text-emerald-700">Ranked by skills, experience &amp; degree fit. Min score:</span>
-              <Input
-                type="number" min="0" max="100" placeholder="0"
-                value={minMatchScore}
-                onChange={e => { setMinMatchScore(e.target.value); setPage(1); }}
-                className="h-7 w-20 text-xs"
-              />
-              <span className="text-emerald-700">% — non-applicants shown with a "Suggested" badge.</span>
-            </>
+            suggestedJobSkills.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-1.5 w-full">
+                <span className="text-emerald-700 mr-1">Match on skills (toggle to include/exclude):</span>
+                {suggestedJobSkills.map(skill => {
+                  const active = (activeJobSkills ?? suggestedJobSkills).some(s => s.toLowerCase() === skill.toLowerCase());
+                  return (
+                    <button
+                      key={skill}
+                      type="button"
+                      onClick={() => {
+                        const current = activeJobSkills ?? suggestedJobSkills;
+                        const next = active
+                          ? current.filter(s => s.toLowerCase() !== skill.toLowerCase())
+                          : [...current, skill];
+                        setActiveJobSkills(next);
+                        setPage(1);
+                      }}
+                      data-testid={`toggle-job-skill-${skill}`}
+                      className={`px-2 py-0.5 rounded-full text-[11px] font-medium border transition-colors ${active ? "bg-emerald-600 text-white border-emerald-700" : "bg-white text-slate-500 border-slate-300 hover:bg-slate-100 line-through"}`}
+                    >
+                      {skill}
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => { setActiveJobSkills(suggestedJobSkills); setPage(1); }}
+                  className="ml-2 text-[11px] text-emerald-700 underline hover:text-emerald-900"
+                  data-testid="reset-job-skills"
+                >
+                  Reset
+                </button>
+              </div>
+            ) : (
+              <span className="text-emerald-700">This job has no required skills defined — add some to enable skill-based matching.</span>
+            )
           )}
         </div>
       )}
