@@ -330,10 +330,8 @@ router.get("/", async (req, res) => {
 
     if (candidateId) {
       result.sort((a, b) => (b.matchScore ?? 0) - (a.matchScore ?? 0));
-      const hasFilters = search || location || workMode || jobType || industry;
-      if (!hasFilters) {
-        result = result.filter(j => (j.matchScore ?? 0) >= 30);
-      }
+    } else {
+      result.sort((a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime());
     }
 
     res.json({ jobs: result, total: result.length });
