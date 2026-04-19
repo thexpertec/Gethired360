@@ -280,11 +280,11 @@ export default function JobDetail() {
                       <span className="text-xs text-muted-foreground">{ev?.lastEvaluatedDate ? new Date(ev.lastEvaluatedDate).toLocaleDateString() : "—"}</span>
                     </td>
                     <td className="p-3 text-center">
-                      <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                      <div className="grid grid-cols-3 gap-1.5 min-w-[300px]">
                         <Button
                           variant="outline"
                           size="sm"
-                          className="h-7 text-xs gap-1"
+                          className="h-7 text-xs gap-1 px-2"
                           onClick={() => {
                             const stored = localStorage.getItem("adminUser");
                             if (!stored) return;
@@ -301,15 +301,8 @@ export default function JobDetail() {
                         <Button
                           variant="outline"
                           size="sm"
-                          className="h-7 text-xs gap-1"
-                          onClick={async () => {
-                            try {
-                              const cv = await api.getCandidateCv(a.candidateId);
-                              window.open(cv.fileUrl, "_blank", "noopener");
-                            } catch (e: any) {
-                              toast({ title: "CV unavailable", description: e?.message || "No CV uploaded for this candidate", variant: "destructive" });
-                            }
-                          }}
+                          className="h-7 text-xs gap-1 px-2"
+                          onClick={() => window.open(`/candidate/${a.candidateId}/cv`, "_blank", "noopener")}
                           title="Preview candidate CV"
                         >
                           <Eye className="w-3 h-3" />
@@ -318,11 +311,11 @@ export default function JobDetail() {
                         <Button
                           variant="outline"
                           size="sm"
-                          className="h-7 text-xs gap-1"
+                          className="h-7 text-xs gap-1 px-2"
                           onClick={() => navigate(`/jobs/${jobId}/evaluate/${a.candidateId}`)}
                         >
                           <ClipboardList className="w-3 h-3" />
-                          {ev ? "Re-evaluate" : "Evaluate"}
+                          {ev ? "Re-eval" : "Evaluate"}
                         </Button>
                       </div>
                     </td>
