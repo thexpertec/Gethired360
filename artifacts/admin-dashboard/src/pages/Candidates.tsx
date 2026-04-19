@@ -512,11 +512,14 @@ export default function Candidates() {
         <>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
           {(() => {
-            const todayStr = new Date().toISOString().slice(0, 10);
-            const startOfWeek = new Date(); startOfWeek.setDate(startOfWeek.getDate() - 6);
-            const weekStr = startOfWeek.toISOString().slice(0, 10);
-            const startOfMonth = new Date(); startOfMonth.setDate(startOfMonth.getDate() - 29);
-            const monthStr = startOfMonth.toISOString().slice(0, 10);
+            const fmt = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+            const now = new Date();
+            const todayStr = fmt(now);
+            // Match backend semantics: start of current calendar week (Sunday) and start of current month.
+            const startOfWeek = new Date(now); startOfWeek.setDate(now.getDate() - now.getDay());
+            const weekStr = fmt(startOfWeek);
+            const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+            const monthStr = fmt(startOfMonth);
             const filterIsActive = (key: string) => {
               if (key === "Total") return !filters.fromDate && !filters.toDate && filters.profileStatus === "all" && !filters.minCompletion && !filters.minApplications;
               if (key === "Today") return filters.fromDate === todayStr && filters.toDate === todayStr;
@@ -867,6 +870,7 @@ export default function Candidates() {
                 </th>
                 <SortHeader col="id" label="ID" />
                 <th className="px-3 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Candidate</th>
+                <SortHeader col="createdAt" label="Account Created On" />
                 <SortHeader col="email" label="Email" />
                 <th className="px-3 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Phone</th>
                 <SortHeader col="city" label="City" />
@@ -879,7 +883,6 @@ export default function Candidates() {
                 <th className="px-3 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Profile Status</th>
                 <th className="px-3 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Hiring Stage</th>
                 <th className="px-3 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Skill Based</th>
-                <SortHeader col="createdAt" label="Joined" />
                 <th className="px-3 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider w-14">Profile</th>
                 <th className="px-3 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider w-14">CV</th>
                 <th className="px-3 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider w-16">Actions</th>
@@ -915,6 +918,9 @@ export default function Candidates() {
                           {c.fullName}
                         </button>
                       </div>
+                    </td>
+                    <td className="px-3 py-2.5 text-xs text-slate-600 whitespace-nowrap" data-testid={`row-created-${c.id}`}>
+                      {c.createdAt ? new Date(c.createdAt).toLocaleString(undefined, { year: "numeric", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—"}
                     </td>
                     <td className="px-3 py-2.5 text-xs text-slate-600 max-w-[180px] truncate">{c.email}</td>
                     <td className="px-3 py-2.5 text-xs text-slate-600 whitespace-nowrap">{c.phone || "—"}</td>
@@ -1030,7 +1036,6 @@ export default function Candidates() {
                       )}
                     </td>
 
-                    <td className="px-3 py-2.5 text-xs text-slate-500 whitespace-nowrap">{c.createdAt ? new Date(c.createdAt).toLocaleDateString() : "—"}</td>
                     <td className="px-3 py-2.5 text-center">
                       <button
                         type="button"

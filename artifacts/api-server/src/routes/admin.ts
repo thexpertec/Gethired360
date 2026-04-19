@@ -926,8 +926,16 @@ router.get("/candidates", async (req, res) => {
       const n = parseInt(minApplications);
       if (!isNaN(n)) candidates = candidates.filter(c => (c.appliedJobsCount ?? 0) >= n);
     }
-    if (fromDate) candidates = candidates.filter(c => c.createdAt && new Date(c.createdAt) >= new Date(fromDate));
-    if (toDate) candidates = candidates.filter(c => c.createdAt && new Date(c.createdAt) <= new Date(toDate));
+    if (fromDate) {
+      const start = new Date(fromDate);
+      start.setHours(0, 0, 0, 0);
+      candidates = candidates.filter(c => c.createdAt && new Date(c.createdAt) >= start);
+    }
+    if (toDate) {
+      const end = new Date(toDate);
+      end.setHours(23, 59, 59, 999);
+      candidates = candidates.filter(c => c.createdAt && new Date(c.createdAt) <= end);
+    }
 
     if (skillsFilter) {
       const filterSkills = skillsFilter.split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
