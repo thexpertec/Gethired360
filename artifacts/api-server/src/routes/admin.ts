@@ -766,7 +766,8 @@ router.get("/candidates/filter-options", async (req, res) => {
 router.get("/candidates", async (req, res) => {
   try {
     const { search, page = "1", limit = "20", sort, order, city, stage, status, degree, minCompletion, maxCompletion, fromDate, toDate,
-      category, subcategory, skills: skillsFilter, subjects: subjectsFilter, degreeName, jobId, profileStatus: profileStatusFilter, skillBased: skillBasedFilter, gender: genderFilter } = req.query as Record<string, string>;
+      category, subcategory, skills: skillsFilter, subjects: subjectsFilter, degreeName, jobId, profileStatus: profileStatusFilter, skillBased: skillBasedFilter, gender: genderFilter,
+      jobMode, minMatchScore } = req.query as Record<string, string>;
 
     const allProfiles = await db.select().from(candidateProfilesTable).orderBy(desc(candidateProfilesTable.createdAt));
     const allInsights = await db.select().from(candidateProfileInsightsTable);
@@ -826,13 +827,48 @@ router.get("/candidates", async (req, res) => {
       };
     });
 
+    let suggestedJob: any = null;
     if (jobId) {
       const jid = parseInt(jobId);
       if (!isNaN(jid)) {
-        const applicantIds = new Set(
-          allApplications.filter(a => a.jobId === jid).map(a => a.candidateId)
-        );
-        candidates = candidates.filter(c => applicantIds.has(c.id));
+        if (jobMode === "suggested") {
+          // Score ALL candidates against this job's required skills + experience.
+          const [job] = await db.select().from(publishedJobsTable).where(eq(publishedJobsTable.id, jid));
+          suggestedJob = job || null;
+          const applicationStatusByCandidate = new Map<number, string>();
+          allApplications.filter(a => a.jobId === jid).forEach(a => applicationStatusByCandidate.set(a.candidateId, a.status));
+          const jobSkills: string[] = ((job?.requiredSkills as string[]) || []).map(s => String(s || "").toLowerCase()).filter(Boolean);
+          const reqExp = job?.requiredExperienceYears ?? 0;
+          const reqDegree = (job?.requiredEducation as string | null) || null;
+          candidates = candidates.map((c: any) => {
+            const cSkills = (skillsMap.get(c.id) || []).map((sk: any) => (sk.skillName || "").toLowerCase()).filter(Boolean);
+            const matched = jobSkills.length > 0
+              ? jobSkills.filter(js => cSkills.some((cs: string) => cs.includes(js) || js.includes(cs)))
+              : [];
+            const skillScore = jobSkills.length > 0 ? matched.length / jobSkills.length : 0.5;
+            const expScore = reqExp <= 0 ? 1 : Math.min(1, (c.totalExperience || 0) / reqExp);
+            const degreeScore = reqDegree ? (getDegreeRank(c.highestDegree) >= getDegreeRank(reqDegree) ? 1 : 0.5) : 1;
+            const matchScore = Math.min(99, Math.max(5, Math.round(skillScore * 55 + expScore * 25 + degreeScore * 20)));
+            const appStatus = applicationStatusByCandidate.get(c.id);
+            return {
+              ...c,
+              matchScore,
+              matchedSkillsCount: matched.length,
+              jobSkillsCount: jobSkills.length,
+              hasApplied: !!appStatus,
+              applicationStatus: appStatus || null,
+            };
+          });
+          if (minMatchScore) {
+            const ms = parseInt(minMatchScore);
+            if (!isNaN(ms)) candidates = candidates.filter((c: any) => (c.matchScore ?? 0) >= ms);
+          }
+        } else {
+          const applicantIds = new Set(
+            allApplications.filter(a => a.jobId === jid).map(a => a.candidateId)
+          );
+          candidates = candidates.filter(c => applicantIds.has(c.id));
+        }
       }
     }
 

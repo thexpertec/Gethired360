@@ -304,6 +304,8 @@ export default function Candidates() {
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [showFilters, setShowFilters] = useState(false);
   const [jobFilter, setJobFilter] = useState("");
+  const [suggestedMode, setSuggestedMode] = useState(false);
+  const [minMatchScore, setMinMatchScore] = useState("");
   const [filters, setFilters] = useState({
     city: "", stage: "all", degree: "all", minCompletion: "", maxCompletion: "",
     category: "", subcategory: "", skills: [] as string[], subjects: [] as string[], degreeName: "",
@@ -330,7 +332,14 @@ export default function Candidates() {
   const params: Record<string, string> = { page: String(page), limit: "20" };
   if (search) params.search = search;
   if (sort) { params.sort = sort; params.order = order; }
-  if (jobFilter) params.jobId = jobFilter;
+  if (jobFilter) {
+    params.jobId = jobFilter;
+    if (suggestedMode) {
+      params.jobMode = "suggested";
+      if (minMatchScore) params.minMatchScore = minMatchScore;
+      if (!sort) { params.sort = "matchScore"; params.order = "desc"; }
+    }
+  }
   if (filters.city) params.city = filters.city;
   if (filters.stage !== "all") params.stage = filters.stage;
   if (filters.degree !== "all") params.degree = filters.degree;
@@ -593,7 +602,7 @@ export default function Candidates() {
           <JobSearchableSelect
             jobs={jobsListData?.jobs || []}
             value={jobFilter}
-            onChange={v => { setJobFilter(v); setPage(1); }}
+            onChange={v => { setJobFilter(v); setPage(1); if (!v) setSuggestedMode(false); }}
           />
         </div>
         <Button variant="outline" size="sm" onClick={() => setShowFilters(!showFilters)} className="relative h-10 px-4">
@@ -601,6 +610,31 @@ export default function Candidates() {
           {activeFilterCount > 0 && <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-primary text-white text-[10px] rounded-full flex items-center justify-center">{activeFilterCount}</span>}
         </Button>
       </div>
+
+      {jobFilter && (
+        <div className="flex flex-wrap items-center gap-3 px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-lg text-xs">
+          <button
+            onClick={() => { setSuggestedMode(s => !s); setPage(1); }}
+            className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-md font-medium transition-colors ${suggestedMode ? "bg-emerald-600 text-white" : "bg-white text-emerald-700 border border-emerald-300 hover:bg-emerald-100"}`}
+            data-testid="toggle-suggested-mode"
+          >
+            <span className={`w-2 h-2 rounded-full ${suggestedMode ? "bg-white" : "bg-emerald-500"}`} />
+            {suggestedMode ? "Showing suggested matches" : "Show suggested matches (incl. non-applicants)"}
+          </button>
+          {suggestedMode && (
+            <>
+              <span className="text-emerald-700">Ranked by skills, experience &amp; degree fit. Min score:</span>
+              <Input
+                type="number" min="0" max="100" placeholder="0"
+                value={minMatchScore}
+                onChange={e => { setMinMatchScore(e.target.value); setPage(1); }}
+                className="h-7 w-20 text-xs"
+              />
+              <span className="text-emerald-700">% — non-applicants shown with a "Suggested" badge.</span>
+            </>
+          )}
+        </div>
+      )}
 
       {showFilters && (
         <div className="bg-slate-50 border rounded-lg p-4 space-y-3">
@@ -817,7 +851,18 @@ export default function Candidates() {
                         <span className="text-xs text-slate-600">{c.completionPercentage}%</span>
                       </div>
                     </td>
-                    <td className="px-3 py-2.5 text-xs text-slate-600">{c.matchScore != null ? `${c.matchScore}%` : "—"}</td>
+                    <td className="px-3 py-2.5 text-xs text-slate-600">
+                      {c.matchScore != null ? (
+                        <div className="flex items-center gap-1.5">
+                          <span className={`font-semibold ${c.matchScore >= 70 ? "text-emerald-600" : c.matchScore >= 40 ? "text-amber-600" : "text-red-500"}`}>{c.matchScore}%</span>
+                          {suggestedMode && jobFilter && (
+                            c.hasApplied
+                              ? <span className="px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[9px] font-medium uppercase">Applied</span>
+                              : <span className="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[9px] font-medium uppercase">Suggested</span>
+                          )}
+                        </div>
+                      ) : "—"}
+                    </td>
                     <td className="px-3 py-2.5 text-xs text-slate-600 capitalize">{c.highestDegree || "—"}</td>
                     <td className="px-3 py-2.5 text-xs text-slate-600 whitespace-nowrap">{formatExperience(c.totalExperience)}</td>
                     <td className="px-3 py-2.5 text-xs text-slate-600">{c.skillsCount || 0}</td>
