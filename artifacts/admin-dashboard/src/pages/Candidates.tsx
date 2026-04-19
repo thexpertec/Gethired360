@@ -308,6 +308,7 @@ export default function Candidates() {
     city: "", stage: "all", degree: "all", minCompletion: "", maxCompletion: "",
     category: "", subcategory: "", skills: [] as string[], subjects: [] as string[], degreeName: "",
     profileStatus: "all", skillBased: "all", gender: "all",
+    fromDate: "", toDate: "",
   });
   const [actionMenuId, setActionMenuId] = useState<number | null>(null);
   const [stageDropdownId, setStageDropdownId] = useState<number | null>(null);
@@ -343,6 +344,8 @@ export default function Candidates() {
   if (filters.profileStatus !== "all") params.profileStatus = filters.profileStatus;
   if (filters.skillBased !== "all") params.skillBased = filters.skillBased;
   if (filters.gender !== "all") params.gender = filters.gender;
+  if (filters.fromDate) params.fromDate = filters.fromDate;
+  if (filters.toDate) params.toDate = filters.toDate;
 
   const { data: filterOptions } = useQuery({
     queryKey: ["candidateFilterOptions"],
@@ -697,6 +700,14 @@ export default function Candidates() {
               <label className="text-xs font-medium text-slate-500 mb-1 block">Max Profile %</label>
               <Input type="number" min="0" max="100" placeholder="100" value={filters.maxCompletion} onChange={e => { setFilters(f => ({ ...f, maxCompletion: e.target.value })); setPage(1); }} className="h-8 text-sm" />
             </div>
+            <div>
+              <label className="text-xs font-medium text-slate-500 mb-1 block">Joined From</label>
+              <Input type="date" value={filters.fromDate} max={filters.toDate || undefined} onChange={e => { setFilters(f => ({ ...f, fromDate: e.target.value })); setPage(1); }} className="h-8 text-sm" />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-slate-500 mb-1 block">Joined To</label>
+              <Input type="date" value={filters.toDate} min={filters.fromDate || undefined} onChange={e => { setFilters(f => ({ ...f, toDate: e.target.value })); setPage(1); }} className="h-8 text-sm" />
+            </div>
           </div>
           {filters.skills.length > 0 && (
             <div className="flex flex-wrap gap-1.5 items-center">
@@ -726,7 +737,7 @@ export default function Candidates() {
           )}
           <div className="flex justify-end">
             <Button variant="ghost" size="sm" onClick={() => {
-              setFilters({ city: "", stage: "all", degree: "all", minCompletion: "", maxCompletion: "", category: "", subcategory: "", skills: [], subjects: [], degreeName: "", profileStatus: "all", skillBased: "all", gender: "all" });
+              setFilters({ city: "", stage: "all", degree: "all", minCompletion: "", maxCompletion: "", category: "", subcategory: "", skills: [], subjects: [], degreeName: "", profileStatus: "all", skillBased: "all", gender: "all", fromDate: "", toDate: "" });
               setJobFilter("");
               setPage(1);
             }}>
