@@ -29,6 +29,9 @@ export const candidateProfilesTable = pgTable("candidate_profiles", {
   adminNotes: text("admin_notes"),
   adminAreasOfStrength: text("admin_areas_of_strength"),
   adminAreasOfImprovement: text("admin_areas_of_improvement"),
+  blacklistReason: text("blacklist_reason"),
+  blacklistedAt: timestamp("blacklisted_at"),
+  blacklistedBy: varchar("blacklisted_by", { length: 255 }),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

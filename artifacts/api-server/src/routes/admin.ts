@@ -1108,6 +1108,9 @@ router.get("/candidates/:id", async (req, res) => {
         professionalOverview: profile.professionalOverview,
         profilePhotoUrl: profile.profilePhotoUrl,
         profileStatus: profile.profileStatus,
+        blacklistReason: profile.blacklistReason || "",
+        blacklistedAt: profile.blacklistedAt,
+        blacklistedBy: profile.blacklistedBy || "",
         adminNotes: profile.adminNotes || "",
         adminAreasOfStrength: profile.adminAreasOfStrength || strengths.filter(s => s.type === "strength").map(s => s.title).join(", "),
         adminAreasOfImprovement: profile.adminAreasOfImprovement || strengths.filter(s => s.type === "improvement").map(s => s.title).join(", "),
@@ -1159,11 +1162,43 @@ router.put("/candidates/:id/stage", async (req, res) => {
 router.put("/candidates/:id/profile-status", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
-    const { profileStatus } = req.body;
+    const { profileStatus, blacklistReason } = req.body;
     const validStatuses = ["new", "reviewed", "verified", "blacklisted"];
     if (!validStatuses.includes(profileStatus)) return res.status(400).json({ error: "Invalid profile status" });
-    await db.update(candidateProfilesTable).set({ profileStatus, updatedAt: new Date() }).where(eq(candidateProfilesTable.id, id));
-    logActivity("candidate", id, "profile_status_updated", `Profile status changed to ${profileStatus}`);
+    const updateData: any = { profileStatus, updatedAt: new Date() };
+    if (profileStatus === "blacklisted") {
+      const reason = (blacklistReason || "").toString().trim();
+      if (!reason) return res.status(400).json({ error: "Blacklist reason is required" });
+      updateData.blacklistReason = reason;
+      updateData.blacklistedAt = new Date();
+      updateData.blacklistedBy = (req as any).adminUser?.email || (req as any).adminUser?.fullName || "admin";
+    } else {
+      updateData.blacklistReason = null;
+      updateData.blacklistedAt = null;
+      updateData.blacklistedBy = null;
+    }
+    await db.update(candidateProfilesTable).set(updateData).where(eq(candidateProfilesTable.id, id));
+    const detail = profileStatus === "blacklisted"
+      ? `Profile blacklisted — reason: ${updateData.blacklistReason}`
+      : `Profile status changed to ${profileStatus}`;
+    logActivity("candidate", id, "profile_status_updated", detail);
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/candidates/:id/blacklist-reason", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const { blacklistReason } = req.body;
+    const reason = (blacklistReason || "").toString().trim();
+    if (!reason) return res.status(400).json({ error: "Reason is required" });
+    await db.update(candidateProfilesTable).set({
+      blacklistReason: reason,
+      blacklistedAt: new Date(),
+      blacklistedBy: (req as any).admin?.email || (req as any).admin?.fullName || "admin",
+      updatedAt: new Date(),
+    }).where(eq(candidateProfilesTable.id, id));
+    logActivity("candidate", id, "blacklist_reason_updated", `Blacklist reason updated: ${reason}`);
     res.json({ success: true });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });

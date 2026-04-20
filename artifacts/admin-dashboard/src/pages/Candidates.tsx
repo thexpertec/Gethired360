@@ -415,13 +415,19 @@ export default function Candidates() {
   });
 
   const profileStatusMutation = useMutation({
-    mutationFn: ({ id, profileStatus }: { id: number; profileStatus: string }) => api.updateCandidateProfileStatus(id, profileStatus),
+    mutationFn: ({ id, profileStatus, blacklistReason }: { id: number; profileStatus: string; blacklistReason?: string }) => api.updateCandidateProfileStatus(id, profileStatus, blacklistReason),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["candidates"] });
       setStatusDropdownId(null);
       toast({ title: "Profile status updated", duration: 2000 });
     },
+    onError: (e: any) => {
+      toast({ title: e?.message || "Failed to update profile status", variant: "destructive" });
+    },
   });
+
+  const [blacklistTarget, setBlacklistTarget] = useState<{ id: number; name: string } | null>(null);
+  const [blacklistReasonInput, setBlacklistReasonInput] = useState("");
 
   const skillBasedMutation = useMutation({
     mutationFn: ({ id, skillBased }: { id: number; skillBased: string | null }) => api.updateCandidateSkillBased(id, skillBased),
@@ -966,7 +972,15 @@ export default function Candidates() {
                           options={PROFILE_STATUSES}
                           labels={PROFILE_STATUS_LABELS}
                           colors={PROFILE_STATUS_COLORS}
-                          onSelect={v => profileStatusMutation.mutate({ id: c.id, profileStatus: v })}
+                          onSelect={v => {
+                            if (v === "blacklisted" && c.profileStatus !== "blacklisted") {
+                              setBlacklistTarget({ id: c.id, name: c.fullName });
+                              setBlacklistReasonInput("");
+                              setStatusDropdownId(null);
+                            } else {
+                              profileStatusMutation.mutate({ id: c.id, profileStatus: v });
+                            }
+                          }}
                           anchorRef={{ current: statusBtnRefs.current.get(c.id) || null }}
                           onClose={() => setStatusDropdownId(null)}
                         />
@@ -1171,6 +1185,47 @@ export default function Candidates() {
                 </Button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {blacklistTarget && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={() => !profileStatusMutation.isPending && setBlacklistTarget(null)}>
+          <div className="bg-white rounded-xl shadow-xl max-w-md w-full overflow-hidden" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center gap-2 px-5 py-4 border-b bg-red-50">
+              <span className="font-semibold text-red-900">Blacklist {blacklistTarget.name}</span>
+            </div>
+            <div className="p-5 space-y-3">
+              <p className="text-sm text-slate-600">Please provide a reason for blacklisting this candidate. It will be visible to admins reviewing the profile.</p>
+              <div>
+                <label className="text-xs font-medium text-slate-700 mb-1.5 block">Reason <span className="text-red-600">*</span></label>
+                <textarea
+                  value={blacklistReasonInput}
+                  onChange={e => setBlacklistReasonInput(e.target.value)}
+                  placeholder="e.g. Misrepresented experience, failed background check…"
+                  rows={4}
+                  autoFocus
+                  className="w-full border rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-400"
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 px-5 py-3 border-t bg-slate-50">
+              <Button variant="ghost" size="sm" disabled={profileStatusMutation.isPending} onClick={() => setBlacklistTarget(null)}>Cancel</Button>
+              <Button
+                size="sm"
+                className="bg-red-600 hover:bg-red-700 text-white"
+                disabled={profileStatusMutation.isPending || !blacklistReasonInput.trim()}
+                onClick={async () => {
+                  try {
+                    await profileStatusMutation.mutateAsync({ id: blacklistTarget.id, profileStatus: "blacklisted", blacklistReason: blacklistReasonInput.trim() });
+                    setBlacklistTarget(null);
+                    setBlacklistReasonInput("");
+                  } catch {}
+                }}
+              >
+                {profileStatusMutation.isPending ? "Saving..." : "Blacklist"}
+              </Button>
+            </div>
           </div>
         </div>
       )}

@@ -8,7 +8,7 @@ import {
   ArrowLeft, User, Mail, Phone, MapPin, Globe, Linkedin, Briefcase,
   GraduationCap, Award, FolderOpen, Target, Heart, Calendar, FileText,
   ChevronDown, ExternalLink, Building, Clock, Star, TrendingUp, BookOpen,
-  Eye, ClipboardList, Save, Loader2,
+  Eye, ClipboardList, Save, Loader2, Ban, AlertTriangle, ShieldCheck,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -169,6 +169,10 @@ export default function CandidateDetail() {
   const [adminImprovements, setAdminImprovements] = useState("");
   const [notesSaving, setNotesSaving] = useState(false);
   const [notesInitialized, setNotesInitialized] = useState(false);
+  const [showBlacklistModal, setShowBlacklistModal] = useState(false);
+  const [pendingStatus, setPendingStatus] = useState<string | null>(null);
+  const [blacklistReasonInput, setBlacklistReasonInput] = useState("");
+  const [blacklistSaving, setBlacklistSaving] = useState(false);
 
   useEffect(() => {
     if (data?.profile && !notesInitialized) {
@@ -309,8 +313,94 @@ export default function CandidateDetail() {
         ))}
       </div>
 
+      {profile.profileStatus === "blacklisted" && profile.blacklistReason && (
+        <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-start gap-3">
+          <Ban className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 mb-1">
+              <span className="font-semibold text-red-800 text-sm">This candidate is blacklisted</span>
+              {profile.blacklistedAt && (
+                <span className="text-xs text-red-600">
+                  on {new Date(profile.blacklistedAt).toLocaleDateString()}
+                  {profile.blacklistedBy ? ` by ${profile.blacklistedBy}` : ""}
+                </span>
+              )}
+            </div>
+            <p className="text-sm text-red-900 whitespace-pre-wrap"><span className="font-medium">Reason: </span>{profile.blacklistReason}</p>
+          </div>
+        </div>
+      )}
+
       {activeTab === "overview" && (
         <div className="space-y-4">
+          <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b bg-slate-50/50">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-primary" />
+                <span className="text-sm font-semibold text-slate-800">Profile Status</span>
+              </div>
+            </div>
+            <div className="p-5 space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                {(["new", "reviewed", "verified", "blacklisted"] as const).map(s => {
+                  const active = profile.profileStatus === s;
+                  const labels: Record<string, string> = { new: "New", reviewed: "Reviewed", verified: "Verified", blacklisted: "Blacklisted" };
+                  const styles: Record<string, string> = {
+                    new: active ? "bg-slate-200 text-slate-800 border-slate-300" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50",
+                    reviewed: active ? "bg-blue-100 text-blue-800 border-blue-300" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50",
+                    verified: active ? "bg-emerald-100 text-emerald-800 border-emerald-300" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50",
+                    blacklisted: active ? "bg-red-100 text-red-800 border-red-300" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50",
+                  };
+                  return (
+                    <button
+                      key={s}
+                      onClick={async () => {
+                        if (s === profile.profileStatus) return;
+                        if (s === "blacklisted") {
+                          setBlacklistReasonInput(profile.blacklistReason || "");
+                          setPendingStatus("blacklisted");
+                          setShowBlacklistModal(true);
+                          return;
+                        }
+                        try {
+                          await api.updateCandidateProfileStatus(id, s);
+                          toast({ title: `Profile marked as ${labels[s]}` });
+                          queryClient.invalidateQueries({ queryKey: ["candidate", id] });
+                        } catch {
+                          toast({ title: "Failed to update status", variant: "destructive" });
+                        }
+                      }}
+                      className={`px-3 py-1.5 text-xs font-medium rounded-full border transition-colors flex items-center gap-1.5 ${styles[s]}`}
+                    >
+                      {s === "blacklisted" && <Ban className="w-3 h-3" />}
+                      {labels[s]}
+                    </button>
+                  );
+                })}
+              </div>
+              {profile.profileStatus === "blacklisted" && (
+                <div className="border border-red-200 bg-red-50/50 rounded-lg p-3">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <span className="text-xs font-semibold text-red-800 uppercase tracking-wide">Blacklist Reason</span>
+                    <button
+                      className="text-xs text-red-700 hover:text-red-900 font-medium"
+                      onClick={() => { setBlacklistReasonInput(profile.blacklistReason || ""); setPendingStatus("update"); setShowBlacklistModal(true); }}
+                    >
+                      Edit reason
+                    </button>
+                  </div>
+                  <p className="text-sm text-red-900 whitespace-pre-wrap">{profile.blacklistReason || <span className="italic text-red-500">No reason recorded</span>}</p>
+                  {profile.blacklistedAt && (
+                    <p className="text-[11px] text-red-600 mt-2">
+                      Blacklisted on {new Date(profile.blacklistedAt).toLocaleString()}
+                      {profile.blacklistedBy ? ` by ${profile.blacklistedBy}` : ""}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
           <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
             <div className="flex items-center justify-between px-5 py-3.5 border-b bg-slate-50/50">
               <div className="flex items-center gap-2">
@@ -745,6 +835,69 @@ export default function CandidateDetail() {
           ) : (
             <div className="px-5 py-8 text-center text-sm text-slate-400 italic">No applications yet</div>
           )}
+        </div>
+      )}
+
+      {showBlacklistModal && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={() => !blacklistSaving && setShowBlacklistModal(false)}>
+          <div className="bg-white rounded-xl shadow-xl max-w-md w-full overflow-hidden" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center gap-2 px-5 py-4 border-b bg-red-50">
+              <AlertTriangle className="w-5 h-5 text-red-600" />
+              <h3 className="font-semibold text-red-900">
+                {pendingStatus === "update" ? "Update Blacklist Reason" : "Blacklist Candidate"}
+              </h3>
+            </div>
+            <div className="p-5 space-y-3">
+              <p className="text-sm text-slate-600">
+                {pendingStatus === "update"
+                  ? "Update the reason this candidate is blacklisted."
+                  : <>You are about to blacklist <span className="font-semibold text-slate-900">{profile.fullName}</span>. Please provide a reason — this will be stored on the candidate's profile.</>}
+              </p>
+              <div>
+                <label className="text-xs font-medium text-slate-700 mb-1.5 block">Reason <span className="text-red-600">*</span></label>
+                <textarea
+                  value={blacklistReasonInput}
+                  onChange={e => setBlacklistReasonInput(e.target.value)}
+                  placeholder="e.g. Misrepresented experience, unprofessional conduct during interview, failed background check…"
+                  rows={4}
+                  autoFocus
+                  className="w-full border rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-400"
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 px-5 py-3 border-t bg-slate-50">
+              <Button variant="ghost" size="sm" disabled={blacklistSaving} onClick={() => setShowBlacklistModal(false)}>
+                Cancel
+              </Button>
+              <Button
+                size="sm"
+                className="bg-red-600 hover:bg-red-700 text-white"
+                disabled={blacklistSaving || !blacklistReasonInput.trim()}
+                onClick={async () => {
+                  setBlacklistSaving(true);
+                  try {
+                    if (pendingStatus === "update") {
+                      await api.updateCandidateBlacklistReason(id, blacklistReasonInput.trim());
+                      toast({ title: "Blacklist reason updated" });
+                    } else {
+                      await api.updateCandidateProfileStatus(id, "blacklisted", blacklistReasonInput.trim());
+                      toast({ title: "Candidate blacklisted" });
+                    }
+                    queryClient.invalidateQueries({ queryKey: ["candidate", id] });
+                    setShowBlacklistModal(false);
+                    setPendingStatus(null);
+                  } catch (e: any) {
+                    toast({ title: e?.message || "Failed to save", variant: "destructive" });
+                  } finally {
+                    setBlacklistSaving(false);
+                  }
+                }}
+              >
+                {blacklistSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" /> : <Ban className="w-3.5 h-3.5 mr-1.5" />}
+                {pendingStatus === "update" ? "Update reason" : "Blacklist candidate"}
+              </Button>
+            </div>
+          </div>
         </div>
       )}
     </div>
