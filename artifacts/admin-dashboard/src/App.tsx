@@ -17,6 +17,7 @@ import Skills from "@/pages/Skills";
 import Employers from "@/pages/Employers";
 import Requirements from "@/pages/Requirements";
 import InterviewEvaluation from "@/pages/InterviewEvaluation";
+import InterviewScheduler from "@/pages/InterviewScheduler";
 import EmailManagement from "@/pages/EmailManagement";
 import Leads from "@/pages/Leads";
 import LeadDetail from "@/pages/LeadDetail";
@@ -45,6 +46,7 @@ function Router() {
       <Route path="/jobs/new"><ProtectedRoute component={JobForm} /></Route>
       <Route path="/jobs/:jobId/evaluate/:candidateId/:evalId"><ProtectedRoute component={InterviewEvaluation} /></Route>
       <Route path="/jobs/:jobId/evaluate/:candidateId"><ProtectedRoute component={InterviewEvaluation} /></Route>
+      <Route path="/jobs/:id/interview-scheduler"><ProtectedRoute component={InterviewScheduler} /></Route>
       <Route path="/jobs/:id/edit"><ProtectedRoute component={JobForm} /></Route>
       <Route path="/jobs/:id"><ProtectedRoute component={JobDetail} /></Route>
       <Route path="/jobs"><ProtectedRoute component={Jobs} /></Route>

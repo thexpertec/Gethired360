@@ -302,6 +302,23 @@ export const interviewEvaluationsTable = pgTable("interview_evaluations", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
+export const interviewSchedulesTable = pgTable("interview_schedules", {
+  id: serial("id").primaryKey(),
+  jobId: integer("job_id").notNull().references(() => publishedJobsTable.id, { onDelete: "cascade" }),
+  candidateId: integer("candidate_id").notNull().references(() => candidateProfilesTable.id, { onDelete: "cascade" }),
+  applicationId: integer("application_id").references(() => jobApplicationsTable.id, { onDelete: "set null" }),
+  interviewDate: varchar("interview_date", { length: 20 }),
+  interviewTime: varchar("interview_time", { length: 20 }),
+  interviewLink: text("interview_link"),
+  status: varchar("status", { length: 50 }).notNull().default("scheduled"),
+  interviewerId: integer("interviewer_id"),
+  interviewerName: varchar("interviewer_name", { length: 255 }),
+  notes: text("notes"),
+  lastEmailSentAt: timestamp("last_email_sent_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
 export const insertCandidateSchema = createInsertSchema(candidateProfilesTable).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertEducationSchema = createInsertSchema(candidateEducationTable).omit({ id: true, createdAt: true });
 export const insertExperienceSchema = createInsertSchema(candidateExperienceTable).omit({ id: true, createdAt: true });

@@ -128,6 +128,11 @@ export default function JobDetail() {
           <p className="text-sm text-muted-foreground mt-0.5">{job.company} &middot; {job.location}</p>
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
+          <Link href={`/jobs/${jobId}/interview-scheduler`}>
+            <Button size="sm" variant="outline" className="gap-1.5" data-testid="button-interview-scheduler">
+              <Calendar className="w-3.5 h-3.5" /> Interview Scheduler
+            </Button>
+          </Link>
           {job.status === "draft" && <Button size="sm" onClick={() => statusMutation.mutate("open")}>Publish</Button>}
           {job.status === "open" && <Button size="sm" variant="outline" onClick={() => statusMutation.mutate("closed")}>Close</Button>}
           {job.status === "closed" && <Button size="sm" variant="outline" onClick={() => statusMutation.mutate("open")}>Reopen</Button>}

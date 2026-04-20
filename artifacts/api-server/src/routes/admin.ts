@@ -26,6 +26,7 @@ import {
   masterSkillSubcategoriesTable,
   masterSkillsTable,
   interviewEvaluationsTable,
+  interviewSchedulesTable,
   employerRequirementsTable,
   proposalCommentsTable,
   leadsTable,
@@ -2747,6 +2748,161 @@ router.delete("/leads/:id/call-logs/:logId", async (req, res) => {
     const logId = parseInt(req.params.logId);
     if (isNaN(leadId) || isNaN(logId)) return res.status(400).json({ error: "Invalid IDs" });
     await db.delete(leadCallLogsTable).where(and(eq(leadCallLogsTable.id, logId), eq(leadCallLogsTable.leadId, leadId)));
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+// ===================== Interview Schedules =====================
+
+router.get("/jobs/:id/interview-schedules", async (req, res) => {
+  try {
+    const jobId = parseInt(req.params.id);
+    if (!jobId) return res.status(400).json({ error: "Invalid job id" });
+
+    const [job] = await db.select().from(publishedJobsTable).where(eq(publishedJobsTable.id, jobId));
+    if (!job) return res.status(404).json({ error: "Job not found" });
+
+    const apps = await db.select({ a: jobApplicationsTable, c: candidateProfilesTable })
+      .from(jobApplicationsTable)
+      .innerJoin(candidateProfilesTable, eq(jobApplicationsTable.candidateId, candidateProfilesTable.id))
+      .where(eq(jobApplicationsTable.jobId, jobId))
+      .orderBy(desc(jobApplicationsTable.appliedAt));
+
+    const schedules = await db.select().from(interviewSchedulesTable).where(eq(interviewSchedulesTable.jobId, jobId));
+    const schedByApp: Record<number, any> = {};
+    const schedByCandidate: Record<number, any> = {};
+    for (const s of schedules) {
+      if (s.applicationId) schedByApp[s.applicationId] = s;
+      schedByCandidate[s.candidateId] = s;
+    }
+
+    const interviewers = await db.select({
+      id: adminUsersTable.id,
+      fullName: adminUsersTable.fullName,
+      email: adminUsersTable.email,
+    }).from(adminUsersTable).where(eq(adminUsersTable.isActive, true)).orderBy(asc(adminUsersTable.fullName));
+
+    const rows = apps.map(({ a, c }) => {
+      const sched = schedByApp[a.id] || schedByCandidate[c.id] || null;
+      return {
+        applicationId: a.id,
+        applicationStatus: a.status,
+        appliedAt: a.appliedAt,
+        candidate: {
+          id: c.id,
+          fullName: c.fullName,
+          email: c.email,
+          phone: c.phone,
+          avatar: c.avatar,
+        },
+        schedule: sched,
+      };
+    });
+
+    res.json({ job: { id: job.id, title: job.title, companyName: job.companyName }, rows, interviewers });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/interview-schedules", async (req, res) => {
+  try {
+    const { jobId, candidateId, applicationId, interviewDate, interviewTime, interviewLink, status, interviewerId, notes, sendEmail: shouldSend } = req.body;
+    if (!jobId || !candidateId) return res.status(400).json({ error: "jobId and candidateId required" });
+
+    let interviewerName: string | null = null;
+    let interviewerEmail: string | null = null;
+    if (interviewerId) {
+      const [u] = await db.select().from(adminUsersTable).where(eq(adminUsersTable.id, Number(interviewerId)));
+      if (u) { interviewerName = u.fullName; interviewerEmail = u.email; }
+    }
+
+    const existing = await db.select().from(interviewSchedulesTable).where(and(
+      eq(interviewSchedulesTable.jobId, Number(jobId)),
+      eq(interviewSchedulesTable.candidateId, Number(candidateId)),
+    ));
+
+    let saved: any;
+    if (existing.length > 0) {
+      [saved] = await db.update(interviewSchedulesTable).set({
+        applicationId: applicationId ? Number(applicationId) : existing[0].applicationId,
+        interviewDate: interviewDate || null,
+        interviewTime: interviewTime || null,
+        interviewLink: interviewLink || null,
+        status: status || existing[0].status,
+        interviewerId: interviewerId ? Number(interviewerId) : null,
+        interviewerName,
+        notes: notes ?? existing[0].notes,
+        updatedAt: new Date(),
+      }).where(eq(interviewSchedulesTable.id, existing[0].id)).returning();
+    } else {
+      [saved] = await db.insert(interviewSchedulesTable).values({
+        jobId: Number(jobId),
+        candidateId: Number(candidateId),
+        applicationId: applicationId ? Number(applicationId) : null,
+        interviewDate: interviewDate || null,
+        interviewTime: interviewTime || null,
+        interviewLink: interviewLink || null,
+        status: status || "scheduled",
+        interviewerId: interviewerId ? Number(interviewerId) : null,
+        interviewerName,
+        notes: notes || null,
+      }).returning();
+    }
+
+    let emailSent = false;
+    if (shouldSend) {
+      const [cand] = await db.select().from(candidateProfilesTable).where(eq(candidateProfilesTable.id, Number(candidateId)));
+      const [job] = await db.select().from(publishedJobsTable).where(eq(publishedJobsTable.id, Number(jobId)));
+      if (cand?.email && job) {
+        const dateStr = saved.interviewDate || "TBD";
+        const timeStr = saved.interviewTime || "TBD";
+        const linkBlock = saved.interviewLink
+          ? `<p style="margin:0 0 16px;color:#475569;font-size:15px;line-height:1.6;">Interview Link: <a href="${saved.interviewLink}" style="color:#2563eb;font-weight:600;">${saved.interviewLink}</a></p>`
+          : "";
+        const interviewerLine = interviewerName
+          ? `<p style="margin:0 0 16px;color:#475569;font-size:15px;line-height:1.6;">Interviewer: <strong>${interviewerName}</strong></p>`
+          : "";
+        const notesBlock = saved.notes
+          ? `<p style="margin:0 0 16px;color:#475569;font-size:15px;line-height:1.6;">Notes: ${saved.notes}</p>`
+          : "";
+        const html = `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+          <table width="100%" cellpadding="0" cellspacing="0" style="background:#f8fafc;padding:32px 16px;"><tr><td align="center">
+          <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.1);">
+            <tr><td style="background:#0f172a;padding:24px 32px;text-align:center;"><h1 style="margin:0;color:#fff;font-size:24px;font-weight:800;letter-spacing:-.5px;">GET<span style="color:#22c55e;">HIRED</span>360</h1></td></tr>
+            <tr><td style="padding:32px;">
+              <h2 style="margin:0 0 16px;color:#0f172a;font-size:22px;">Your Interview is Scheduled</h2>
+              <p style="margin:0 0 16px;color:#475569;font-size:15px;line-height:1.6;">Hi ${cand.fullName || "Candidate"},</p>
+              <p style="margin:0 0 16px;color:#475569;font-size:15px;line-height:1.6;">Your interview for the position of <strong>${job.title}</strong>${job.companyName ? ` at <strong>${job.companyName}</strong>` : ""} has been scheduled.</p>
+              <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:16px 20px;margin:16px 0;">
+                <p style="margin:0 0 6px;color:#1e40af;font-size:14px;"><strong>Date:</strong> ${dateStr}</p>
+                <p style="margin:0;color:#1e40af;font-size:14px;"><strong>Time:</strong> ${timeStr}</p>
+              </div>
+              ${interviewerLine}
+              ${linkBlock}
+              ${notesBlock}
+              <p style="margin:24px 0 0;color:#475569;font-size:15px;line-height:1.6;">Please be prepared and join on time. Reply to this email if you need to reschedule.</p>
+            </td></tr>
+            <tr><td style="background:#f8fafc;padding:20px 32px;text-align:center;border-top:1px solid #e2e8f0;"><p style="margin:0;color:#94a3b8;font-size:12px;">&copy; ${new Date().getFullYear()} GetHired360. All rights reserved.</p></td></tr>
+          </table></td></tr></table></body></html>`;
+        emailSent = await sendEmail({
+          to: cand.email,
+          subject: `Interview Scheduled — ${job.title}`,
+          html,
+        });
+        if (emailSent) {
+          await db.update(interviewSchedulesTable).set({ lastEmailSentAt: new Date() }).where(eq(interviewSchedulesTable.id, saved.id));
+          saved.lastEmailSentAt = new Date();
+        }
+      }
+    }
+
+    res.json({ schedule: saved, emailSent });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.delete("/interview-schedules/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    await db.delete(interviewSchedulesTable).where(eq(interviewSchedulesTable.id, id));
     res.json({ success: true });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
