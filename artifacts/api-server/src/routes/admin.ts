@@ -2752,6 +2752,293 @@ router.delete("/leads/:id/call-logs/:logId", async (req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
 
+// ===================== Hiring Report (composite scoring) =====================
+
+const RATING_TO_NUM: Record<string, number> = { poor: 1, average: 2, good: 3, strong: 4, excellent: 5 };
+
+function avgRating(items: any[] | null | undefined): { avg: number; rated: number; total: number } {
+  if (!Array.isArray(items) || items.length === 0) return { avg: 0, rated: 0, total: 0 };
+  let sum = 0; let rated = 0;
+  for (const it of items) {
+    const r = it?.rating;
+    if (r && RATING_TO_NUM[r]) { sum += RATING_TO_NUM[r]; rated++; }
+  }
+  return { avg: rated > 0 ? sum / rated : 0, rated, total: items.length };
+}
+
+function tierForScore(score: number): { tier: string; label: string; color: string; suggestion: string } {
+  if (score >= 80) return {
+    tier: "strong_hire", label: "Strong Hire", color: "#15803d",
+    suggestion: "Excellent fit. Move to offer immediately. Strong skill match and minimal concerns.",
+  };
+  if (score >= 65) return {
+    tier: "hire", label: "Hire", color: "#10b981",
+    suggestion: "Solid candidate. Recommended for hire after standard reference checks.",
+  };
+  if (score >= 50) return {
+    tier: "hold", label: "Hold / Next Round", color: "#f59e0b",
+    suggestion: "Borderline. Consider another interview round or compare with other candidates before deciding.",
+  };
+  return {
+    tier: "reject", label: "Not Recommended", color: "#ef4444",
+    suggestion: "Significant gaps in required skills or red flags. Recommend declining.",
+  };
+}
+
+function scoreEvaluation(ev: any): {
+  composite: number;
+  jobSkillsScore: number; jobSkillsCovered: number; jobSkillsTotal: number;
+  profileSkillsScore: number;
+  softSkillsScore: number;
+  overallRatingScore: number;
+  redFlagCount: number;
+  redFlagPenalty: number;
+} {
+  const job = avgRating(ev.skillsEvaluation as any[]);
+  const profile = avgRating(ev.candidateSkillsEvaluation as any[]);
+  const soft = avgRating(ev.otherEvaluation as any[]);
+  const jobScore = job.rated > 0 ? job.avg * 20 : 0;
+  const profileScore = profile.rated > 0 ? profile.avg * 20 : 0;
+  const softScore = soft.rated > 0 ? soft.avg * 20 : 0;
+
+  const baseWeights = { job: 0.5, profile: 0.2, soft: 0.3 };
+  let weightSum = 0;
+  let weighted = 0;
+  if (job.rated > 0) { weighted += jobScore * baseWeights.job; weightSum += baseWeights.job; }
+  if (profile.rated > 0) { weighted += profileScore * baseWeights.profile; weightSum += baseWeights.profile; }
+  if (soft.rated > 0) { weighted += softScore * baseWeights.soft; weightSum += baseWeights.soft; }
+  let composite = weightSum > 0 ? weighted / weightSum : 0;
+
+  // Fallback to overall rating if nothing rated
+  let overallRatingScore = 0;
+  if (ev.overallRating && RATING_TO_NUM[ev.overallRating]) {
+    overallRatingScore = RATING_TO_NUM[ev.overallRating] * 20;
+    if (weightSum === 0) composite = overallRatingScore;
+  }
+
+  const flags = Array.isArray(ev.redFlags) ? ev.redFlags : [];
+  const redFlagCount = flags.length;
+  const redFlagPenalty = Math.min(redFlagCount * 5, 25);
+  composite = Math.max(0, Math.min(100, composite - redFlagPenalty));
+
+  return {
+    composite: Math.round(composite),
+    jobSkillsScore: Math.round(jobScore),
+    jobSkillsCovered: job.rated,
+    jobSkillsTotal: job.total,
+    profileSkillsScore: Math.round(profileScore),
+    softSkillsScore: Math.round(softScore),
+    overallRatingScore: Math.round(overallRatingScore),
+    redFlagCount,
+    redFlagPenalty,
+  };
+}
+
+router.get("/hiring-report", async (req, res) => {
+  try {
+    const jobIdRaw = req.query.jobId && req.query.jobId !== "all" ? parseInt(String(req.query.jobId)) : NaN;
+    const jobId = Number.isFinite(jobIdRaw) ? jobIdRaw : null;
+    const fromDate = req.query.fromDate ? String(req.query.fromDate) : "";
+    const toDate = req.query.toDate ? String(req.query.toDate) : "";
+    const minScoreRaw = req.query.minScore ? parseInt(String(req.query.minScore)) : 0;
+    const minScore = Number.isFinite(minScoreRaw) ? Math.max(0, Math.min(100, minScoreRaw)) : 0;
+
+    const conditions: any[] = [];
+    if (jobId) conditions.push(eq(interviewEvaluationsTable.jobId, jobId));
+    if (fromDate) conditions.push(sql`${interviewEvaluationsTable.interviewDate} >= ${fromDate}`);
+    if (toDate) conditions.push(sql`${interviewEvaluationsTable.interviewDate} <= ${toDate}`);
+
+    const baseQuery = db.select({
+      id: interviewEvaluationsTable.id,
+      candidateId: interviewEvaluationsTable.candidateId,
+      jobId: interviewEvaluationsTable.jobId,
+      interviewDate: interviewEvaluationsTable.interviewDate,
+      interviewRound: interviewEvaluationsTable.interviewRound,
+      interviewType: interviewEvaluationsTable.interviewType,
+      interviewerName: interviewEvaluationsTable.interviewerName,
+      overallRating: interviewEvaluationsTable.overallRating,
+      finalDecision: interviewEvaluationsTable.finalDecision,
+      redFlags: interviewEvaluationsTable.redFlags,
+      skillsEvaluation: interviewEvaluationsTable.skillsEvaluation,
+      candidateSkillsEvaluation: interviewEvaluationsTable.candidateSkillsEvaluation,
+      otherEvaluation: interviewEvaluationsTable.otherEvaluation,
+      candidateName: candidateProfilesTable.fullName,
+      candidateEmail: candidateProfilesTable.email,
+      jobTitle: publishedJobsTable.title,
+      jobCompany: publishedJobsTable.company,
+    })
+      .from(interviewEvaluationsTable)
+      .leftJoin(candidateProfilesTable, eq(candidateProfilesTable.id, interviewEvaluationsTable.candidateId))
+      .leftJoin(publishedJobsTable, eq(publishedJobsTable.id, interviewEvaluationsTable.jobId));
+
+    const rows = conditions.length > 0
+      ? await baseQuery.where(and(...conditions)).orderBy(desc(interviewEvaluationsTable.interviewDate))
+      : await baseQuery.orderBy(desc(interviewEvaluationsTable.interviewDate));
+
+    // Group by candidate+job — average across rounds, keep latest decision/rating.
+    const groupMap = new Map<string, {
+      key: string;
+      candidateId: number; candidateName: string; candidateEmail: string; candidateAvatar: string | null;
+      jobId: number; jobTitle: string; jobCompany: string;
+      rounds: any[];
+    }>();
+
+    for (const r of rows) {
+      const key = `${r.candidateId}_${r.jobId}`;
+      let g = groupMap.get(key);
+      if (!g) {
+        g = {
+          key,
+          candidateId: r.candidateId,
+          candidateName: r.candidateName || `Candidate #${r.candidateId}`,
+          candidateEmail: r.candidateEmail || "",
+          candidateAvatar: null,
+          jobId: r.jobId,
+          jobTitle: r.jobTitle || `Job #${r.jobId}`,
+          jobCompany: r.jobCompany || "",
+          rounds: [],
+        };
+        groupMap.set(key, g);
+      }
+      g.rounds.push(r);
+    }
+
+    const candidates = Array.from(groupMap.values()).map(g => {
+      // Sort rounds ascending; score each
+      const rounds = g.rounds.slice().sort((a, b) => {
+        const ra = a.interviewRound || 0, rb = b.interviewRound || 0;
+        if (ra !== rb) return ra - rb;
+        const da = a.interviewDate || ""; const db_ = b.interviewDate || "";
+        if (da !== db_) return da < db_ ? -1 : 1;
+        return (a.id || 0) - (b.id || 0);
+      });
+      const scoredRounds = rounds.map(ev => ({
+        roundId: ev.id,
+        round: ev.interviewRound || 1,
+        date: ev.interviewDate,
+        type: ev.interviewType,
+        interviewer: ev.interviewerName,
+        overallRating: ev.overallRating,
+        finalDecision: ev.finalDecision,
+        ...scoreEvaluation(ev),
+      }));
+
+      const avgComposite = scoredRounds.reduce((a, x) => a + x.composite, 0) / scoredRounds.length;
+      const avgJobSkills = scoredRounds.reduce((a, x) => a + x.jobSkillsScore, 0) / scoredRounds.length;
+      const avgProfileSkills = scoredRounds.reduce((a, x) => a + x.profileSkillsScore, 0) / scoredRounds.length;
+      const avgSoft = scoredRounds.reduce((a, x) => a + x.softSkillsScore, 0) / scoredRounds.length;
+      const totalFlags = scoredRounds.reduce((a, x) => a + x.redFlagCount, 0);
+      const latest = scoredRounds[scoredRounds.length - 1];
+      const latestEval = rounds[rounds.length - 1];
+      const composite = Math.round(avgComposite);
+      const tier = tierForScore(composite);
+
+      // Decision alignment: did the interviewer's decision match the model tier?
+      const expectedDecision = composite >= 65 ? "hire_recommend" : composite >= 50 ? "hold_next" : "reject";
+      const actualDecision = latest.finalDecision || "";
+      const decisionMatchesModel =
+        (expectedDecision === "hire_recommend" && ["hire", "recommended"].includes(actualDecision)) ||
+        (expectedDecision === "hold_next" && ["hold", "next_interview"].includes(actualDecision)) ||
+        (expectedDecision === "reject" && actualDecision === "reject");
+
+      return {
+        candidateId: g.candidateId,
+        candidateName: g.candidateName,
+        candidateEmail: g.candidateEmail,
+        candidateAvatar: g.candidateAvatar,
+        jobId: g.jobId,
+        jobTitle: g.jobTitle,
+        jobCompany: g.jobCompany,
+        latestEvalId: latestEval.id,
+        rounds: scoredRounds,
+        roundCount: scoredRounds.length,
+        composite,
+        jobSkillsScore: Math.round(avgJobSkills),
+        profileSkillsScore: Math.round(avgProfileSkills),
+        softSkillsScore: Math.round(avgSoft),
+        redFlagCount: totalFlags,
+        latestDecision: latest.finalDecision,
+        latestRating: latest.overallRating,
+        latestDate: latest.date,
+        latestInterviewer: latest.interviewer,
+        tier: tier.tier,
+        tierLabel: tier.label,
+        tierColor: tier.color,
+        suggestion: tier.suggestion,
+        decisionMatchesModel,
+      };
+    })
+      .filter(c => c.composite >= minScore)
+      .sort((a, b) => b.composite - a.composite);
+
+    // Stats
+    const total = candidates.length;
+    const tierCounts: Record<string, number> = { strong_hire: 0, hire: 0, hold: 0, reject: 0 };
+    const scoreBuckets = [
+      { range: "0-39", min: 0, max: 39, count: 0 },
+      { range: "40-49", min: 40, max: 49, count: 0 },
+      { range: "50-64", min: 50, max: 64, count: 0 },
+      { range: "65-79", min: 65, max: 79, count: 0 },
+      { range: "80-89", min: 80, max: 89, count: 0 },
+      { range: "90-100", min: 90, max: 100, count: 0 },
+    ];
+    let avgScore = 0;
+    let alignedCount = 0;
+    for (const c of candidates) {
+      tierCounts[c.tier] = (tierCounts[c.tier] || 0) + 1;
+      const b = scoreBuckets.find(x => c.composite >= x.min && c.composite <= x.max);
+      if (b) b.count++;
+      avgScore += c.composite;
+      if (c.latestDecision && c.decisionMatchesModel) alignedCount++;
+    }
+    avgScore = total > 0 ? Math.round(avgScore / total) : 0;
+    const decisionsMade = candidates.filter(c => c.latestDecision).length;
+    const alignmentRate = decisionsMade > 0 ? Math.round((alignedCount / decisionsMade) * 100) : 0;
+
+    // Per-job aggregates (only when not filtered to one)
+    const jobAgg: Record<string, { jobId: number; jobTitle: string; total: number; avg: number; sum: number; strongHires: number }> = {};
+    for (const c of candidates) {
+      const key = String(c.jobId);
+      if (!jobAgg[key]) jobAgg[key] = { jobId: c.jobId, jobTitle: c.jobTitle, total: 0, avg: 0, sum: 0, strongHires: 0 };
+      jobAgg[key].total++;
+      jobAgg[key].sum += c.composite;
+      if (c.tier === "strong_hire" || c.tier === "hire") jobAgg[key].strongHires++;
+    }
+    const topJobs = Object.values(jobAgg).map(j => ({ ...j, avg: Math.round(j.sum / j.total) })).sort((a, b) => b.total - a.total).slice(0, 8);
+
+    res.json({
+      candidates,
+      stats: {
+        total,
+        avgScore,
+        strongHires: tierCounts.strong_hire,
+        hires: tierCounts.hire,
+        holds: tierCounts.hold,
+        rejects: tierCounts.reject,
+        decisionsMade,
+        pending: total - decisionsMade,
+        alignmentRate,
+        topCandidate: candidates[0] || null,
+      },
+      tierCounts,
+      scoreBuckets,
+      topJobs,
+      formula: {
+        weights: { jobSkills: 0.5, profileSkills: 0.2, softSkills: 0.3 },
+        ratingScale: { poor: 1, average: 2, good: 3, strong: 4, excellent: 5 },
+        redFlagPenaltyPerFlag: 5,
+        maxRedFlagPenalty: 25,
+        tiers: [
+          { min: 80, label: "Strong Hire" },
+          { min: 65, label: "Hire" },
+          { min: 50, label: "Hold / Next Round" },
+          { min: 0, label: "Not Recommended" },
+        ],
+      },
+    });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
 // ===================== Interview Schedules =====================
 
 router.get("/jobs/:id/interview-schedules", async (req, res) => {

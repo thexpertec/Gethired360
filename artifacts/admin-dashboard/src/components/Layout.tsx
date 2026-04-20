@@ -14,6 +14,7 @@ const navItems = [
   { path: "/requirements", label: "Requirements", icon: ClipboardList },
   { path: "/skills", label: "Skills", icon: Layers },
   { path: "/reports/interviews", label: "Interview Report", icon: BarChart3 },
+  { path: "/reports/hiring", label: "Hiring Report", icon: BarChart3 },
   { path: "/documents", label: "Documents", icon: FileText },
   { path: "/email", label: "Email", icon: Mail },
   { path: "/roles", label: "User Roles", icon: Shield },

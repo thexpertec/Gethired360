@@ -101,6 +101,7 @@ export const api = {
   getCandidateEvalPrefill: (id: number) => request(`/candidates/${id}/eval-prefill`),
   getJobEvaluations: (jobId: number) => request(`/jobs/${jobId}/evaluations`),
   getInterviewsReport: (params: Record<string, string>) => request(`/reports/interviews?${new URLSearchParams(params)}`),
+  getHiringReport: (params: Record<string, string>) => request(`/hiring-report?${new URLSearchParams(params)}`),
   getEvaluation: (id: number) => request(`/evaluations/${id}`),
   getCandidateJobEvaluations: (candidateId: number, jobId: number) => request(`/evaluations/candidate/${candidateId}/job/${jobId}`),
   createEvaluation: (data: any) => request("/evaluations", { method: "POST", body: JSON.stringify(data) }),

@@ -25,6 +25,7 @@ import Roles from "@/pages/Roles";
 import Users from "@/pages/Users";
 import Documents from "@/pages/Documents";
 import InterviewsReport from "@/pages/InterviewsReport";
+import HiringReport from "@/pages/HiringReport";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
@@ -62,6 +63,7 @@ function Router() {
       <Route path="/documents"><ProtectedRoute component={Documents} /></Route>
       <Route path="/users"><ProtectedRoute component={Users} /></Route>
       <Route path="/reports/interviews"><ProtectedRoute component={InterviewsReport} /></Route>
+      <Route path="/reports/hiring"><ProtectedRoute component={HiringReport} /></Route>
       <Route component={NotFound} />
     </Switch>
   );
