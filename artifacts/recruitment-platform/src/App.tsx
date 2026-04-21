@@ -24,6 +24,8 @@ import Services from "@/pages/Services";
 import AdminLogin from "@/pages/AdminLogin";
 import EmployerRegister from "@/pages/EmployerRegister";
 import EmployerLogin from "@/pages/EmployerLogin";
+import ForgotPassword from "@/pages/ForgotPassword";
+import ResetPassword from "@/pages/ResetPassword";
 import EmployerDashboard from "@/pages/EmployerDashboard";
 import EmployerRequirements from "@/pages/EmployerRequirements";
 import Proposal from "@/pages/Proposal";
@@ -73,9 +75,12 @@ function SiteLayout({ children }: { children: React.ReactNode }) {
   const isEmployerPortal =
     location === "/employer-login" ||
     location === "/employer-register" ||
+    location === "/employer-forgot-password" ||
+    location === "/employer-reset-password" ||
     /^\/employer\/\d+/.test(location);
+  const isBareAuth = location === "/forgot-password" || location === "/reset-password";
 
-  if (isCV || isAdminLogin || isEmployerPortal) {
+  if (isCV || isAdminLogin || isEmployerPortal || isBareAuth) {
     return <>{children}</>;
   }
 
@@ -121,6 +126,10 @@ function Router() {
       <Route path="/recruiter/:id" component={RecruiterCandidateView} />
       <Route path="/employer-register" component={EmployerRegister} />
       <Route path="/employer-login" component={EmployerLogin} />
+      <Route path="/forgot-password">{() => <ForgotPassword type="candidate" />}</Route>
+      <Route path="/reset-password">{() => <ResetPassword type="candidate" />}</Route>
+      <Route path="/employer-forgot-password">{() => <ForgotPassword type="employer" />}</Route>
+      <Route path="/employer-reset-password">{() => <ResetPassword type="employer" />}</Route>
       <Route path="/employer/:id/requirements" component={EmployerRequirements} />
       <Route path="/employer/:id" component={EmployerDashboard} />
       <Route path="/services" component={Services} />

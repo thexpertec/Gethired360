@@ -14,7 +14,9 @@ import {
   candidateSecuritySettingsTable,
   candidateProfileInsightsTable,
   candidateDocumentsTable,
+  candidatePasswordResetTokensTable,
 } from "@workspace/db";
+import crypto from "crypto";
 import { eq, and, like, or, sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { sendTriggeredEmail, emailTemplates } from "../lib/email";
@@ -129,6 +131,65 @@ router.get("/", async (req, res) => {
     console.error(e);
     res.status(500).json({ error: "Internal server error", message: String(e) });
   }
+});
+
+// ─── Password Recovery (public) ─────────────────────────────────────
+function buildResetOrigin(req: any): string {
+  return (req.headers.origin as string)
+    || (req.headers.referer ? new URL(req.headers.referer as string).origin : null)
+    || process.env.APP_URL
+    || `https://${req.headers.host}`;
+}
+
+router.post("/forgot-password", async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email || typeof email !== "string") return res.status(400).json({ error: "Email required" });
+
+    const [cand] = await db.select().from(candidateProfilesTable).where(eq(candidateProfilesTable.email, email.toLowerCase().trim()));
+    if (cand) {
+      const token = crypto.randomBytes(32).toString("hex");
+      const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+      await db.insert(candidatePasswordResetTokensTable).values({ candidateId: cand.id, token, expiresAt });
+
+      const origin = buildResetOrigin(req).replace(/\/$/, "");
+      const resetLink = `${origin}/reset-password?token=${token}`;
+      const tmpl = emailTemplates.forgot_password({ first_name: (cand.fullName || "Candidate").split(" ")[0], reset_link: resetLink });
+      sendTriggeredEmail("forgot_password", { to: cand.email, ...tmpl }).catch(e => console.error("[candidate forgot-password] email failed", e));
+    }
+    res.json({ success: true, message: "If an account with that email exists, a password reset link has been sent." });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/reset-password/validate", async (req, res) => {
+  try {
+    const token = req.query.token as string;
+    if (!token) return res.status(400).json({ valid: false, error: "Token required" });
+    const [reset] = await db.select().from(candidatePasswordResetTokensTable).where(eq(candidatePasswordResetTokensTable.token, token));
+    if (!reset) return res.json({ valid: false, error: "Invalid reset link" });
+    if (reset.usedAt) return res.json({ valid: false, error: "This reset link has already been used" });
+    if (new Date() > reset.expiresAt) return res.json({ valid: false, error: "This reset link has expired" });
+    res.json({ valid: true });
+  } catch (e) { console.error(e); res.status(500).json({ valid: false, error: "Internal server error" }); }
+});
+
+router.post("/reset-password", async (req, res) => {
+  try {
+    const { token, password } = req.body;
+    if (!token || !password) return res.status(400).json({ error: "Token and password required" });
+    if (password.length < 6) return res.status(400).json({ error: "Password must be at least 6 characters" });
+
+    const [reset] = await db.select().from(candidatePasswordResetTokensTable).where(eq(candidatePasswordResetTokensTable.token, token));
+    if (!reset) return res.status(400).json({ error: "Invalid or expired reset link" });
+    if (reset.usedAt) return res.status(400).json({ error: "This reset link has already been used" });
+    if (new Date() > reset.expiresAt) return res.status(400).json({ error: "This reset link has expired" });
+
+    const passwordHash = await bcrypt.hash(password, 10);
+    await db.update(candidateProfilesTable).set({ passwordHash, updatedAt: new Date() }).where(eq(candidateProfilesTable.id, reset.candidateId));
+    await db.update(candidatePasswordResetTokensTable).set({ usedAt: new Date() }).where(eq(candidatePasswordResetTokensTable.id, reset.id));
+
+    res.json({ success: true, message: "Password reset successfully. You can now log in with your new password." });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
 
 // POST /candidates/login — email/phone + password authentication
