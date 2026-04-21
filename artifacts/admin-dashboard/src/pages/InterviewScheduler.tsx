@@ -371,161 +371,183 @@ export default function InterviewScheduler() {
       </Card>
 
       <Card>
-        <CardContent className="p-0 overflow-x-auto">
-          <table className="w-full text-sm min-w-[1300px]">
-            <thead className="bg-muted/50 border-b">
-              <tr>
-                <th className="p-3 text-left text-xs font-semibold uppercase text-muted-foreground w-72 cursor-pointer select-none" onClick={() => toggleSort("name")} data-testid="sort-name">Applicant <SortIcon k="name" /></th>
-                <th className="p-3 text-left text-xs font-semibold uppercase text-muted-foreground">Round</th>
-                <th className="p-3 text-left text-xs font-semibold uppercase text-muted-foreground cursor-pointer select-none" onClick={() => toggleSort("date")} data-testid="sort-date">Date <SortIcon k="date" /></th>
-                <th className="p-3 text-left text-xs font-semibold uppercase text-muted-foreground">Time</th>
-                <th className="p-3 text-left text-xs font-semibold uppercase text-muted-foreground">When</th>
-                <th className="p-3 text-left text-xs font-semibold uppercase text-muted-foreground">Meeting Link</th>
-                <th className="p-3 text-left text-xs font-semibold uppercase text-muted-foreground cursor-pointer select-none" onClick={() => toggleSort("status")} data-testid="sort-status">Status <SortIcon k="status" /></th>
-                <th className="p-3 text-left text-xs font-semibold uppercase text-muted-foreground cursor-pointer select-none" onClick={() => toggleSort("interviewer")} data-testid="sort-interviewer">Interviewer <SortIcon k="interviewer" /></th>
-                <th className="p-3 text-right text-xs font-semibold uppercase text-muted-foreground">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredRows.length === 0 && (<tr><td colSpan={9} className="p-8 text-center text-muted-foreground">No applicants match the current filters.</td></tr>)}
-              {filteredRows.map(row => {
-                const list = drafts[row.candidate.id] || [emptyDraft(1)];
-                const isExpanded = expanded[row.candidate.id] ?? (list.length > 1);
-                const visibleRounds = isExpanded ? list : list.slice(0, 1);
-                const totalRounds = list.filter(d => !d._new || d.id).length || (list.length === 1 && list[0]._new ? 0 : 0);
-                const realRoundCount = list.filter(d => d.id).length;
+        <CardContent className="p-3 flex flex-wrap items-center gap-2 text-xs border-t bg-muted/20">
+          <span className="font-semibold text-slate-600 mr-1">Sort by:</span>
+          {(["date","name","status","interviewer"] as SortKey[]).map(k => (
+            <button key={k} onClick={() => toggleSort(k)} data-testid={`sort-${k}`}
+              className={`px-2.5 py-1 rounded-md border text-xs font-medium transition-colors ${sortKey === k ? "bg-slate-900 text-white border-slate-900" : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"}`}>
+              {k === "date" ? "Date" : k === "name" ? "Name" : k === "status" ? "Status" : "Interviewer"}
+              <SortIcon k={k} />
+            </button>
+          ))}
+        </CardContent>
+      </Card>
 
-                return visibleRounds.map((d, idx) => {
-                  const isFirst = idx === 0;
-                  const statusOpt = STATUS_OPTIONS.find(s => s.value === d.status) || STATUS_OPTIONS[0];
-                  const bucket = bucketFor(d.date); const bMeta = BUCKET_META[bucket]; const BIcon = bMeta.icon;
-                  const linkValid = isValidUrl(d.link);
-                  const canSave = !!d.date && !!d.time;
-                  return (
-                    <tr key={`${row.candidate.id}-${d.id || `new-${idx}`}`}
-                      className={`align-top hover:bg-muted/20 border-l-4 ${bMeta.rowBorder} ${isFirst ? "border-t" : "border-t border-t-dashed border-t-slate-100"}`}
-                      data-testid={`row-applicant-${row.candidate.id}-round-${d.roundNumber}`}>
-                      <td className="p-3">
-                        {isFirst ? (
-                          <div className="flex items-start gap-2">
-                            {list.length > 1 && (
-                              <button onClick={() => toggleExpand(row.candidate.id)} className="mt-1 text-slate-400 hover:text-slate-700" data-testid={`toggle-${row.candidate.id}`}>
-                                {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-                              </button>
-                            )}
-                            <div className="h-9 w-9 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs font-bold flex-shrink-0">{initials(row.candidate.fullName)}</div>
-                            <div className="min-w-0">
-                              <Link href={`/candidates/${row.candidate.id}`}>
-                                <a className="font-medium text-foreground hover:text-emerald-600 truncate block" data-testid={`link-candidate-${row.candidate.id}`}>{row.candidate.fullName || "Unknown"}</a>
-                              </Link>
-                              <div className="text-xs text-muted-foreground truncate">{row.candidate.email}</div>
-                              {realRoundCount > 1 && (
-                                <span className="inline-flex items-center gap-1 mt-1 text-[10px] font-semibold text-violet-700 bg-violet-100 px-1.5 py-0.5 rounded-full">
-                                  {realRoundCount} rounds
-                                </span>
-                              )}
-                            </div>
+      <div className="space-y-2">
+        {filteredRows.length === 0 && (
+          <Card><CardContent className="p-8 text-center text-muted-foreground text-sm">No applicants match the current filters.</CardContent></Card>
+        )}
+        {filteredRows.map(row => {
+          const list = drafts[row.candidate.id] || [emptyDraft(1)];
+          const realRoundCount = list.filter(d => d.id).length;
+          const primary = primaryDraftFor(row.candidate.id, list);
+          const primaryStatus = STATUS_OPTIONS.find(s => s.value === primary.status) || STATUS_OPTIONS[0];
+          const primaryBucket = bucketFor(primary.date); const pMeta = BUCKET_META[primaryBucket]; const PIcon = pMeta.icon;
+          const isExpanded = expanded[row.candidate.id] ?? false;
+          const interviewerName = primary.interviewerId ? data.interviewers.find(u => String(u.id) === primary.interviewerId)?.fullName : null;
+          const primaryLinkValid = isValidUrl(primary.link);
+          const dateLabel = primary.date ? new Date(primary.date + "T00:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "Unscheduled";
+          const timeLabel = primary.time ? primary.time : "";
+
+          return (
+            <Card key={row.candidate.id} className={`border-l-4 ${pMeta.rowBorder} overflow-hidden`} data-testid={`card-applicant-${row.candidate.id}`}>
+              {/* Compact summary header */}
+              <button
+                onClick={() => toggleExpand(row.candidate.id)}
+                className="w-full flex items-center gap-3 p-3 hover:bg-muted/30 transition-colors text-left"
+                data-testid={`toggle-${row.candidate.id}`}
+              >
+                <div className="h-10 w-10 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm font-bold flex-shrink-0">{initials(row.candidate.fullName)}</div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Link href={`/candidates/${row.candidate.id}`}>
+                      <a onClick={e => e.stopPropagation()} className="font-semibold text-foreground hover:text-emerald-600 truncate" data-testid={`link-candidate-${row.candidate.id}`}>{row.candidate.fullName || "Unknown"}</a>
+                    </Link>
+                    {realRoundCount > 1 ? (
+                      <span className="inline-flex items-center text-[10px] font-semibold text-violet-700 bg-violet-100 px-1.5 py-0.5 rounded-full">{realRoundCount} rounds</span>
+                    ) : (
+                      <span className="inline-flex items-center justify-center h-5 min-w-[24px] px-1.5 rounded-md bg-slate-900 text-white text-[10px] font-bold">R{primary.roundNumber}</span>
+                    )}
+                  </div>
+                  <div className="text-xs text-muted-foreground truncate">{row.candidate.email}</div>
+                </div>
+                <div className="hidden sm:flex flex-col items-end text-right text-xs gap-1 flex-shrink-0">
+                  <div className="text-foreground font-medium">{dateLabel}{timeLabel && <span className="text-muted-foreground"> · {timeLabel}</span>}</div>
+                  <div className="flex items-center gap-1.5">
+                    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${pMeta.chipBg} ${pMeta.chipText}`}>{PIcon && <PIcon className="h-2.5 w-2.5" />}{pMeta.label}</span>
+                    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium ${primaryStatus.color}`}><span className={`w-1.5 h-1.5 rounded-full ${primaryStatus.dot}`} />{primaryStatus.label}</span>
+                  </div>
+                </div>
+                {interviewerName && <div className="hidden md:block text-xs text-slate-600 max-w-[120px] truncate flex-shrink-0">👤 {interviewerName}</div>}
+                {primaryLinkValid && (
+                  <a href={joinHref(primary.link)} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()}
+                    className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold whitespace-nowrap flex-shrink-0"
+                    data-testid={`join-summary-${row.candidate.id}`}>
+                    <Video className="h-3 w-3" /> Join
+                  </a>
+                )}
+                <div className="text-slate-400 flex-shrink-0">{isExpanded ? <ChevronDown className="h-5 w-5" /> : <ChevronRight className="h-5 w-5" />}</div>
+              </button>
+
+              {/* Expanded per-round editor */}
+              {isExpanded && (
+                <div className="border-t bg-slate-50/50 divide-y divide-slate-200">
+                  {list.map((d, idx) => {
+                    const statusOpt = STATUS_OPTIONS.find(s => s.value === d.status) || STATUS_OPTIONS[0];
+                    const bucket = bucketFor(d.date); const bMeta = BUCKET_META[bucket]; const BIcon = bMeta.icon;
+                    const linkValid = isValidUrl(d.link);
+                    const canSave = !!d.date && !!d.time;
+                    return (
+                      <div key={`${row.candidate.id}-${d.id || `new-${idx}`}`} className="p-3 sm:p-4 space-y-3" data-testid={`row-applicant-${row.candidate.id}-round-${d.roundNumber}`}>
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="inline-flex items-center justify-center h-6 min-w-[32px] px-2 rounded-md bg-slate-900 text-white text-xs font-bold">R{d.roundNumber}</span>
+                            <Input
+                              placeholder="Round label (e.g. Tech screen)"
+                              value={d.roundLabel}
+                              onChange={e => updateDraft(row.candidate.id, idx, { roundLabel: e.target.value })}
+                              className="h-8 w-44 text-xs"
+                              data-testid={`input-label-${row.candidate.id}-${idx}`}
+                            />
+                            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${bMeta.chipBg} ${bMeta.chipText}`}>{BIcon && <BIcon className="h-3 w-3" />}{bMeta.label}</span>
                           </div>
-                        ) : (
-                          <div className="pl-9 text-xs text-slate-400">↳</div>
-                        )}
-                      </td>
-                      <td className="p-3">
-                        <div className="flex items-center gap-2">
-                          <span className="inline-flex items-center justify-center h-6 min-w-[28px] px-1.5 rounded-md bg-slate-900 text-white text-[11px] font-bold">R{d.roundNumber}</span>
-                          <Input
-                            placeholder="Label (e.g. Tech)"
-                            value={d.roundLabel}
-                            onChange={e => updateDraft(row.candidate.id, idx, { roundLabel: e.target.value })}
-                            className="h-8 w-32 text-xs"
-                            data-testid={`input-label-${row.candidate.id}-${idx}`}
-                          />
-                        </div>
-                      </td>
-                      <td className="p-3"><Input type="date" value={d.date} onChange={e => updateDraft(row.candidate.id, idx, { date: e.target.value })} className="w-40" data-testid={`input-date-${row.candidate.id}-${idx}`} /></td>
-                      <td className="p-3"><Input type="time" value={d.time} onChange={e => updateDraft(row.candidate.id, idx, { time: e.target.value })} className="w-28" data-testid={`input-time-${row.candidate.id}-${idx}`} /></td>
-                      <td className="p-3"><span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-semibold ${bMeta.chipBg} ${bMeta.chipText}`}>{BIcon && <BIcon className="h-3 w-3" />}{bMeta.label}</span></td>
-                      <td className="p-3">
-                        <div className="flex items-center gap-1.5">
-                          <Input type="url" placeholder="https://meet.google.com/…" value={d.link} onChange={e => updateDraft(row.candidate.id, idx, { link: e.target.value })} className="w-56" data-testid={`input-link-${row.candidate.id}-${idx}`} />
-                          {linkValid && (
-                            <a href={joinHref(d.link)} target="_blank" rel="noopener noreferrer" data-testid={`join-${row.candidate.id}-${idx}`}
-                              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold whitespace-nowrap">
-                              <Video className="h-3 w-3" /> Join <ExternalLink className="h-3 w-3" />
-                            </a>
-                          )}
-                        </div>
-                      </td>
-                      <td className="p-3">
-                        <Select value={d.status} onValueChange={v => updateDraft(row.candidate.id, idx, { status: v })}>
-                          <SelectTrigger className="w-36" data-testid={`select-status-${row.candidate.id}-${idx}`}>
-                            <SelectValue>
-                              <span className="inline-flex items-center gap-2">
-                                <span className={`w-1.5 h-1.5 rounded-full ${statusOpt.dot}`} />{statusOpt.label}
-                              </span>
-                            </SelectValue>
-                          </SelectTrigger>
-                          <SelectContent>
-                            {STATUS_OPTIONS.map(s => (<SelectItem key={s.value} value={s.value}><span className="inline-flex items-center gap-2"><span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />{s.label}</span></SelectItem>))}
-                          </SelectContent>
-                        </Select>
-                      </td>
-                      <td className="p-3">
-                        <Select value={d.interviewerId || "__none__"} onValueChange={v => updateDraft(row.candidate.id, idx, { interviewerId: v === "__none__" ? "" : v })}>
-                          <SelectTrigger className="w-44" data-testid={`select-interviewer-${row.candidate.id}-${idx}`}><SelectValue placeholder="Select…" /></SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="__none__">Unassigned</SelectItem>
-                            {data.interviewers.map(u => (<SelectItem key={u.id} value={String(u.id)}>{u.fullName}</SelectItem>))}
-                          </SelectContent>
-                        </Select>
-                      </td>
-                      <td className="p-3">
-                        <div className="flex items-center justify-end gap-1.5 flex-wrap">
-                          <Button size="sm" variant="outline" className="gap-1 h-8" disabled={saveMutation.isPending} onClick={() => saveMutation.mutate({ row, draft: d, sendEmail: false })} data-testid={`button-save-${row.candidate.id}-${idx}`}>
-                            <Save className="h-3.5 w-3.5" /> Save
-                          </Button>
-                          <Button size="sm" className="gap-1 h-8 bg-emerald-600 hover:bg-emerald-700" disabled={saveMutation.isPending || !canSave} onClick={() => saveMutation.mutate({ row, draft: d, sendEmail: true })} data-testid={`button-send-${row.candidate.id}-${idx}`} title={!canSave ? "Set date and time first" : "Save & email candidate"}>
-                            <Send className="h-3.5 w-3.5" /> Email
-                          </Button>
                           {d.id ? (
-                            <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-red-600 hover:bg-red-50" disabled={deleteMutation.isPending} onClick={() => { if (confirm(`Delete Round ${d.roundNumber}?`)) deleteMutation.mutate(d.id!); }} data-testid={`button-delete-${row.candidate.id}-${idx}`} title="Delete round">
+                            <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-red-600 hover:bg-red-50" disabled={deleteMutation.isPending} onClick={() => { if (confirm(`Delete Round ${d.roundNumber}?`)) deleteMutation.mutate(d.id!); }} data-testid={`button-delete-${row.candidate.id}-${idx}`} title="Delete round">
                               <Trash2 className="h-3.5 w-3.5" />
                             </Button>
                           ) : list.length > 1 ? (
-                            <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-slate-500 hover:bg-slate-100" onClick={() => removeUnsavedDraft(row.candidate.id, idx)} title="Discard new round">
+                            <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-slate-500 hover:bg-slate-100" onClick={() => removeUnsavedDraft(row.candidate.id, idx)} title="Discard new round">
                               <X className="h-3.5 w-3.5" />
                             </Button>
                           ) : null}
                         </div>
-                        {d.lastEmailSentAt && (
-                          <div className="text-[11px] text-emerald-600 mt-1 flex items-center justify-end gap-1">
-                            <CheckCircle2 className="h-3 w-3" /> Emailed {new Date(d.lastEmailSentAt).toLocaleString()}
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                          <div>
+                            <label className="block text-[10px] font-medium uppercase text-slate-500 mb-1">Date</label>
+                            <Input type="date" value={d.date} onChange={e => updateDraft(row.candidate.id, idx, { date: e.target.value })} className="h-8 text-xs" data-testid={`input-date-${row.candidate.id}-${idx}`} />
                           </div>
-                        )}
-                        {isFirst && isExpanded && idx === visibleRounds.length - 1 && (
-                          <Button size="sm" variant="outline" className="mt-2 h-7 gap-1 text-xs border-dashed" onClick={() => addRound(row.candidate.id)} data-testid={`button-add-round-${row.candidate.id}`}>
-                            <Plus className="h-3 w-3" /> Add round
-                          </Button>
-                        )}
-                        {!isFirst && idx === visibleRounds.length - 1 && (
-                          <Button size="sm" variant="outline" className="mt-2 h-7 gap-1 text-xs border-dashed" onClick={() => addRound(row.candidate.id)} data-testid={`button-add-round-${row.candidate.id}`}>
-                            <Plus className="h-3 w-3" /> Add round
-                          </Button>
-                        )}
-                        {isFirst && !isExpanded && list.length === 1 && (
-                          <Button size="sm" variant="outline" className="mt-2 h-7 gap-1 text-xs border-dashed" onClick={() => addRound(row.candidate.id)} data-testid={`button-add-round-${row.candidate.id}`}>
-                            <Plus className="h-3 w-3" /> Add round
-                          </Button>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                });
-              })}
-            </tbody>
-          </table>
-        </CardContent>
-      </Card>
+                          <div>
+                            <label className="block text-[10px] font-medium uppercase text-slate-500 mb-1">Time</label>
+                            <Input type="time" value={d.time} onChange={e => updateDraft(row.candidate.id, idx, { time: e.target.value })} className="h-8 text-xs" data-testid={`input-time-${row.candidate.id}-${idx}`} />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] font-medium uppercase text-slate-500 mb-1">Status</label>
+                            <Select value={d.status} onValueChange={v => updateDraft(row.candidate.id, idx, { status: v })}>
+                              <SelectTrigger className="h-8 text-xs" data-testid={`select-status-${row.candidate.id}-${idx}`}>
+                                <SelectValue>
+                                  <span className="inline-flex items-center gap-2"><span className={`w-1.5 h-1.5 rounded-full ${statusOpt.dot}`} />{statusOpt.label}</span>
+                                </SelectValue>
+                              </SelectTrigger>
+                              <SelectContent>
+                                {STATUS_OPTIONS.map(s => (<SelectItem key={s.value} value={s.value}><span className="inline-flex items-center gap-2"><span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />{s.label}</span></SelectItem>))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div>
+                            <label className="block text-[10px] font-medium uppercase text-slate-500 mb-1">Interviewer</label>
+                            <Select value={d.interviewerId || "__none__"} onValueChange={v => updateDraft(row.candidate.id, idx, { interviewerId: v === "__none__" ? "" : v })}>
+                              <SelectTrigger className="h-8 text-xs" data-testid={`select-interviewer-${row.candidate.id}-${idx}`}><SelectValue placeholder="Select…" /></SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="__none__">Unassigned</SelectItem>
+                                {data.interviewers.map(u => (<SelectItem key={u.id} value={String(u.id)}>{u.fullName}</SelectItem>))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-[10px] font-medium uppercase text-slate-500 mb-1">Meeting link</label>
+                          <div className="flex items-center gap-1.5">
+                            <Input type="url" placeholder="https://meet.google.com/…" value={d.link} onChange={e => updateDraft(row.candidate.id, idx, { link: e.target.value })} className="h-8 text-xs flex-1" data-testid={`input-link-${row.candidate.id}-${idx}`} />
+                            {linkValid && (
+                              <a href={joinHref(d.link)} target="_blank" rel="noopener noreferrer" data-testid={`join-${row.candidate.id}-${idx}`}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold whitespace-nowrap">
+                                <Video className="h-3 w-3" /> Join <ExternalLink className="h-3 w-3" />
+                              </a>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 flex-wrap pt-1">
+                          {d.lastEmailSentAt ? (
+                            <div className="text-[11px] text-emerald-600 flex items-center gap-1">
+                              <CheckCircle2 className="h-3 w-3" /> Emailed {new Date(d.lastEmailSentAt).toLocaleString()}
+                            </div>
+                          ) : <div />}
+                          <div className="flex items-center gap-1.5">
+                            <Button size="sm" variant="outline" className="gap-1 h-8" disabled={saveMutation.isPending} onClick={() => saveMutation.mutate({ row, draft: d, sendEmail: false })} data-testid={`button-save-${row.candidate.id}-${idx}`}>
+                              <Save className="h-3.5 w-3.5" /> Save
+                            </Button>
+                            <Button size="sm" className="gap-1 h-8 bg-emerald-600 hover:bg-emerald-700" disabled={saveMutation.isPending || !canSave} onClick={() => saveMutation.mutate({ row, draft: d, sendEmail: true })} data-testid={`button-send-${row.candidate.id}-${idx}`} title={!canSave ? "Set date and time first" : "Save & email candidate"}>
+                              <Send className="h-3.5 w-3.5" /> Save & Email
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  <div className="p-3 bg-white">
+                    <Button size="sm" variant="outline" className="h-8 gap-1 text-xs border-dashed w-full sm:w-auto" onClick={() => addRound(row.candidate.id)} data-testid={`button-add-round-${row.candidate.id}`}>
+                      <Plus className="h-3.5 w-3.5" /> Add round
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </Card>
+          );
+        })}
+      </div>
     </div>
   );
 }
