@@ -13,7 +13,7 @@ import {
   X, Users, ArrowUpDown, CheckSquare, Square, Check, LogIn, KeyRound, EyeOff,
   UserPlus, CalendarDays, CalendarCheck, ShieldCheck, FileText, TrendingUp,
   UserCircle, UserCircle2, HelpCircle, ClipboardList, ScanSearch, ListChecks,
-  MessageSquare, Gift, UserCheck, XCircle, Briefcase, User as UserIcon,
+  MessageSquare, Gift, UserCheck, XCircle, Briefcase, User as UserIcon, Copy,
 } from "lucide-react";
 import { createPortal } from "react-dom";
 import { SearchableSelect } from "@/components/SearchableSelect";
@@ -904,7 +904,27 @@ export default function Candidates() {
                   <Users className="w-10 h-10 mx-auto mb-2 opacity-30" />No candidates found
                 </td></tr>
               ) : (
-                candidates.map((c: any) => (
+                (() => {
+                  const norm = (v: any) => (v ? String(v).trim().toLowerCase() : "");
+                  const normPhone = (v: any) => (v ? String(v).replace(/\D+/g, "").replace(/^0+/, "") : "");
+                  const emailCounts: Record<string, number> = {};
+                  const phoneCounts: Record<string, number> = {};
+                  const nameCounts: Record<string, number> = {};
+                  candidates.forEach((c: any) => {
+                    const e = norm(c.email); if (e) emailCounts[e] = (emailCounts[e] || 0) + 1;
+                    const p = normPhone(c.phone); if (p && p.length >= 7) phoneCounts[p] = (phoneCounts[p] || 0) + 1;
+                    const n = norm(c.fullName); if (n) nameCounts[n] = (nameCounts[n] || 0) + 1;
+                  });
+                  return candidates.map((c: any) => {
+                    const e = norm(c.email);
+                    const p = normPhone(c.phone);
+                    const n = norm(c.fullName);
+                    const dupReasons: string[] = [];
+                    if (e && emailCounts[e] > 1) dupReasons.push("email");
+                    if (p && p.length >= 7 && phoneCounts[p] > 1) dupReasons.push("phone");
+                    if (n && nameCounts[n] > 1) dupReasons.push("name");
+                    const isDuplicate = dupReasons.length > 0;
+                    return (
                   <tr key={c.id} className={`hover:bg-slate-50/50 transition-colors ${selected.has(c.id) ? "bg-primary/5" : ""}`}>
                     <td className="px-3 py-2.5">
                       <button onClick={() => toggleOne(c.id)} className="text-slate-400 hover:text-slate-600">
@@ -920,9 +940,20 @@ export default function Candidates() {
                             {c.fullName?.split(" ").map((n: string) => n[0]).join("").slice(0, 2)}
                           </AvatarFallback>
                         </Avatar>
-                        <button onClick={() => setLocation(`/candidates/${c.id}`)} className="text-sm font-medium text-slate-900 hover:text-primary truncate text-left">
-                          {c.fullName}
-                        </button>
+                        <div className="flex flex-col min-w-0">
+                          <button onClick={() => setLocation(`/candidates/${c.id}`)} className="text-sm font-medium text-slate-900 hover:text-primary truncate text-left">
+                            {c.fullName}
+                          </button>
+                          {isDuplicate && (
+                            <span
+                              className="mt-0.5 inline-flex items-center gap-1 self-start px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-semibold border border-amber-200"
+                              title={`Possible duplicate (matches by ${dupReasons.join(", ")})`}
+                              data-testid={`duplicate-badge-${c.id}`}
+                            >
+                              <Copy className="w-2.5 h-2.5" /> Duplicate
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </td>
                     <td className="px-3 py-2.5 text-xs text-slate-600 whitespace-nowrap" data-testid={`row-created-${c.id}`}>
@@ -1112,7 +1143,9 @@ export default function Candidates() {
                       )}
                     </td>
                   </tr>
-                ))
+                    );
+                  });
+                })()
               )}
             </tbody>
           </table>
