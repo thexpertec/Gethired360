@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   ArrowLeft, Calendar, Save, Send, Search, CheckCircle2, ArrowUpDown, ArrowUp, ArrowDown,
   X, Filter, Clock, AlertCircle, Plus, Trash2, ChevronDown, ChevronRight, ExternalLink, Video,
+  Phone, Eye, FileText,
 } from "lucide-react";
 
 type Interviewer = { id: number; fullName: string; email: string };
@@ -387,7 +388,7 @@ export default function InterviewScheduler() {
         {filteredRows.length === 0 && (
           <Card><CardContent className="p-8 text-center text-muted-foreground text-sm">No applicants match the current filters.</CardContent></Card>
         )}
-        {filteredRows.map(row => {
+        {filteredRows.map((row, rowIdx) => {
           const list = drafts[row.candidate.id] || [emptyDraft(1)];
           const realRoundCount = list.filter(d => d.id).length;
           const primary = primaryDraftFor(row.candidate.id, list);
@@ -396,39 +397,65 @@ export default function InterviewScheduler() {
           const isExpanded = expanded[row.candidate.id] ?? false;
           const interviewerName = primary.interviewerId ? data.interviewers.find(u => String(u.id) === primary.interviewerId)?.fullName : null;
           const primaryLinkValid = isValidUrl(primary.link);
-          const dateLabel = primary.date ? new Date(primary.date + "T00:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "Unscheduled";
+          const isUnscheduled = !primary.date;
+          const dateLabel = isUnscheduled ? "" : new Date(primary.date + "T00:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
           const timeLabel = primary.time ? primary.time : "";
 
           return (
             <Card key={row.candidate.id} className={`border-l-4 ${pMeta.rowBorder} overflow-hidden`} data-testid={`card-applicant-${row.candidate.id}`}>
               {/* Compact summary header */}
-              <button
+              <div
+                role="button" tabIndex={0}
                 onClick={() => toggleExpand(row.candidate.id)}
-                className="w-full flex items-center gap-3 p-3 hover:bg-muted/30 transition-colors text-left"
+                onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleExpand(row.candidate.id); } }}
+                className="w-full flex items-center gap-3 p-3 hover:bg-muted/30 transition-colors text-left cursor-pointer select-none"
                 data-testid={`toggle-${row.candidate.id}`}
               >
+                <div className="text-xs font-semibold text-slate-400 w-6 text-center flex-shrink-0 tabular-nums">{rowIdx + 1}</div>
                 <div className="h-10 w-10 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm font-bold flex-shrink-0">{initials(row.candidate.fullName)}</div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <Link href={`/candidates/${row.candidate.id}`}>
                       <a onClick={e => e.stopPropagation()} className="font-semibold text-foreground hover:text-emerald-600 truncate" data-testid={`link-candidate-${row.candidate.id}`}>{row.candidate.fullName || "Unknown"}</a>
                     </Link>
+                    <span className="inline-flex items-center text-[10px] font-semibold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded-full" title="Candidate ID">#{row.candidate.id}</span>
                     {realRoundCount > 1 ? (
                       <span className="inline-flex items-center text-[10px] font-semibold text-violet-700 bg-violet-100 px-1.5 py-0.5 rounded-full">{realRoundCount} rounds</span>
                     ) : (
                       <span className="inline-flex items-center justify-center h-5 min-w-[24px] px-1.5 rounded-md bg-slate-900 text-white text-[10px] font-bold">R{primary.roundNumber}</span>
                     )}
                   </div>
-                  <div className="text-xs text-muted-foreground truncate">{row.candidate.email}</div>
+                  <div className="text-xs text-muted-foreground truncate flex items-center gap-2 flex-wrap">
+                    <span className="truncate">{row.candidate.email}</span>
+                    {row.candidate.phone && (
+                      <span className="inline-flex items-center gap-1 text-slate-500"><Phone className="h-3 w-3" /> {row.candidate.phone}</span>
+                    )}
+                  </div>
                 </div>
                 <div className="hidden sm:flex flex-col items-end text-right text-xs gap-1 flex-shrink-0">
-                  <div className="text-foreground font-medium">{dateLabel}{timeLabel && <span className="text-muted-foreground"> · {timeLabel}</span>}</div>
+                  {isUnscheduled ? (
+                    <div className="text-slate-400 font-medium italic">Not scheduled</div>
+                  ) : (
+                    <div className="text-foreground font-medium">{dateLabel}{timeLabel && <span className="text-muted-foreground"> · {timeLabel}</span>}</div>
+                  )}
                   <div className="flex items-center gap-1.5">
-                    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${pMeta.chipBg} ${pMeta.chipText}`}>{PIcon && <PIcon className="h-2.5 w-2.5" />}{pMeta.label}</span>
+                    {!isUnscheduled && <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${pMeta.chipBg} ${pMeta.chipText}`}>{PIcon && <PIcon className="h-2.5 w-2.5" />}{pMeta.label}</span>}
                     <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium ${primaryStatus.color}`}><span className={`w-1.5 h-1.5 rounded-full ${primaryStatus.dot}`} />{primaryStatus.label}</span>
                   </div>
                 </div>
-                {interviewerName && <div className="hidden md:block text-xs text-slate-600 max-w-[120px] truncate flex-shrink-0">👤 {interviewerName}</div>}
+                {interviewerName && <div className="hidden md:block text-xs text-slate-600 max-w-[110px] truncate flex-shrink-0">👤 {interviewerName}</div>}
+                <div className="hidden sm:flex items-center gap-1 flex-shrink-0">
+                  <a href={`/profile/${row.candidate.id}`} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()}
+                    className="inline-flex items-center justify-center h-8 w-8 rounded-md text-slate-500 hover:text-emerald-600 hover:bg-emerald-50"
+                    title="View public profile" data-testid={`profile-${row.candidate.id}`}>
+                    <Eye className="h-4 w-4" />
+                  </a>
+                  <a href={`/candidate/${row.candidate.id}/cv`} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()}
+                    className="inline-flex items-center justify-center h-8 w-8 rounded-md text-slate-500 hover:text-blue-600 hover:bg-blue-50"
+                    title="View CV" data-testid={`cv-${row.candidate.id}`}>
+                    <FileText className="h-4 w-4" />
+                  </a>
+                </div>
                 {primaryLinkValid && (
                   <a href={joinHref(primary.link)} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()}
                     className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold whitespace-nowrap flex-shrink-0"
@@ -437,7 +464,7 @@ export default function InterviewScheduler() {
                   </a>
                 )}
                 <div className="text-slate-400 flex-shrink-0">{isExpanded ? <ChevronDown className="h-5 w-5" /> : <ChevronRight className="h-5 w-5" />}</div>
-              </button>
+              </div>
 
               {/* Expanded per-round editor */}
               {isExpanded && (
