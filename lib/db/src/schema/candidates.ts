@@ -310,6 +310,8 @@ export const interviewSchedulesTable = pgTable("interview_schedules", {
   jobId: integer("job_id").notNull().references(() => publishedJobsTable.id, { onDelete: "cascade" }),
   candidateId: integer("candidate_id").notNull().references(() => candidateProfilesTable.id, { onDelete: "cascade" }),
   applicationId: integer("application_id").references(() => jobApplicationsTable.id, { onDelete: "set null" }),
+  roundNumber: integer("round_number").notNull().default(1),
+  roundLabel: varchar("round_label", { length: 100 }),
   interviewDate: varchar("interview_date", { length: 20 }),
   interviewTime: varchar("interview_time", { length: 20 }),
   interviewLink: text("interview_link"),

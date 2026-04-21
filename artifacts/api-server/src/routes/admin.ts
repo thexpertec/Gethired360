@@ -3090,12 +3090,12 @@ router.get("/jobs/:id/interview-schedules", async (req, res) => {
       .where(eq(jobApplicationsTable.jobId, jobId))
       .orderBy(desc(jobApplicationsTable.appliedAt));
 
-    const schedules = await db.select().from(interviewSchedulesTable).where(eq(interviewSchedulesTable.jobId, jobId));
-    const schedByApp: Record<number, any> = {};
-    const schedByCandidate: Record<number, any> = {};
+    const schedules = await db.select().from(interviewSchedulesTable)
+      .where(eq(interviewSchedulesTable.jobId, jobId))
+      .orderBy(asc(interviewSchedulesTable.candidateId), asc(interviewSchedulesTable.roundNumber), asc(interviewSchedulesTable.id));
+    const roundsByCandidate: Record<number, any[]> = {};
     for (const s of schedules) {
-      if (s.applicationId) schedByApp[s.applicationId] = s;
-      schedByCandidate[s.candidateId] = s;
+      (roundsByCandidate[s.candidateId] ||= []).push(s);
     }
 
     const interviewers = await db.select({
@@ -3105,7 +3105,7 @@ router.get("/jobs/:id/interview-schedules", async (req, res) => {
     }).from(adminUsersTable).where(eq(adminUsersTable.isActive, true)).orderBy(asc(adminUsersTable.fullName));
 
     const rows = apps.map(({ a, c }) => {
-      const sched = schedByApp[a.id] || schedByCandidate[c.id] || null;
+      const rounds = roundsByCandidate[c.id] || [];
       return {
         applicationId: a.id,
         applicationStatus: a.status,
@@ -3117,7 +3117,8 @@ router.get("/jobs/:id/interview-schedules", async (req, res) => {
           phone: c.phone,
           avatar: c.avatar,
         },
-        schedule: sched,
+        rounds,
+        schedule: rounds[0] || null,
       };
     });
 
@@ -3127,7 +3128,7 @@ router.get("/jobs/:id/interview-schedules", async (req, res) => {
 
 router.post("/interview-schedules", async (req, res) => {
   try {
-    const { jobId, candidateId, applicationId, interviewDate, interviewTime, interviewLink, status, interviewerId, notes, sendEmail: shouldSend } = req.body;
+    const { id: scheduleId, jobId, candidateId, applicationId, roundNumber, roundLabel, interviewDate, interviewTime, interviewLink, status, interviewerId, notes, sendEmail: shouldSend } = req.body;
     if (!jobId || !candidateId) return res.status(400).json({ error: "jobId and candidateId required" });
 
     let interviewerName: string | null = null;
@@ -3137,15 +3138,17 @@ router.post("/interview-schedules", async (req, res) => {
       if (u) { interviewerName = u.fullName; interviewerEmail = u.email; }
     }
 
-    const existing = await db.select().from(interviewSchedulesTable).where(and(
-      eq(interviewSchedulesTable.jobId, Number(jobId)),
-      eq(interviewSchedulesTable.candidateId, Number(candidateId)),
-    ));
+    let existing: any[] = [];
+    if (scheduleId) {
+      existing = await db.select().from(interviewSchedulesTable).where(eq(interviewSchedulesTable.id, Number(scheduleId)));
+    }
 
     let saved: any;
     if (existing.length > 0) {
       [saved] = await db.update(interviewSchedulesTable).set({
         applicationId: applicationId ? Number(applicationId) : existing[0].applicationId,
+        roundNumber: roundNumber ? Number(roundNumber) : existing[0].roundNumber,
+        roundLabel: roundLabel ?? existing[0].roundLabel,
         interviewDate: interviewDate || null,
         interviewTime: interviewTime || null,
         interviewLink: interviewLink || null,
@@ -3156,10 +3159,20 @@ router.post("/interview-schedules", async (req, res) => {
         updatedAt: new Date(),
       }).where(eq(interviewSchedulesTable.id, existing[0].id)).returning();
     } else {
+      let nextRound = roundNumber ? Number(roundNumber) : 1;
+      if (!roundNumber) {
+        const allRounds = await db.select().from(interviewSchedulesTable).where(and(
+          eq(interviewSchedulesTable.jobId, Number(jobId)),
+          eq(interviewSchedulesTable.candidateId, Number(candidateId)),
+        ));
+        nextRound = allRounds.length === 0 ? 1 : Math.max(...allRounds.map(r => r.roundNumber || 1)) + 1;
+      }
       [saved] = await db.insert(interviewSchedulesTable).values({
         jobId: Number(jobId),
         candidateId: Number(candidateId),
         applicationId: applicationId ? Number(applicationId) : null,
+        roundNumber: nextRound,
+        roundLabel: roundLabel || null,
         interviewDate: interviewDate || null,
         interviewTime: interviewTime || null,
         interviewLink: interviewLink || null,
@@ -3193,7 +3206,7 @@ router.post("/interview-schedules", async (req, res) => {
             <tr><td style="padding:32px;">
               <h2 style="margin:0 0 16px;color:#0f172a;font-size:22px;">Your Interview is Scheduled</h2>
               <p style="margin:0 0 16px;color:#475569;font-size:15px;line-height:1.6;">Hi ${cand.fullName || "Candidate"},</p>
-              <p style="margin:0 0 16px;color:#475569;font-size:15px;line-height:1.6;">Your interview for the position of <strong>${job.title}</strong>${job.companyName ? ` at <strong>${job.companyName}</strong>` : ""} has been scheduled.</p>
+              <p style="margin:0 0 16px;color:#475569;font-size:15px;line-height:1.6;">Your <strong>${saved.roundLabel || `Round ${saved.roundNumber}`}</strong> interview for the position of <strong>${job.title}</strong>${job.companyName ? ` at <strong>${job.companyName}</strong>` : ""} has been scheduled.</p>
               <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:16px 20px;margin:16px 0;">
                 <p style="margin:0 0 6px;color:#1e40af;font-size:14px;"><strong>Date:</strong> ${dateStr}</p>
                 <p style="margin:0;color:#1e40af;font-size:14px;"><strong>Time:</strong> ${timeStr}</p>
