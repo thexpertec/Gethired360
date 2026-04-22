@@ -2814,7 +2814,11 @@ function avgRating(items: any[] | null | undefined): { avg: number; rated: numbe
   return { avg: rated > 0 ? sum / rated : 0, rated, total: items.length };
 }
 
-function tierForScore(score: number): { tier: string; label: string; color: string; suggestion: string } {
+function tierForScore(score: number, opts?: { insufficient?: boolean }): { tier: string; label: string; color: string; suggestion: string } {
+  if (opts?.insufficient) return {
+    tier: "insufficient", label: "Insufficient Data", color: "#94a3b8",
+    suggestion: "Interviewer did not rate any of the required skill areas. Cannot provide a hiring recommendation until skill ratings are completed.",
+  };
   if (score >= 80) return {
     tier: "strong_hire", label: "Strong Hire", color: "#15803d",
     suggestion: "Excellent fit. Move to offer immediately. Strong skill match and minimal concerns.",
@@ -2841,6 +2845,10 @@ function scoreEvaluation(ev: any): {
   overallRatingScore: number;
   redFlagCount: number;
   redFlagPenalty: number;
+  insufficientData: boolean;
+  jobSkillsRated: boolean;
+  profileSkillsRated: boolean;
+  softSkillsRated: boolean;
 } {
   const job = avgRating(ev.skillsEvaluation as any[]);
   const profile = avgRating(ev.candidateSkillsEvaluation as any[]);
@@ -2855,19 +2863,26 @@ function scoreEvaluation(ev: any): {
   if (job.rated > 0) { weighted += jobScore * baseWeights.job; weightSum += baseWeights.job; }
   if (profile.rated > 0) { weighted += profileScore * baseWeights.profile; weightSum += baseWeights.profile; }
   if (soft.rated > 0) { weighted += softScore * baseWeights.soft; weightSum += baseWeights.soft; }
-  let composite = weightSum > 0 ? weighted / weightSum : 0;
 
-  // Fallback to overall rating if nothing rated
   let overallRatingScore = 0;
   if (ev.overallRating && RATING_TO_NUM[ev.overallRating]) {
     overallRatingScore = RATING_TO_NUM[ev.overallRating] * 20;
-    if (weightSum === 0) composite = overallRatingScore;
   }
+
+  // Insufficient when interviewer didn't rate ANY of the three skill areas.
+  // We do NOT fall back to overallRating alone — a single overall rating
+  // without underlying skill assessment is not enough to recommend a hire.
+  const insufficientData = weightSum === 0;
+  let composite = weightSum > 0 ? weighted / weightSum : 0;
 
   const flags = Array.isArray(ev.redFlags) ? ev.redFlags : [];
   const redFlagCount = flags.length;
   const redFlagPenalty = Math.min(redFlagCount * 5, 25);
-  composite = Math.max(0, Math.min(100, composite - redFlagPenalty));
+  if (!insufficientData) {
+    composite = Math.max(0, Math.min(100, composite - redFlagPenalty));
+  } else {
+    composite = 0;
+  }
 
   return {
     composite: Math.round(composite),
@@ -2879,6 +2894,10 @@ function scoreEvaluation(ev: any): {
     overallRatingScore: Math.round(overallRatingScore),
     redFlagCount,
     redFlagPenalty,
+    insufficientData,
+    jobSkillsRated: job.rated > 0,
+    profileSkillsRated: profile.rated > 0,
+    softSkillsRated: soft.rated > 0,
   };
 }
 
@@ -2971,20 +2990,33 @@ router.get("/hiring-report", async (req, res) => {
         ...scoreEvaluation(ev),
       }));
 
-      const avgComposite = scoredRounds.reduce((a, x) => a + x.composite, 0) / scoredRounds.length;
-      const avgJobSkills = scoredRounds.reduce((a, x) => a + x.jobSkillsScore, 0) / scoredRounds.length;
-      const avgProfileSkills = scoredRounds.reduce((a, x) => a + x.profileSkillsScore, 0) / scoredRounds.length;
-      const avgSoft = scoredRounds.reduce((a, x) => a + x.softSkillsScore, 0) / scoredRounds.length;
+      // Average ONLY across rounds that have enough data; rounds with no skill ratings
+      // shouldn't drag the score to 0 or inflate it from overall rating alone.
+      const usableRounds = scoredRounds.filter(x => !x.insufficientData);
+      const allInsufficient = usableRounds.length === 0;
+      const denom = allInsufficient ? scoredRounds.length : usableRounds.length;
+      const source = allInsufficient ? scoredRounds : usableRounds;
+      const avgComposite = source.reduce((a, x) => a + x.composite, 0) / Math.max(1, denom);
+      // Per-area averages: only across rounds that actually rated that area.
+      const avgArea = (key: "jobSkillsScore" | "profileSkillsScore" | "softSkillsScore", flag: "jobSkillsRated" | "profileSkillsRated" | "softSkillsRated") => {
+        const rated = scoredRounds.filter(x => x[flag]);
+        if (rated.length === 0) return null as number | null;
+        return Math.round(rated.reduce((a, x) => a + x[key], 0) / rated.length);
+      };
+      const avgJobSkills = avgArea("jobSkillsScore", "jobSkillsRated");
+      const avgProfileSkills = avgArea("profileSkillsScore", "profileSkillsRated");
+      const avgSoft = avgArea("softSkillsScore", "softSkillsRated");
       const totalFlags = scoredRounds.reduce((a, x) => a + x.redFlagCount, 0);
       const latest = scoredRounds[scoredRounds.length - 1];
       const latestEval = rounds[rounds.length - 1];
-      const composite = Math.round(avgComposite);
-      const tier = tierForScore(composite);
+      const composite = allInsufficient ? 0 : Math.round(avgComposite);
+      const tier = tierForScore(composite, { insufficient: allInsufficient });
 
       // Decision alignment: did the interviewer's decision match the model tier?
+      // Skip the comparison entirely when we don't have enough data to recommend.
       const expectedDecision = composite >= 65 ? "hire_recommend" : composite >= 50 ? "hold_next" : "reject";
       const actualDecision = latest.finalDecision || "";
-      const decisionMatchesModel =
+      const decisionMatchesModel = allInsufficient || !actualDecision ? true :
         (expectedDecision === "hire_recommend" && ["hire", "recommended"].includes(actualDecision)) ||
         (expectedDecision === "hold_next" && ["hold", "next_interview"].includes(actualDecision)) ||
         (expectedDecision === "reject" && actualDecision === "reject");
@@ -3001,9 +3033,10 @@ router.get("/hiring-report", async (req, res) => {
         rounds: scoredRounds,
         roundCount: scoredRounds.length,
         composite,
-        jobSkillsScore: Math.round(avgJobSkills),
-        profileSkillsScore: Math.round(avgProfileSkills),
-        softSkillsScore: Math.round(avgSoft),
+        insufficientData: allInsufficient,
+        jobSkillsScore: avgJobSkills,
+        profileSkillsScore: avgProfileSkills,
+        softSkillsScore: avgSoft,
         redFlagCount: totalFlags,
         latestDecision: latest.finalDecision,
         latestRating: latest.overallRating,
@@ -3016,12 +3049,17 @@ router.get("/hiring-report", async (req, res) => {
         decisionMatchesModel,
       };
     })
-      .filter(c => c.composite >= minScore)
-      .sort((a, b) => b.composite - a.composite);
+      .filter(c => c.insufficientData || c.composite >= minScore)
+      .sort((a, b) => {
+        // Insufficient-data candidates always sink to the bottom regardless of score.
+        if (a.insufficientData !== b.insufficientData) return a.insufficientData ? 1 : -1;
+        return b.composite - a.composite;
+      });
 
-    // Stats
+    // Stats — exclude candidates with insufficient data from score-based aggregates.
     const total = candidates.length;
-    const tierCounts: Record<string, number> = { strong_hire: 0, hire: 0, hold: 0, reject: 0 };
+    const scored = candidates.filter(c => !c.insufficientData);
+    const tierCounts: Record<string, number> = { strong_hire: 0, hire: 0, hold: 0, reject: 0, insufficient: 0 };
     const scoreBuckets = [
       { range: "0-39", min: 0, max: 39, count: 0 },
       { range: "40-49", min: 40, max: 49, count: 0 },
@@ -3034,12 +3072,13 @@ router.get("/hiring-report", async (req, res) => {
     let alignedCount = 0;
     for (const c of candidates) {
       tierCounts[c.tier] = (tierCounts[c.tier] || 0) + 1;
+      if (c.insufficientData) continue;
       const b = scoreBuckets.find(x => c.composite >= x.min && c.composite <= x.max);
       if (b) b.count++;
       avgScore += c.composite;
       if (c.latestDecision && c.decisionMatchesModel) alignedCount++;
     }
-    avgScore = total > 0 ? Math.round(avgScore / total) : 0;
+    avgScore = scored.length > 0 ? Math.round(avgScore / scored.length) : 0;
     const decisionsMade = candidates.filter(c => c.latestDecision).length;
     const alignmentRate = decisionsMade > 0 ? Math.round((alignedCount / decisionsMade) * 100) : 0;
 

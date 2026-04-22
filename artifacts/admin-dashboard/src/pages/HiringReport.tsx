@@ -20,12 +20,14 @@ const TIER_COLORS: Record<string, string> = {
   hire: "#10b981",
   hold: "#f59e0b",
   reject: "#ef4444",
+  insufficient: "#94a3b8",
 };
 const TIER_BADGE: Record<string, string> = {
   strong_hire: "bg-green-100 text-green-800 border border-green-200",
   hire: "bg-emerald-100 text-emerald-700 border border-emerald-200",
   hold: "bg-amber-100 text-amber-700 border border-amber-200",
   reject: "bg-red-100 text-red-700 border border-red-200",
+  insufficient: "bg-slate-100 text-slate-600 border border-slate-200",
 };
 
 type Filters = { jobId: string; fromDate: string; toDate: string; minScore: string };
@@ -86,6 +88,7 @@ export default function HiringReport() {
       { key: "hire", name: "Hire", value: data.tierCounts.hire || 0 },
       { key: "hold", name: "Hold / Next", value: data.tierCounts.hold || 0 },
       { key: "reject", name: "Not Recommended", value: data.tierCounts.reject || 0 },
+      { key: "insufficient", name: "Insufficient Data", value: data.tierCounts.insufficient || 0 },
     ].filter(d => d.value > 0);
   }, [data]);
 
@@ -382,7 +385,8 @@ function Kpi({ icon, label, value, sub }: { icon: React.ReactNode; label: string
   );
 }
 
-function ScoreCell({ value }: { value: number }) {
+function ScoreCell({ value }: { value: number | null | undefined }) {
+  if (value == null) return <span className="text-slate-300">—</span>;
   const color = value >= 80 ? "text-green-700" : value >= 65 ? "text-emerald-600" : value >= 50 ? "text-amber-600" : value === 0 ? "text-slate-300" : "text-red-600";
   return <span className={`font-semibold ${color}`}>{value > 0 ? `${value}%` : "—"}</span>;
 }
