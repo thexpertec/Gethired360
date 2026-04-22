@@ -2869,10 +2869,13 @@ function scoreEvaluation(ev: any): {
     overallRatingScore = RATING_TO_NUM[ev.overallRating] * 20;
   }
 
-  // Insufficient when interviewer didn't rate ANY of the three skill areas.
-  // We do NOT fall back to overallRating alone — a single overall rating
-  // without underlying skill assessment is not enough to recommend a hire.
-  const insufficientData = weightSum === 0;
+  // Job Skills is the core competency assessment (50% weight). Without it,
+  // a candidate cannot be meaningfully scored — soft skills or profile alone
+  // are not enough to support a hire recommendation.
+  // Insufficient when:
+  //  - no skill areas rated at all, OR
+  //  - Job Skills (the primary 50%-weight area) was not rated.
+  const insufficientData = weightSum === 0 || job.rated === 0;
   let composite = weightSum > 0 ? weighted / weightSum : 0;
 
   const flags = Array.isArray(ev.redFlags) ? ev.redFlags : [];
