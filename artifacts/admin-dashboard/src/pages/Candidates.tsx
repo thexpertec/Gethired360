@@ -319,7 +319,7 @@ export default function Candidates() {
   const [showBulkStage, setShowBulkStage] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
   const [passwordModal, setPasswordModal] = useState<{ id: number; name: string } | null>(null);
-  const [portfolioModal, setPortfolioModal] = useState<{ id: number; name: string; url: string } | null>(null);
+  const [portfolioModal, setPortfolioModal] = useState<{ id: number; name: string; items: Array<{ id?: number; title?: string; type?: string; role?: string; tools?: string; description?: string; link?: string | null; url?: string }> } | null>(null);
   const [newPassword, setNewPassword] = useState("");
   const [showPasswordField, setShowPasswordField] = useState(false);
   const [showStageStats, setShowStageStats] = useState(false);
@@ -1108,20 +1108,28 @@ export default function Candidates() {
                       </button>
                     </td>
                     <td className="px-3 py-2.5 text-center">
-                      {c.portfolioWebsite ? (
-                        <button
-                          type="button"
-                          onClick={() => setPortfolioModal({ id: c.id, name: c.fullName || "Candidate", url: c.portfolioWebsite })}
-                          className="inline-flex items-center justify-center gap-1 px-2 h-8 rounded-md border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-medium"
-                          title="View attached portfolio"
-                          aria-label="View attached portfolio"
-                          data-testid={`row-portfolio-${c.id}`}
-                        >
-                          <ExternalLink className="w-3.5 h-3.5" /> 1
-                        </button>
-                      ) : (
-                        <span className="text-xs text-slate-300">—</span>
-                      )}
+                      {(() => {
+                        const items: Array<any> = [];
+                        if (Array.isArray(c.portfolios)) {
+                          c.portfolios.forEach((p: any) => items.push(p));
+                        }
+                        if (c.portfolioWebsite) {
+                          items.push({ title: "Portfolio Website", description: "Personal portfolio website from candidate profile.", link: c.portfolioWebsite });
+                        }
+                        if (items.length === 0) return <span className="text-xs text-slate-300">—</span>;
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => setPortfolioModal({ id: c.id, name: c.fullName || "Candidate", items })}
+                            className="inline-flex items-center justify-center gap-1 px-2 h-8 rounded-md border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-medium"
+                            title={`View ${items.length} portfolio item${items.length > 1 ? "s" : ""}`}
+                            aria-label="View portfolios"
+                            data-testid={`row-portfolio-${c.id}`}
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" /> {items.length}
+                          </button>
+                        );
+                      })()}
                     </td>
                     <td className="px-3 py-2.5 text-center">
                       <button
@@ -1210,25 +1218,47 @@ export default function Candidates() {
 
       {portfolioModal && (
         <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={() => setPortfolioModal(null)}>
-          <div className="bg-white rounded-xl p-6 max-w-md w-full shadow-xl" onClick={e => e.stopPropagation()}>
-            <div className="flex items-start justify-between mb-3">
+          <div className="bg-white rounded-xl p-6 max-w-lg w-full shadow-xl max-h-[85vh] flex flex-col" onClick={e => e.stopPropagation()}>
+            <div className="flex items-start justify-between mb-4 flex-shrink-0">
               <div>
-                <h3 className="font-semibold text-lg">Portfolio</h3>
-                <p className="text-sm text-muted-foreground">Attached to <span className="font-medium text-slate-700">{portfolioModal.name}</span></p>
+                <h3 className="font-semibold text-lg">Portfolio &amp; Projects ({portfolioModal.items.length})</h3>
+                <p className="text-sm text-muted-foreground">Submitted by <span className="font-medium text-slate-700">{portfolioModal.name}</span></p>
               </div>
               <button onClick={() => setPortfolioModal(null)} className="text-slate-400 hover:text-slate-600" aria-label="Close"><X className="w-4 h-4" /></button>
             </div>
-            <p className="text-xs text-muted-foreground mb-2">Candidate's portfolio website provided in their profile.</p>
-            <div className="bg-slate-50 border border-slate-200 rounded-md p-3 mb-4 break-all">
-              <a href={/^https?:\/\//i.test(portfolioModal.url) ? portfolioModal.url : `https://${portfolioModal.url}`} target="_blank" rel="noopener noreferrer" className="text-sm text-emerald-700 hover:text-emerald-800 hover:underline font-medium">
-                {portfolioModal.url}
-              </a>
+            <div className="space-y-3 overflow-y-auto pr-1 flex-1">
+              {portfolioModal.items.map((item: any, idx: number) => {
+                const rawLink = item.link || item.url || "";
+                const href = rawLink ? (/^https?:\/\//i.test(rawLink) ? rawLink : `https://${rawLink}`) : "";
+                return (
+                  <div key={item.id ?? idx} className="border border-slate-200 rounded-lg p-3 bg-slate-50/40">
+                    <div className="flex items-start justify-between gap-2 mb-1">
+                      <div className="min-w-0">
+                        <h4 className="font-semibold text-sm text-slate-900 truncate">{item.title || "Untitled"}</h4>
+                        {(item.type || item.role) && (
+                          <p className="text-[11px] text-slate-500 mt-0.5">
+                            {item.type && <span className="inline-block px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-medium mr-1">{item.type}</span>}
+                            {item.role && <span>Role: <span className="font-medium text-slate-700">{item.role}</span></span>}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    {item.description && <p className="text-xs text-slate-600 mt-1.5 line-clamp-3 whitespace-pre-line">{item.description}</p>}
+                    {item.tools && <p className="text-[11px] text-slate-500 mt-1.5"><span className="font-medium">Tools:</span> {item.tools}</p>}
+                    {href && (
+                      <div className="mt-2.5 flex items-center justify-between gap-2">
+                        <a href={href} target="_blank" rel="noopener noreferrer" className="text-xs text-emerald-700 hover:underline truncate">{rawLink}</a>
+                        <Button size="sm" variant="outline" className="h-7 text-xs flex-shrink-0" onClick={() => window.open(href, "_blank", "noopener")}>
+                          <ExternalLink className="w-3 h-3 mr-1" /> Open
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
-            <div className="flex gap-2 justify-end">
+            <div className="flex gap-2 justify-end mt-4 flex-shrink-0">
               <Button variant="outline" size="sm" onClick={() => setPortfolioModal(null)}>Close</Button>
-              <Button size="sm" onClick={() => { window.open(/^https?:\/\//i.test(portfolioModal.url) ? portfolioModal.url : `https://${portfolioModal.url}`, "_blank", "noopener"); }}>
-                <ExternalLink className="w-3.5 h-3.5 mr-1" /> Open Link
-              </Button>
             </div>
           </div>
         </div>

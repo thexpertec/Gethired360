@@ -776,8 +776,11 @@ router.get("/candidates", async (req, res) => {
     const allEducation = await db.select().from(candidateEducationTable);
     const allExperience = await db.select().from(candidateExperienceTable);
     const allApplications = await db.select().from(jobApplicationsTable);
+    const allProjects = await db.select().from(candidateProjectsTable);
 
     const insightsMap = new Map(allInsights.map(i => [i.candidateId, i]));
+    const projectsMap = new Map<number, any[]>();
+    allProjects.forEach(p => { const arr = projectsMap.get(p.candidateId) || []; arr.push(p); projectsMap.set(p.candidateId, arr); });
     const skillsMap = new Map<number, any[]>();
     allSkills.forEach(s => { const arr = skillsMap.get(s.candidateId) || []; arr.push(s); skillsMap.set(s.candidateId, arr); });
     const educationMap = new Map<number, any[]>();
@@ -826,6 +829,15 @@ router.get("/candidates", async (req, res) => {
         status: c.profileStatus || "new",
         gender: c.gender || null,
         portfolioWebsite: c.portfolioWebsite || null,
+        portfolios: (projectsMap.get(c.id) || []).map((p: any) => ({
+          id: p.id,
+          title: p.projectTitle,
+          type: p.projectType,
+          role: p.roleInProject,
+          tools: p.toolsTechnologies,
+          description: p.description,
+          link: p.projectLink || null,
+        })),
       };
     });
 
