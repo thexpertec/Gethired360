@@ -319,6 +319,7 @@ export default function Candidates() {
   const [showBulkStage, setShowBulkStage] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
   const [passwordModal, setPasswordModal] = useState<{ id: number; name: string } | null>(null);
+  const [portfolioModal, setPortfolioModal] = useState<{ id: number; name: string; url: string } | null>(null);
   const [newPassword, setNewPassword] = useState("");
   const [showPasswordField, setShowPasswordField] = useState(false);
   const [showStageStats, setShowStageStats] = useState(false);
@@ -891,6 +892,7 @@ export default function Candidates() {
                 <th className="px-3 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Skill Based</th>
                 <th className="px-3 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider w-14">Profile</th>
                 <th className="px-3 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider w-14">CV</th>
+                <th className="px-3 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider w-20">Portfolio</th>
                 <th className="px-3 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider w-16">Actions</th>
               </tr>
             </thead>
@@ -1106,6 +1108,22 @@ export default function Candidates() {
                       </button>
                     </td>
                     <td className="px-3 py-2.5 text-center">
+                      {c.portfolioWebsite ? (
+                        <button
+                          type="button"
+                          onClick={() => setPortfolioModal({ id: c.id, name: c.fullName || "Candidate", url: c.portfolioWebsite })}
+                          className="inline-flex items-center justify-center gap-1 px-2 h-8 rounded-md border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-medium"
+                          title="View attached portfolio"
+                          aria-label="View attached portfolio"
+                          data-testid={`row-portfolio-${c.id}`}
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" /> 1
+                        </button>
+                      ) : (
+                        <span className="text-xs text-slate-300">—</span>
+                      )}
+                    </td>
+                    <td className="px-3 py-2.5 text-center">
                       <button
                         ref={el => { if (el) actionBtnRefs.current.set(c.id, el); }}
                         onClick={() => setActionMenuId(actionMenuId === c.id ? null : c.id)}
@@ -1184,6 +1202,32 @@ export default function Candidates() {
               <Button variant="outline" size="sm" onClick={() => setDeleteConfirm(null)}>Cancel</Button>
               <Button variant="destructive" size="sm" onClick={() => deleteMutation.mutate(deleteConfirm)} disabled={deleteMutation.isPending}>
                 {deleteMutation.isPending ? "Deleting..." : "Delete"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {portfolioModal && (
+        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={() => setPortfolioModal(null)}>
+          <div className="bg-white rounded-xl p-6 max-w-md w-full shadow-xl" onClick={e => e.stopPropagation()}>
+            <div className="flex items-start justify-between mb-3">
+              <div>
+                <h3 className="font-semibold text-lg">Portfolio</h3>
+                <p className="text-sm text-muted-foreground">Attached to <span className="font-medium text-slate-700">{portfolioModal.name}</span></p>
+              </div>
+              <button onClick={() => setPortfolioModal(null)} className="text-slate-400 hover:text-slate-600" aria-label="Close"><X className="w-4 h-4" /></button>
+            </div>
+            <p className="text-xs text-muted-foreground mb-2">Candidate's portfolio website provided in their profile.</p>
+            <div className="bg-slate-50 border border-slate-200 rounded-md p-3 mb-4 break-all">
+              <a href={/^https?:\/\//i.test(portfolioModal.url) ? portfolioModal.url : `https://${portfolioModal.url}`} target="_blank" rel="noopener noreferrer" className="text-sm text-emerald-700 hover:text-emerald-800 hover:underline font-medium">
+                {portfolioModal.url}
+              </a>
+            </div>
+            <div className="flex gap-2 justify-end">
+              <Button variant="outline" size="sm" onClick={() => setPortfolioModal(null)}>Close</Button>
+              <Button size="sm" onClick={() => { window.open(/^https?:\/\//i.test(portfolioModal.url) ? portfolioModal.url : `https://${portfolioModal.url}`, "_blank", "noopener"); }}>
+                <ExternalLink className="w-3.5 h-3.5 mr-1" /> Open Link
               </Button>
             </div>
           </div>

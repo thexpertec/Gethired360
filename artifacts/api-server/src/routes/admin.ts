@@ -825,6 +825,7 @@ router.get("/candidates", async (req, res) => {
         skillBased: c.skillBased || null,
         status: c.profileStatus || "new",
         gender: c.gender || null,
+        portfolioWebsite: c.portfolioWebsite || null,
       };
     });
 
