@@ -334,9 +334,9 @@ export default function HiringReport() {
                       <div className="text-xs text-slate-500">{c.jobCompany}</div>
                     </td>
                     <td className="px-3 py-3 text-center text-slate-600">{c.roundCount}</td>
-                    <td className="px-3 py-3 text-right"><ScoreCell value={c.jobSkillsScore} /></td>
-                    <td className="px-3 py-3 text-right"><ScoreCell value={c.profileSkillsScore} /></td>
-                    <td className="px-3 py-3 text-right"><ScoreCell value={c.softSkillsScore} /></td>
+                    <td className="px-3 py-3 text-right"><ScoreCell value={c.jobSkillsScore} weight={0.5} /></td>
+                    <td className="px-3 py-3 text-right"><ScoreCell value={c.profileSkillsScore} weight={0.2} /></td>
+                    <td className="px-3 py-3 text-right"><ScoreCell value={c.softSkillsScore} weight={0.3} /></td>
                     <td className="px-3 py-3 text-center">
                       {c.redFlagCount > 0 ? (
                         <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200">{c.redFlagCount}</Badge>
@@ -347,8 +347,13 @@ export default function HiringReport() {
                         <div className="w-16 h-2 bg-slate-100 rounded-full overflow-hidden">
                           <div className="h-full rounded-full" style={{ width: `${c.composite}%`, backgroundColor: c.tierColor }} />
                         </div>
-                        <span className="font-bold text-slate-900 text-base w-10 text-right">{c.composite}</span>
+                        <span className="font-bold text-slate-900 text-base w-10 text-right">{c.insufficientData ? "—" : c.composite}</span>
                       </div>
+                      {!c.insufficientData && (
+                        <div className="text-[10px] text-slate-400 mt-0.5 font-mono whitespace-nowrap">
+                          {compositeFormula(c)}
+                        </div>
+                      )}
                     </td>
                     <td className="px-3 py-3 max-w-[300px]">
                       <span className={`inline-block mb-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${TIER_BADGE[c.tier]}`}>{c.tierLabel}</span>
@@ -385,10 +390,41 @@ function Kpi({ icon, label, value, sub }: { icon: React.ReactNode; label: string
   );
 }
 
-function ScoreCell({ value }: { value: number | null | undefined }) {
-  if (value == null) return <span className="text-slate-300">—</span>;
+function ScoreCell({ value, weight }: { value: number | null | undefined; weight?: number }) {
+  if (value == null) {
+    return (
+      <div>
+        <span className="text-slate-300">—</span>
+        {weight != null && <div className="text-[10px] text-slate-300 mt-0.5 font-mono">not rated</div>}
+      </div>
+    );
+  }
   const color = value >= 80 ? "text-green-700" : value >= 65 ? "text-emerald-600" : value >= 50 ? "text-amber-600" : value === 0 ? "text-slate-300" : "text-red-600";
-  return <span className={`font-semibold ${color}`}>{value > 0 ? `${value}%` : "—"}</span>;
+  const avg = (value / 20).toFixed(2);
+  return (
+    <div>
+      <span className={`font-semibold ${color}`}>{value > 0 ? `${value}%` : "—"}</span>
+      {weight != null && (
+        <div className="text-[10px] text-slate-400 mt-0.5 font-mono whitespace-nowrap">
+          {avg} × 20 = {value}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Renders the composite formula: e.g. "65×0.5 + 58×0.2 + 68×0.3 = 64"
+function compositeFormula(c: any): string {
+  const parts: string[] = [];
+  if (c.jobSkillsScore != null) parts.push(`${c.jobSkillsScore}×0.5`);
+  if (c.profileSkillsScore != null) parts.push(`${c.profileSkillsScore}×0.2`);
+  if (c.softSkillsScore != null) parts.push(`${c.softSkillsScore}×0.3`);
+  let formula = parts.join(" + ");
+  if (c.redFlagCount > 0) {
+    const penalty = Math.min(c.redFlagCount * 5, 25);
+    formula += ` − ${penalty}`;
+  }
+  return `${formula} = ${c.composite}`;
 }
 
 function Empty() {
