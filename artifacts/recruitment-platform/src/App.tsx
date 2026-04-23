@@ -168,7 +168,10 @@ function RouteSEOGuard() {
   const [location] = useLocation();
   const isPrivate = PRIVATE_PATTERNS.some((re) => re.test(location));
   if (!isPrivate) return null;
-  return <SEO noindex title="Private Area" />;
+  // No `title` here — let the default GetHired360 title stand so we don't
+  // briefly flash "Private Area" in the browser tab. We only need the
+  // robots=noindex meta to keep these routes out of search results.
+  return <SEO noindex />;
 }
 
 function App() {

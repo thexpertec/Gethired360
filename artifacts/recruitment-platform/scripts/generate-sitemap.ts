@@ -11,7 +11,7 @@ import { writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { db, publishedJobsTable } from "@workspace/db";
-import { and, eq, or } from "drizzle-orm";
+import { and, eq, gt, isNull, or } from "drizzle-orm";
 
 const SITE = process.env.PUBLIC_SITE_URL || "https://gethired360.com";
 
@@ -61,6 +61,12 @@ async function main() {
             eq(publishedJobsTable.status, "open"),
           ),
           eq(publishedJobsTable.visibility, "public"),
+          // Exclude jobs whose application deadline has passed.
+          // NULL deadline = no deadline set → still listed.
+          or(
+            isNull(publishedJobsTable.applicationDeadline),
+            gt(publishedJobsTable.applicationDeadline, new Date()),
+          ),
         ),
       );
 

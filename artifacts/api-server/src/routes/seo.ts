@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
 import { publishedJobsTable } from "@workspace/db";
-import { and, eq, or } from "drizzle-orm";
+import { and, eq, gt, isNull, or } from "drizzle-orm";
 
 const router: IRouter = Router();
 
@@ -30,6 +30,11 @@ router.get("/sitemap.xml", async (_req, res) => {
         and(
           or(eq(publishedJobsTable.status, "active"), eq(publishedJobsTable.status, "open")),
           eq(publishedJobsTable.visibility, "public"),
+          // Skip jobs past their application deadline (NULL = no deadline).
+          or(
+            isNull(publishedJobsTable.applicationDeadline),
+            gt(publishedJobsTable.applicationDeadline, new Date()),
+          ),
         ),
       );
 

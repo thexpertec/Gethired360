@@ -145,8 +145,9 @@ export function buildJobPostingJsonLd(job: {
     },
     hiringOrganization: {
       "@type": "Organization",
-      name: job.company,
-      sameAs: `https://gethired360.com/jobs?company=${encodeURIComponent(job.company)}`,
+      // Fall back to platform name if employer somehow saved an empty company.
+      // Google rejects JobPosting entries with an empty hiringOrganization.name.
+      name: job.company && job.company.trim() ? job.company.trim() : "GetHired360 Partner",
     },
     datePosted: job.createdAt ?? new Date().toISOString(),
     employmentType,
