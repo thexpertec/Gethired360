@@ -1,3 +1,3 @@
-export * from "./candidates";
-export * from "./support-messages";
-export * from "./admin";
+export * from "./candidates.ts";
+export * from "./support-messages.ts";
+export * from "./admin.ts";

@@ -1,5 +1,5 @@
 import { pgTable, serial, integer, text, timestamp, boolean, varchar } from "drizzle-orm/pg-core";
-import { candidateProfilesTable } from "./candidates";
+import { candidateProfilesTable } from "./candidates.ts";
 
 export const supportMessagesTable = pgTable("support_messages", {
   id: serial("id").primaryKey(),

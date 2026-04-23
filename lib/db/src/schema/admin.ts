@@ -1,7 +1,7 @@
 import { pgTable, text, integer, serial, boolean, timestamp, jsonb, varchar, numeric } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
-import { candidateProfilesTable, publishedJobsTable, jobApplicationsTable } from "./candidates";
+import { candidateProfilesTable, publishedJobsTable, jobApplicationsTable } from "./candidates.ts";
 
 export const adminUsersTable = pgTable("admin_users", {
   id: serial("id").primaryKey(),
