@@ -1,5 +1,6 @@
 import { Link } from "wouter";
 import { ArrowLeft, Search, MessageCircle, Mail, Phone, FileText, Briefcase, UserCircle, Shield, CreditCard, HelpCircle, ExternalLink } from "lucide-react";
+import { SEO } from "@/components/SEO";
 
 const CATEGORIES = [
   {
@@ -53,6 +54,11 @@ const CATEGORIES = [
 export default function HelpCenter() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
+      <SEO
+        title="Help Center"
+        path="/help"
+        description="Answers to common questions about job applications, employer accounts, candidate profiles, billing and more on GetHired360."
+      />
       <div className="bg-slate-900 text-white">
         <div className="max-w-5xl mx-auto px-4 py-12 sm:py-16">
           <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-slate-400 hover:text-white mb-6 transition-colors">

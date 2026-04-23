@@ -1,5 +1,6 @@
 import { Link } from "wouter";
 import { ArrowLeft } from "lucide-react";
+import { SEO } from "@/components/SEO";
 
 const SECTIONS = [
   {
@@ -105,6 +106,11 @@ To exercise these rights, contact us at info@gethired360.com.`,
 export default function PrivacyPolicy() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
+      <SEO
+        title="Privacy Policy"
+        path="/privacy"
+        description="How GetHired360 collects, uses, stores and protects your personal information."
+      />
       <div className="bg-slate-900 text-white">
         <div className="max-w-4xl mx-auto px-4 py-12 sm:py-16">
           <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-slate-400 hover:text-white mb-6 transition-colors">

@@ -1,5 +1,6 @@
 import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
 import { useEffect, useRef } from "react";
+import { SEO } from "@/components/SEO";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -143,12 +144,40 @@ function Router() {
   );
 }
 
+// Routes that should never be indexed by search engines.
+// Per-page <SEO> components on indexable pages mount AFTER this guard,
+// so their `index, follow` will override this `noindex` on public pages.
+const PRIVATE_PATTERNS: RegExp[] = [
+  /^\/login$/,
+  /^\/register$/,
+  /^\/admin-login$/,
+  /^\/forgot-password$/,
+  /^\/reset-password$/,
+  /^\/employer-login$/,
+  /^\/employer-register$/,
+  /^\/employer-forgot-password$/,
+  /^\/employer-reset-password$/,
+  /^\/employer\/\d+/,
+  /^\/candidate\/\d+/,
+  /^\/recruiter\/\d+/,
+  /^\/profile\/\d+/,
+  /^\/proposal\/.+/,
+];
+
+function RouteSEOGuard() {
+  const [location] = useLocation();
+  const isPrivate = PRIVATE_PATTERNS.some((re) => re.test(location));
+  if (!isPrivate) return null;
+  return <SEO noindex title="Private Area" />;
+}
+
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
           <ScrollToTop />
+          <RouteSEOGuard />
           <SiteLayout>
             <Router />
           </SiteLayout>

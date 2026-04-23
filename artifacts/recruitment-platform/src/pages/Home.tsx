@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "wouter";
+import { SEO } from "@/components/SEO";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import {
@@ -723,6 +724,10 @@ function HireFastSection() {
 export default function Home() {
   return (
     <div className="min-h-screen bg-white font-sans selection:bg-primary/20">
+      <SEO
+        path="/"
+        description="GetHired360 connects skilled professionals in Pakistan with top employers. Browse curated jobs, build a smart candidate profile, and let AI match you to roles where you'll thrive."
+      />
       <Header />
       <HeroSlider />
       <LogoSlider />

@@ -1,0 +1,36 @@
+# GetHired360 — robots.txt
+# https://www.robotstxt.org/robotstxt.html
+
+User-agent: *
+Allow: /
+Allow: /jobs
+Allow: /job/
+Allow: /services
+Allow: /contact
+Allow: /help
+Allow: /privacy
+Allow: /terms
+
+# Private / auth / dashboard areas — no value to index
+Disallow: /login
+Disallow: /register
+Disallow: /admin-login
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /employer-login
+Disallow: /employer-register
+Disallow: /employer-forgot-password
+Disallow: /employer-reset-password
+Disallow: /employer/
+Disallow: /candidate/
+Disallow: /recruiter/
+Disallow: /profile/
+Disallow: /proposal/
+
+# Block AI training crawlers (optional, edit as you wish)
+User-agent: GPTBot
+Disallow: /
+User-agent: CCBot
+Disallow: /
+
+Sitemap: https://gethired360.com/sitemap.xml

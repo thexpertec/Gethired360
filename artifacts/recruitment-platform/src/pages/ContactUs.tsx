@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "wouter";
+import { SEO } from "@/components/SEO";
 import { ArrowLeft, Mail, Phone, MapPin, Clock, Send, CheckCircle2 } from "lucide-react";
 
 export default function ContactUs() {
@@ -14,6 +15,11 @@ export default function ContactUs() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
+      <SEO
+        title="Contact Us"
+        path="/contact"
+        description="Get in touch with the GetHired360 team — we're here to help with hiring, candidate support, partnerships and product questions."
+      />
       <div className="bg-slate-900 text-white">
         <div className="max-w-5xl mx-auto px-4 py-12 sm:py-16">
           <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-slate-400 hover:text-white mb-6 transition-colors">

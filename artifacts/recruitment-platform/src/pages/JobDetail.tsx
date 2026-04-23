@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useRoute, Link, useLocation } from "wouter";
+import { SEO, buildJobPostingJsonLd } from "@/components/SEO";
 import {
   ArrowLeft, MapPin, DollarSign, Clock, Building2, Briefcase,
   GraduationCap, Calendar, ArrowRight, UserPlus, Users, Globe, Award,
@@ -253,6 +254,7 @@ export default function JobDetail() {
   if (!job) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <SEO title="Job Not Found" noindex />
         <div className="bg-white p-10 shadow-sm border border-slate-200 text-center max-w-md">
           <Briefcase className="w-14 h-14 text-slate-300 mx-auto mb-4" />
           <h2 className="text-2xl font-bold mb-2 text-slate-900">Job Not Found</h2>
@@ -275,8 +277,20 @@ export default function JobDetail() {
     (job.jobCategory || job.industry) ? { label: "Category", value: job.jobSubcategory ? `${job.jobCategory} › ${job.jobSubcategory}` : (job.jobCategory || job.industry), icon: Tag } : null,
   ].filter(Boolean) as { label: string; value: string; icon: any }[];
 
+  const seoTitle = `${job.title} at ${job.company}${job.location ? ` — ${job.location}` : ""}`;
+  const seoDesc = (job.jobOverview || job.description || `${job.title} role at ${job.company}.`)
+    .replace(/<[^>]*>/g, "")
+    .slice(0, 160);
+
   return (
     <div className="min-h-screen bg-slate-50">
+      <SEO
+        title={seoTitle}
+        path={`/job/${job.id}`}
+        description={seoDesc}
+        type="article"
+        jsonLd={buildJobPostingJsonLd(job)}
+      />
       <div className="sm:sticky sm:top-0 z-40 bg-gradient-to-r from-primary/5 via-emerald-50 to-primary/5 border-b border-primary/10 backdrop-blur-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-center gap-2 text-sm">
           <Sparkles className="w-4 h-4 text-primary shrink-0" />

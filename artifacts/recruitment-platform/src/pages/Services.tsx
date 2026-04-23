@@ -1,5 +1,6 @@
 import { Link } from "wouter";
 import { CheckCircle, ArrowRight, Star, Clock, Shield, Users, Zap, FileCheck, Award, Phone } from "lucide-react";
+import { SEO } from "@/components/SEO";
 
 const PACKAGES = [
   {
@@ -79,6 +80,11 @@ const STEPS = [
 export default function Services() {
   return (
     <div className="bg-white">
+      <SEO
+        title="Recruitment Services for Employers"
+        path="/services"
+        description="End-to-end recruitment solutions: candidate sourcing, vetting, interview scheduling, hiring reports and on-boarding support — built for employers in Pakistan."
+      />
       <section className="relative overflow-hidden bg-gradient-to-b from-slate-50 to-white py-20 sm:py-28">
         <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, currentColor 1px, transparent 0)", backgroundSize: "32px 32px" }} />
         <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center relative">

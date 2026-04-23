@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { Link } from "wouter";
+import { SEO } from "@/components/SEO";
 import {
   Search, Filter, X, ChevronDown, ChevronUp, MapPin, ArrowRight,
   Briefcase, Building2, Bookmark, BookmarkCheck, Loader2,
@@ -285,6 +286,11 @@ export default function Jobs() {
 
   return (
     <div className="min-h-screen bg-slate-50">
+      <SEO
+        title="Browse Jobs in Pakistan"
+        path="/jobs"
+        description="Explore the latest job openings across Pakistan — software, marketing, sales, finance and more. AI-matched roles from top employers, updated daily."
+      />
 
       <div className="sm:sticky sm:top-0 z-40 bg-gradient-to-r from-primary/5 via-emerald-50 to-primary/5 border-b border-primary/10 backdrop-blur-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-center gap-2 text-sm">
