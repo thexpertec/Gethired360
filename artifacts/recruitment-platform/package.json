@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --config vite.config.ts --host 0.0.0.0",
     "build": "vite build --config vite.config.ts",
-    "serve": "vite preview --config vite.config.ts --host 0.0.0.0",
+    "serve": "node server.mjs",
+    "start": "node server.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {
@@ -79,6 +80,8 @@
     "zod": "catalog:"
   },
   "dependencies": {
-    "dompurify": "^3.3.3"
+    "compression": "^1.7.5",
+    "dompurify": "^3.3.3",
+    "express": "^4.21.2"
   }
 }
