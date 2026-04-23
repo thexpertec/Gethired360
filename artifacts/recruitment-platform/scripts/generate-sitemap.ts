@@ -16,7 +16,9 @@ import { and, eq, gt, isNull, or } from "drizzle-orm";
 const SITE = process.env.PUBLIC_SITE_URL || "https://gethired360.com";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const OUT = resolve(__dirname, "..", "dist", "sitemap.xml");
+// Vite outputs to `dist/public/` (see vite.config.ts → build.outDir), so the
+// sitemap must land there to be included in the deploy bundle.
+const OUT = resolve(__dirname, "..", "dist", "public", "sitemap.xml");
 
 const STATIC_URLS: { loc: string; changefreq: string; priority: number }[] = [
   { loc: "/", changefreq: "daily", priority: 1.0 },
