@@ -19,12 +19,7 @@ run = "pnpm --filter @workspace/admin-dashboard run dev"
 
 [services.production]
 build = [ "pnpm", "--filter", "@workspace/admin-dashboard", "run", "build" ]
-publicDir = "artifacts/admin-dashboard/dist/public"
-serve = "static"
-
-[[services.production.rewrites]]
-from = "/*"
-to = "/index.html"
+run = "pnpm --filter @workspace/admin-dashboard run start"
 
 [services.env]
 PORT = "22133"

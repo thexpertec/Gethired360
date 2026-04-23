@@ -22,6 +22,62 @@ if (!PORT || Number.isNaN(PORT)) {
 
 const CANONICAL_HOST = process.env.CANONICAL_HOST || "gethired360.com";
 
+// Internal URL the server uses to validate job IDs against the API.
+// In production, all artifacts are reachable via the canonical host.
+const API_BASE = process.env.API_BASE || `https://${CANONICAL_HOST}`;
+
+// Tiny in-memory cache for job existence checks.
+// Positive entries cached 5 min, negative entries cached 1 min.
+const jobExistsCache = new Map(); // id -> { exists: boolean, expiresAt: number }
+const JOB_CACHE_POSITIVE_MS = 5 * 60 * 1000;
+const JOB_CACHE_NEGATIVE_MS = 60 * 1000;
+
+async function jobExists(id) {
+  const cached = jobExistsCache.get(id);
+  const now = Date.now();
+  if (cached && cached.expiresAt > now) return cached.exists;
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 2500);
+    const r = await fetch(`${API_BASE}/api/jobs/${encodeURIComponent(id)}`, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal: ctrl.signal,
+    });
+    clearTimeout(t);
+    // Treat only 200 as exists. 404/410/etc => not exists.
+    // 5xx => assume exists (don't 404 due to a transient backend hiccup).
+    let exists;
+    if (r.status === 200) {
+      // Also confirm the job is public/active by inspecting payload when cheap.
+      try {
+        const j = await r.json();
+        const status = (j?.status || j?.state || "").toString().toLowerCase();
+        const isPublic = j?.isPublic !== false && j?.public !== false;
+        const notExpired = !j?.expiresAt || new Date(j.expiresAt) > new Date();
+        const okStatus =
+          !status ||
+          ["active", "open", "published", "live"].includes(status);
+        exists = isPublic && notExpired && okStatus;
+      } catch {
+        exists = true;
+      }
+    } else if (r.status >= 500) {
+      exists = true; // fail open on backend errors
+    } else {
+      exists = false;
+    }
+    jobExistsCache.set(id, {
+      exists,
+      expiresAt: now + (exists ? JOB_CACHE_POSITIVE_MS : JOB_CACHE_NEGATIVE_MS),
+    });
+    return exists;
+  } catch {
+    // Network/abort: fail open so we don't 404 valid pages on transient errors.
+    return true;
+  }
+}
+
 // Known SPA routes — anything else returns a real 404.
 // Patterns are tested against the request path.
 const SPA_ROUTES = [
@@ -89,10 +145,22 @@ app.use(
 );
 
 // 4) SPA fallback for known routes only.
-app.get("*", (req, res) => {
+app.get("*", async (req, res) => {
   const pathOnly = req.path;
   const isSpaRoute = SPA_ROUTES.some((re) => re.test(pathOnly));
   if (isSpaRoute) {
+    // Special case: /job/:id — verify the job actually exists before serving 200.
+    const jobMatch = pathOnly.match(/^\/job\/([^/]+)\/?$/);
+    if (jobMatch) {
+      const id = decodeURIComponent(jobMatch[1]);
+      const exists = await jobExists(id);
+      if (!exists) {
+        res.setHeader("Cache-Control", "no-store");
+        res.setHeader("Content-Type", "text/html; charset=utf-8");
+        res.status(404);
+        return res.sendFile(INDEX);
+      }
+    }
     res.setHeader("Cache-Control", "public, max-age=300, must-revalidate");
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     return res.status(200).sendFile(INDEX);
