@@ -70,14 +70,16 @@ app.use((_req, res, next) => {
   next();
 });
 
-// Static files (assets, favicons, etc.) at any path.
-app.use(
-  express.static(DIST, {
-    index: false,
-    fallthrough: true,
-    setHeaders: setCacheHeaders,
-  }),
-);
+// Static files (assets, favicons, etc.) — mounted at BASE_PATH so URLs like
+// `/admin/assets/index-abc.js` resolve to `dist/public/assets/index-abc.js`.
+const STATIC_OPTS = {
+  index: false,
+  fallthrough: true,
+  setHeaders: setCacheHeaders,
+};
+app.use(BASE_PATH, express.static(DIST, STATIC_OPTS));
+// Also expose at root so any base-path-less requests still resolve.
+app.use(express.static(DIST, STATIC_OPTS));
 
 app.get("*", (req, res) => {
   // Strip BASE_PATH prefix when present so SPA route patterns are stable.
