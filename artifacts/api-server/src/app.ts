@@ -1,4 +1,4 @@
-import express, { type Express } from "express";
+import express, { type Express, type Request } from "express";
 import cors from "cors";
 import router from "./routes";
 import seoRouter from "./routes/seo";
@@ -6,7 +6,16 @@ import seoRouter from "./routes/seo";
 const app: Express = express();
 
 app.use(cors());
-app.use(express.json());
+
+// Capture the raw request body so webhook handlers can verify Meta's
+// X-Hub-Signature-256 HMAC before trusting the parsed JSON. The `verify`
+// callback runs before parsing finishes, so it sees the exact bytes Meta sent.
+app.use(express.json({
+  limit: "5mb",
+  verify: (req: Request, _res, buf) => {
+    (req as any).rawBody = Buffer.from(buf);
+  },
+}));
 app.use(express.urlencoded({ extended: true }));
 
 // SEO routes (sitemap.xml, robots.txt) are mounted at root so they're

@@ -6,6 +6,8 @@ import chatRouter from "./chat";
 import adminRouter from "./admin";
 import skillsRouter from "./skills";
 import employersRouter from "./employers";
+import webhooksRouter from "./webhooks";
+import inboxRouter from "./inbox";
 
 const router: IRouter = Router();
 
@@ -16,5 +18,7 @@ router.use("/chat", chatRouter);
 router.use("/admin", adminRouter);
 router.use("/skills", skillsRouter);
 router.use("/employers", employersRouter);
+router.use("/webhooks", webhooksRouter);
+router.use("/inbox", inboxRouter);
 
 export default router;

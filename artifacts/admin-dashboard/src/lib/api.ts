@@ -197,4 +197,48 @@ export const api = {
   createDocument: (data: any) => request("/documents", { method: "POST", body: JSON.stringify(data) }),
   updateDocument: (id: number, data: any) => request(`/documents/${id}`, { method: "PUT", body: JSON.stringify(data) }),
   deleteDocument: (id: number) => request(`/documents/${id}`, { method: "DELETE" }),
+
+  // ─── Inbox / Channels ────────────────────────────────────────────────────
+  getInboxConversations: (params: { channel?: string; status?: string; search?: string } = {}) => {
+    const q = new URLSearchParams();
+    if (params.channel) q.set("channel", params.channel);
+    if (params.status) q.set("status", params.status);
+    if (params.search) q.set("search", params.search);
+    return inboxRequest(`/conversations${q.toString() ? `?${q}` : ""}`);
+  },
+  getInboxConversation: (id: number) => inboxRequest(`/conversations/${id}`),
+  sendInboxMessage: (id: number, text: string) =>
+    inboxRequest(`/conversations/${id}/messages`, { method: "POST", body: JSON.stringify({ text }) }),
+  setConversationStatus: (id: number, status: string) =>
+    inboxRequest(`/conversations/${id}/status`, { method: "POST", body: JSON.stringify({ status }) }),
+  assignConversation: (id: number, assignedTo: number | null) =>
+    inboxRequest(`/conversations/${id}/assign`, { method: "POST", body: JSON.stringify({ assignedTo }) }),
+  linkConversationLead: (id: number, leadId: number | null) =>
+    inboxRequest(`/conversations/${id}/link-lead`, { method: "POST", body: JSON.stringify({ leadId }) }),
+  deleteConversation: (id: number) => inboxRequest(`/conversations/${id}`, { method: "DELETE" }),
+
+  getChannels: () => inboxRequest("/channels"),
+  updateChannel: (channel: string, data: any) =>
+    inboxRequest(`/channels/${channel}`, { method: "PUT", body: JSON.stringify(data) }),
 };
+
+// Same auth/error handling as `request` but hits /api/inbox instead of /api/admin.
+async function inboxRequest(path: string, options: RequestInit = {}) {
+  const token = getToken();
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+  const res = await fetch(`/api/inbox${path}`, {
+    ...options,
+    headers: { ...headers, ...options.headers },
+  });
+  if (res.status === 401) {
+    localStorage.removeItem("adminUser");
+    window.location.href = import.meta.env.BASE_URL.replace(/\/$/, "") + "/login";
+    throw new Error("Session expired");
+  }
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: res.statusText }));
+    throw new Error(err.error || "Request failed");
+  }
+  return res.json();
+}

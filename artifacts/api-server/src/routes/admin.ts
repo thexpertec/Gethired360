@@ -69,6 +69,8 @@ function getDegreeRank(degreeLevel: string | null | undefined): number {
 }
 
 const adminSessions = new Map<string, { userId: number; role: string; email: string; fullName: string; expiresAt: number }>();
+// Expose admin sessions to other route modules (e.g., inbox.ts) without circular imports.
+(global as any).__adminSessions = adminSessions;
 
 function generateToken(): string {
   return crypto.randomBytes(32).toString("hex");

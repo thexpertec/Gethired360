@@ -113,3 +113,31 @@ Database schema includes tables for candidate profiles, education, experience, s
 - Payment methods: bank_transfer, cheque, cash, online, other
 - Form has two new collapsible sections: "Terms & Charges" and "Payment Tracking"
 - Detail view shows Terms & Charges card and Payment Status card with payment history table
+### Chat Inbox & Lead Capture (Phase 1 — shipped Apr 25, 2026)
+Unified inbox for inbound conversations from WhatsApp Cloud API, Facebook Messenger, Instagram DMs, and a website chat widget. Lead capture is the bot's only role for now; the visual flow builder is Phase 2.
+
+**Schema** (`lib/db/src/schema/inbox.ts`)
+- `channel_accounts` — one row per channel (whatsapp/messenger/instagram/webchat). Columns: `channel` (unique), `displayName`, `isEnabled`, `config` JSONB (tokens/IDs), `webhookVerifyToken`, `lastVerifiedAt`, `lastError`.
+- `conversations` — one row per (channelAccount, externalUserId). Tracks `lastMessageAt`, `unreadCount`, `status` (open/resolved/spam), `assignedTo`, `leadId` (FK to existing leads table).
+- `chat_messages` — direction in/out, optional `externalMessageId` for idempotency, `payload` raw JSON, `status`, `errorMessage`, `sentByAdminId/Name`.
+
+**Backend** (`artifacts/api-server/src/`)
+- `lib/messaging.ts` — `verifyMetaSignature` (HMAC SHA-256, **fail-closed** when `appSecret` missing unless `ALLOW_UNSIGNED_WEBHOOKS=true` is set), `rateLimit` sliding-window helper, `ingestInbound` (idempotent upsert + auto-lead creation gated by channel/contact info), `sendOutbound` (calls Meta Graph API for whatsapp/messenger/instagram, no-op for webchat).
+- `routes/webhooks.ts` — public endpoints `/api/webhooks/{whatsapp,messenger,instagram}` (GET verify + POST receive with signature check) and `/api/webhooks/webchat` (POST + GET poll for the widget) protected by per-IP and per-session rate limits (10/min IP, 5/min session, 200/hour IP).
+- `routes/inbox.ts` — admin-only CRUD for conversations and channel configs. Mounted at `/api/inbox`. Reuses admin sessions via a global handle exposed by `routes/admin.ts` (`global.__adminSessions`) to avoid touching the 3.5k-line admin route file.
+- `app.ts` — `express.json()` now uses a `verify` callback that captures `req.rawBody` so webhook handlers can validate signatures against the original bytes.
+- New-conversation admin email notification reuses `sendEmail` and the `ADMIN_NOTIFICATION_EMAIL` env var.
+
+**Admin UI** (`artifacts/admin-dashboard/src/`)
+- `pages/Inbox.tsx` — left list with channel/status filters + search, right pane with chronological message thread, reply textarea, resolve/spam/delete actions, lead linkage indicator, polls every 8–15s.
+- `pages/ChannelSettings.tsx` — tabbed config for the four channels with masked secret fields, auto-generated webhook verify token, copy-to-clipboard for callback URL + token, last-verified-at indicator.
+- `lib/api.ts` — added `getInboxConversations`, `getInboxConversation`, `sendInboxMessage`, `setConversationStatus`, `assignConversation`, `linkConversationLead`, `getChannels`, `updateChannel` (target `/api/inbox/*`).
+- Sidebar (`components/Layout.tsx`) gained "Inbox" and "Channels" entries; routes registered in `App.tsx` under `/inbox` and `/channels`.
+
+**Spam controls / data hygiene**
+- Webchat: anonymous conversations (no phone or email) do **not** auto-create a lead; they auto-promote when the visitor shares contact info.
+- WhatsApp/Messenger/Instagram: identity is implicit in the channel id, so leads are created on first inbound.
+- All Meta webhook POSTs must carry a valid `X-Hub-Signature-256`; otherwise 401.
+
+**Phase 2 (next)**
+- Visual flow builder (drag/drop nodes: trigger, send, condition, save-lead, wait, branch) with publish + test runner.

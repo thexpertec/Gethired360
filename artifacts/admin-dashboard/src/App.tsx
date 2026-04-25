@@ -21,6 +21,8 @@ import InterviewScheduler from "@/pages/InterviewScheduler";
 import EmailManagement from "@/pages/EmailManagement";
 import Leads from "@/pages/Leads";
 import LeadDetail from "@/pages/LeadDetail";
+import Inbox from "@/pages/Inbox";
+import ChannelSettings from "@/pages/ChannelSettings";
 import Roles from "@/pages/Roles";
 import Users from "@/pages/Users";
 import Documents from "@/pages/Documents";
@@ -57,6 +59,8 @@ function Router() {
       <Route path="/employers"><ProtectedRoute component={Employers} /></Route>
       <Route path="/leads/:id"><ProtectedRoute component={LeadDetail} /></Route>
       <Route path="/leads"><ProtectedRoute component={Leads} /></Route>
+      <Route path="/inbox"><ProtectedRoute component={Inbox} /></Route>
+      <Route path="/channels"><ProtectedRoute component={ChannelSettings} /></Route>
       <Route path="/requirements"><ProtectedRoute component={Requirements} /></Route>
       <Route path="/email"><ProtectedRoute component={EmailManagement} /></Route>
       <Route path="/roles"><ProtectedRoute component={Roles} /></Route>
