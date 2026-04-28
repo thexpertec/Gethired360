@@ -4,6 +4,7 @@ import { Router, type IRouter } from "express";
 import { db, leadsTable } from "@workspace/db";
 import { rateLimit } from "../lib/messaging";
 import { sendEmail } from "../lib/email";
+import { assignLeadToNextSalesOfficer } from "../lib/leadAssignment";
 
 const router: IRouter = Router();
 
@@ -50,6 +51,25 @@ router.post("/lead-inquiry", async (req, res) => {
       status: "New",
       note,
     }).returning();
+
+    // Round-robin to an active Sales Officer (also emails the officer).
+    // Fire-and-forget — never block the response on it.
+    (async () => {
+      try {
+        await assignLeadToNextSalesOfficer(lead.id, {
+          id: lead.id,
+          name: cleanName,
+          phone: cleanPhone,
+          companyName: cleanCompany,
+          email: cleanEmail,
+          city: cleanCity,
+          source: cleanSource,
+          note,
+        });
+      } catch (e) {
+        console.error("[public/lead-inquiry] auto-assign failed", (e as any)?.message);
+      }
+    })();
 
     // Fire-and-forget admin notification.
     (async () => {

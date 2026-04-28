@@ -1,5 +1,6 @@
 import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
 import { sendEmail, sendTriggeredEmail, emailTemplates } from "../lib/email";
+import { assignLeadToNextSalesOfficer } from "../lib/leadAssignment";
 import { db } from "@workspace/db";
 import {
   adminUsersTable,
@@ -2553,7 +2554,7 @@ router.post("/leads", async (req, res) => {
     const data = req.body;
     if (!data.name) return res.status(400).json({ error: "Name is required" });
     if (!data.phone) return res.status(400).json({ error: "Phone is required" });
-    const lead = await insertAndReturn(leadsTable, {
+    const lead: any = await insertAndReturn(leadsTable, {
       name: data.name,
       companyName: data.companyName || null,
       city: data.city || null,
@@ -2568,6 +2569,13 @@ router.post("/leads", async (req, res) => {
       initialRequirements: data.initialRequirements || null,
       isIrrelevant: data.isIrrelevant === true ? true : false,
     });
+    // If admin didn't set responsiblePerson manually, auto-assign to a sales officer.
+    if (lead?.id && !data.responsiblePerson) {
+      (async () => {
+        try { await assignLeadToNextSalesOfficer(lead.id, lead); }
+        catch (e: any) { console.error("[admin/leads] auto-assign failed", e?.message); }
+      })();
+    }
     res.status(201).json(lead);
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
@@ -2656,7 +2664,7 @@ router.post("/leads/import", upload.single("file"), async (req: any, res) => {
       if (!mapped.phone) { errors.push(`Row ${i + 2}: Missing phone`); skipped++; continue; }
 
       try {
-        await insertAndReturn(leadsTable, {
+        const inserted: any = await insertAndReturn(leadsTable, {
           name: mapped.name,
           companyName: mapped.companyName || null,
           city: mapped.city || null,
@@ -2670,6 +2678,11 @@ router.post("/leads/import", upload.single("file"), async (req: any, res) => {
           responsiblePerson: mapped.responsiblePerson || null,
           initialRequirements: mapped.initialRequirements || null,
         });
+        // Auto-assign rows that didn't already specify a person.
+        if (inserted?.id && !mapped.responsiblePerson) {
+          try { await assignLeadToNextSalesOfficer(inserted.id, inserted); }
+          catch (e: any) { console.error("[admin/leads/import] auto-assign failed", e?.message); }
+        }
         imported++;
       } catch (err: any) {
         errors.push(`Row ${i + 2}: ${err.message}`);

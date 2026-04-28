@@ -4,6 +4,7 @@ import { adminUsersTable, masterSkillCategoriesTable, masterSkillSubcategoriesTa
 import { eq, like } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import skillsSeedData from "./skills-seed-data.json" with { type: "json" };
+import { ensureSalesOfficerRole } from "./lib/leadAssignment";
 
 const rawPort = process.env["PORT"];
 
@@ -88,6 +89,7 @@ async function seedSkillsData() {
 
 app.listen(port, async () => {
   console.log(`Server listening on port ${port}`);
+  try { await ensureSalesOfficerRole(); } catch (e) { console.error("Sales Officer role seed failed:", e); }
   await seedAdminUsers();
   await seedSkillsData();
 });

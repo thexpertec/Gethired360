@@ -66,3 +66,19 @@ The monorepo structure separates `artifacts` (deployable applications) from `lib
 - **Backend:** `POST /api/public/lead-inquiry` (in `artifacts/api-server/src/routes/public.ts`, mounted at `/api/public`). Public, unauthenticated. Inserts into `leads` table with `source` set to the originating CTA (e.g. "Hero — Submit Your Hiring Need", "FAQ", "Final CTA"). Validates name/phone/company, fires admin notification email when `ADMIN_NOTIFICATION_EMAIL` is set.
 - **Abuse controls:** `rateLimit` from `lib/messaging.ts` — 5 submissions / minute / IP and 30 / hour / IP, returning 429.
 - **Header nav:** "For Employers" link added to the public site `Header.tsx`.
+
+### Sales Officer Role + Auto-Assignment of Leads
+- **Role:** A "Sales Officer" entry in the `roles` table is auto-seeded by the API server on startup (`ensureSalesOfficerRole()` in `artifacts/api-server/src/lib/leadAssignment.ts`). Default permissions: `dashboard.view`, `leads.view/create/edit`. Edit it in **Admin → Roles** like any other role.
+- **How it works:** Any admin user assigned this role (via the User Management page, "Permission Role" dropdown) is part of the round-robin pool. The user's `isActive` flag controls participation — deactivating someone immediately removes them from the rotation; reactivating puts them back in.
+- **Algorithm (round-robin):** New leads are assigned to the active sales officer with the **fewest existing leads**. Ties are broken by **least-recently-assigned**, then by user id (deterministic). The pool is recomputed on every assignment so the distribution stays balanced even when officers are added/removed mid-stream.
+- **Atomic claim:** The UPDATE that records the assignee is guarded by `assigned_admin_user_id IS NULL`, so concurrent calls on the same lead can't double-assign or send duplicate notification emails. (Across many *different* leads in the same tick the distribution is eventually balanced rather than strictly per-request balanced — fine for sales-lead volumes.)
+- **Lead schema:** Added `assigned_admin_user_id` (FK to admin_users.id, nullable) and `assigned_at` columns to `leads` table. The existing `responsible_person` varchar is kept in sync with the chosen officer's name so the existing Leads admin UI continues to display the assignee badge.
+- **Trigger points:** Auto-assignment runs (fire-and-forget, so it never blocks the request) on:
+  1. `POST /api/public/lead-inquiry` — every website popup submission
+  2. `POST /api/admin/leads` — manual lead creation in admin (only if no `responsiblePerson` was specified)
+  3. `POST /api/admin/leads/import` — Excel/CSV import (per-row, only if responsible column wasn't mapped)
+- **Notification email:** When a lead is assigned, the chosen officer receives a branded HTML email with the lead's name, phone, company, email, city, source, and note. Admin notification email (configured in Email Management) still goes out separately. If SMTP isn't configured, the assignment still happens — only the email is skipped.
+- **Edge cases:**
+  - **Zero active officers** → lead is still saved (status="New"), just unassigned. Admins can manually assign from the Leads page.
+  - **Manually-set responsible person on create** → no auto-assignment (admin override wins).
+  - **Re-assignment** of existing leads is not done by this rotation; admins can still change `responsiblePerson` via the existing PUT `/api/admin/leads/:id`.
