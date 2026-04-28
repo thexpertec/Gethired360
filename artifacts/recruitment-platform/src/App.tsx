@@ -1,5 +1,5 @@
 import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, lazy, Suspense } from "react";
 import { SEO } from "@/components/SEO";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -8,31 +8,42 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
 
+// Home is eager — it's the most-visited landing page and we want it to paint
+// without an extra network round trip (best FCP/LCP on slow mobile).
 import Home from "@/pages/Home";
-import Login from "@/pages/Login";
-import Register from "@/pages/Register";
-import CandidateDashboard from "@/pages/CandidateDashboard";
-import CandidateCV from "@/pages/CandidateCV";
-import JobDetail from "@/pages/JobDetail";
-import RecruiterCandidateView from "@/pages/RecruiterCandidateView";
-import PublicProfile from "@/pages/PublicProfile";
-import HelpCenter from "@/pages/HelpCenter";
-import ContactUs from "@/pages/ContactUs";
-import PrivacyPolicy from "@/pages/PrivacyPolicy";
-import TermsOfService from "@/pages/TermsOfService";
-import Jobs from "@/pages/Jobs";
-import Services from "@/pages/Services";
-import ForEmployers from "@/pages/ForEmployers";
-import AdminLogin from "@/pages/AdminLogin";
-import EmployerRegister from "@/pages/EmployerRegister";
-import EmployerLogin from "@/pages/EmployerLogin";
-import ForgotPassword from "@/pages/ForgotPassword";
-import ResetPassword from "@/pages/ResetPassword";
-import EmployerDashboard from "@/pages/EmployerDashboard";
-import EmployerRequirements from "@/pages/EmployerRequirements";
-import Proposal from "@/pages/Proposal";
-import NotFound from "@/pages/not-found";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
+
+// Every other route is code-split so first-time visitors download only the JS
+// they need. Each page becomes its own chunk and is fetched on navigation.
+const Login = lazy(() => import("@/pages/Login"));
+const Register = lazy(() => import("@/pages/Register"));
+const CandidateDashboard = lazy(() => import("@/pages/CandidateDashboard"));
+const CandidateCV = lazy(() => import("@/pages/CandidateCV"));
+const JobDetail = lazy(() => import("@/pages/JobDetail"));
+const RecruiterCandidateView = lazy(() => import("@/pages/RecruiterCandidateView"));
+const PublicProfile = lazy(() => import("@/pages/PublicProfile"));
+const HelpCenter = lazy(() => import("@/pages/HelpCenter"));
+const ContactUs = lazy(() => import("@/pages/ContactUs"));
+const PrivacyPolicy = lazy(() => import("@/pages/PrivacyPolicy"));
+const TermsOfService = lazy(() => import("@/pages/TermsOfService"));
+const Jobs = lazy(() => import("@/pages/Jobs"));
+const Services = lazy(() => import("@/pages/Services"));
+const ForEmployers = lazy(() => import("@/pages/ForEmployers"));
+const AdminLogin = lazy(() => import("@/pages/AdminLogin"));
+const EmployerRegister = lazy(() => import("@/pages/EmployerRegister"));
+const EmployerLogin = lazy(() => import("@/pages/EmployerLogin"));
+const ForgotPassword = lazy(() => import("@/pages/ForgotPassword"));
+const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
+const EmployerDashboard = lazy(() => import("@/pages/EmployerDashboard"));
+const EmployerRequirements = lazy(() => import("@/pages/EmployerRequirements"));
+const Proposal = lazy(() => import("@/pages/Proposal"));
+const NotFound = lazy(() => import("@/pages/not-found"));
+
+// Tiny fallback shown while a lazy route is fetching. We keep it visually
+// empty (just reserves vertical space) so it never causes a layout flash.
+function RouteFallback() {
+  return <div className="min-h-[60vh]" aria-busy="true" />;
+}
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -115,35 +126,37 @@ function SiteLayout({ children }: { children: React.ReactNode }) {
 
 function Router() {
   return (
-    <Switch>
-      <Route path="/" component={Home} />
-      <Route path="/login" component={Login} />
-      <Route path="/admin-login" component={AdminLogin} />
-      <Route path="/register" component={Register} />
-      <Route path="/jobs" component={Jobs} />
-      <Route path="/job/:id" component={JobDetail} />
-      <Route path="/profile/:id" component={PublicProfile} />
-      <Route path="/candidate/:id/cv" component={CandidateCV} />
-      <Route path="/candidate/:id" component={CandidateDashboard} />
-      <Route path="/recruiter/:id" component={RecruiterCandidateView} />
-      <Route path="/employer-register" component={EmployerRegister} />
-      <Route path="/employer-login" component={EmployerLogin} />
-      <Route path="/forgot-password">{() => <ForgotPassword type="candidate" />}</Route>
-      <Route path="/reset-password">{() => <ResetPassword type="candidate" />}</Route>
-      <Route path="/employer-forgot-password">{() => <ForgotPassword type="employer" />}</Route>
-      <Route path="/employer-reset-password">{() => <ResetPassword type="employer" />}</Route>
-      <Route path="/employer/:id/requirements" component={EmployerRequirements} />
-      <Route path="/employer/:id" component={EmployerDashboard} />
-      <Route path="/services" component={Services} />
-      <Route path="/for-employers" component={ForEmployers} />
-      <Route path="/hire" component={ForEmployers} />
-      <Route path="/proposal/:id" component={Proposal} />
-      <Route path="/help" component={HelpCenter} />
-      <Route path="/contact" component={ContactUs} />
-      <Route path="/privacy" component={PrivacyPolicy} />
-      <Route path="/terms" component={TermsOfService} />
-      <Route component={NotFound} />
-    </Switch>
+    <Suspense fallback={<RouteFallback />}>
+      <Switch>
+        <Route path="/" component={Home} />
+        <Route path="/login" component={Login} />
+        <Route path="/admin-login" component={AdminLogin} />
+        <Route path="/register" component={Register} />
+        <Route path="/jobs" component={Jobs} />
+        <Route path="/job/:id" component={JobDetail} />
+        <Route path="/profile/:id" component={PublicProfile} />
+        <Route path="/candidate/:id/cv" component={CandidateCV} />
+        <Route path="/candidate/:id" component={CandidateDashboard} />
+        <Route path="/recruiter/:id" component={RecruiterCandidateView} />
+        <Route path="/employer-register" component={EmployerRegister} />
+        <Route path="/employer-login" component={EmployerLogin} />
+        <Route path="/forgot-password">{() => <ForgotPassword type="candidate" />}</Route>
+        <Route path="/reset-password">{() => <ResetPassword type="candidate" />}</Route>
+        <Route path="/employer-forgot-password">{() => <ForgotPassword type="employer" />}</Route>
+        <Route path="/employer-reset-password">{() => <ResetPassword type="employer" />}</Route>
+        <Route path="/employer/:id/requirements" component={EmployerRequirements} />
+        <Route path="/employer/:id" component={EmployerDashboard} />
+        <Route path="/services" component={Services} />
+        <Route path="/for-employers" component={ForEmployers} />
+        <Route path="/hire" component={ForEmployers} />
+        <Route path="/proposal/:id" component={Proposal} />
+        <Route path="/help" component={HelpCenter} />
+        <Route path="/contact" component={ContactUs} />
+        <Route path="/privacy" component={PrivacyPolicy} />
+        <Route path="/terms" component={TermsOfService} />
+        <Route component={NotFound} />
+      </Switch>
+    </Suspense>
   );
 }
 

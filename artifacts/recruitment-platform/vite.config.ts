@@ -61,6 +61,19 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
+    // Split big third-party libraries into their own long-cacheable chunks.
+    // Visitors only re-download these when the underlying lib version changes,
+    // not every time we ship app code. This shrinks the per-deploy cost on
+    // slow mobile connections.
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          "vendor-react": ["react", "react-dom", "wouter"],
+          "vendor-query": ["@tanstack/react-query"],
+          "vendor-icons": ["lucide-react"],
+        },
+      },
+    },
   },
   server: {
     port,

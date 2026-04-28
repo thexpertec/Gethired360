@@ -37,10 +37,21 @@
     <meta name="twitter:description" content="Connecting skilled professionals in Pakistan with top employers through AI-powered job matching." />
     <meta name="twitter:image" content="https://gethired360.com/opengraph.jpg" />
 
-    <!-- Preconnect & font (font-display:swap to avoid blocking paint) -->
+    <!-- Preconnect & font (font-display:swap + non-blocking load) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <!-- Load Google Fonts CSS without blocking the first paint. The print/all
+         swap ensures the stylesheet downloads in parallel and only applies
+         once it's ready, while the noscript fallback covers users with JS off. -->
+    <link
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      onload="this.onload=null;this.rel='stylesheet'"
+    />
+    <noscript>
+      <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    </noscript>
 
     <!-- Default Organization JSON-LD; per-page SEO component may add more -->
     <script type="application/ld+json">

@@ -82,3 +82,9 @@ The monorepo structure separates `artifacts` (deployable applications) from `lib
   - **Zero active officers** → lead is still saved (status="New"), just unassigned. Admins can manually assign from the Leads page.
   - **Manually-set responsible person on create** → no auto-assignment (admin override wins).
   - **Re-assignment** of existing leads is not done by this rotation; admins can still change `responsiblePerson` via the existing PUT `/api/admin/leads/:id`.
+
+### Mobile Performance Optimizations (Apr 2026)
+After a Lighthouse mobile audit on Slow 4G showed FCP 3.4s / LCP 3.8s / Speed Index 4.7s for the public site, three changes were applied to the recruitment-platform artifact:
+- **Route code-splitting (`src/App.tsx`):** All routes except `Home` are now `React.lazy(() => import(...))` behind a top-level `<Suspense>` with a near-empty fallback. Build output went from a single monolithic bundle to ~30 small chunks (CandidateDashboard 156 kB, ForEmployers 55 kB, etc.) loaded only on navigation. First-time Home visitors download ~125 kB gzip JS instead of the full app.
+- **Non-blocking Google Fonts (`index.html`):** The Inter stylesheet is now loaded via `<link rel="preload" as="style" onload="this.rel='stylesheet'">` with a `<noscript>` fallback, so the font download no longer blocks the first paint.
+- **Vendor chunk-split (`vite.config.ts`):** `manualChunks` separates `react`/`react-dom`/`wouter`, `@tanstack/react-query`, and `lucide-react` into their own long-cacheable bundles, so visitors only re-download these when the underlying lib version changes — not on every deploy.
