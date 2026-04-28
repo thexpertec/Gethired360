@@ -8,6 +8,7 @@ import skillsRouter from "./skills";
 import employersRouter from "./employers";
 import webhooksRouter from "./webhooks";
 import inboxRouter from "./inbox";
+import publicRouter from "./public";
 
 const router: IRouter = Router();
 
@@ -20,5 +21,6 @@ router.use("/skills", skillsRouter);
 router.use("/employers", employersRouter);
 router.use("/webhooks", webhooksRouter);
 router.use("/inbox", inboxRouter);
+router.use("/public", publicRouter);
 
 export default router;

@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
-import { Link } from "wouter";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { SEO } from "@/components/SEO";
+import { LeadInquiryDialog } from "@/components/LeadInquiryDialog";
 import {
   ArrowRight, CheckCircle2, Sparkles, Target, Zap, Users, Shield, Clock,
   Search, UserCheck, MessageSquareText, ClipboardCheck, FileSignature, Award,
@@ -9,27 +9,33 @@ import {
 } from "lucide-react";
 
 /* ─────────────────────────────────────────────────────────────────────────── */
+/*  Lead-inquiry modal context — every CTA button on this page opens it.       */
+/* ─────────────────────────────────────────────────────────────────────────── */
+type LeadModalCtx = { open: (source?: string) => void };
+const LeadModalContext = createContext<LeadModalCtx>({ open: () => {} });
+const useLeadModal = () => useContext(LeadModalContext);
+
+/* ─────────────────────────────────────────────────────────────────────────── */
 /*  Reusable inline CTA component                                             */
 /* ─────────────────────────────────────────────────────────────────────────── */
-function SectionCTA({ label = "Hire Your Next Champion", href = "/employer-register", variant = "primary" as "primary" | "ghost", subtle = false }: { label?: string; href?: string; variant?: "primary" | "ghost"; subtle?: boolean }) {
+function SectionCTA({ label = "Hire Your Next Champion", source, subtle = false }: { label?: string; source?: string; subtle?: boolean }) {
+  const { open } = useLeadModal();
   return (
     <div className={`flex flex-wrap items-center gap-3 ${subtle ? "" : "mt-8"} justify-center`}>
-      <Link href={href}>
-        {variant === "primary" ? (
-          <button className="inline-flex items-center gap-2 px-7 py-3.5 bg-primary text-white font-bold rounded-xl shadow-lg shadow-primary/20 hover:bg-primary/90 hover:-translate-y-0.5 transition-all">
-            {label} <ArrowRight className="w-4 h-4" />
-          </button>
-        ) : (
-          <button className="inline-flex items-center gap-2 px-7 py-3.5 bg-white border-2 border-slate-200 text-slate-800 font-semibold rounded-xl hover:border-primary hover:text-primary transition-all">
-            {label} <ArrowRight className="w-4 h-4" />
-          </button>
-        )}
-      </Link>
-      <Link href="/contact">
-        <button className="inline-flex items-center gap-2 px-5 py-3.5 text-primary font-semibold hover:underline underline-offset-4">
-          <Phone className="w-4 h-4" /> Talk to a Hiring Expert
-        </button>
-      </Link>
+      <button
+        type="button"
+        onClick={() => open(source || label)}
+        className="inline-flex items-center gap-2 px-7 py-3.5 bg-primary text-white font-bold rounded-xl shadow-lg shadow-primary/20 hover:bg-primary/90 hover:-translate-y-0.5 transition-all"
+      >
+        {label} <ArrowRight className="w-4 h-4" />
+      </button>
+      <button
+        type="button"
+        onClick={() => open(`${source || label} (call)`)}
+        className="inline-flex items-center gap-2 px-5 py-3.5 text-primary font-semibold hover:underline underline-offset-4"
+      >
+        <Phone className="w-4 h-4" /> Talk to a Hiring Expert
+      </button>
     </div>
   );
 }
@@ -38,6 +44,7 @@ function SectionCTA({ label = "Hire Your Next Champion", href = "/employer-regis
 /*  HERO                                                                      */
 /* ─────────────────────────────────────────────────────────────────────────── */
 function Hero() {
+  const { open } = useLeadModal();
   return (
     <section className="relative overflow-hidden bg-gradient-to-br from-slate-50 via-white to-green-50/40 py-20 sm:py-28">
       <div className="absolute inset-0 pointer-events-none">
@@ -57,11 +64,13 @@ function Hero() {
           We do the heavy lifting — sourcing industry leaders, screening, interviewing, and assessing — so you only meet the candidates worth your time.
         </p>
         <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
-          <Link href="/employer-register">
-            <button className="inline-flex items-center gap-2 px-8 py-4 bg-primary text-white font-bold rounded-xl shadow-xl shadow-primary/25 hover:bg-primary/90 hover:-translate-y-0.5 transition-all text-base">
-              Submit Your Hiring Need <ArrowRight className="w-5 h-5" />
-            </button>
-          </Link>
+          <button
+            type="button"
+            onClick={() => open("Hero — Submit Your Hiring Need")}
+            className="inline-flex items-center gap-2 px-8 py-4 bg-primary text-white font-bold rounded-xl shadow-xl shadow-primary/25 hover:bg-primary/90 hover:-translate-y-0.5 transition-all text-base"
+          >
+            Submit Your Hiring Need <ArrowRight className="w-5 h-5" />
+          </button>
           <a href="#how-it-works">
             <button className="inline-flex items-center gap-2 px-8 py-4 bg-white border-2 border-slate-200 text-slate-800 font-semibold rounded-xl hover:border-primary hover:text-primary transition-all">
               See How It Works
@@ -132,7 +141,7 @@ function PainPoints() {
             </div>
           ))}
         </div>
-        <SectionCTA label="Let Us Handle Your Next Hire" />
+        <SectionCTA label="Let Us Handle Your Next Hire" source="Pain Points" />
       </div>
     </section>
   );
@@ -188,7 +197,7 @@ function HowItWorks() {
           </div>
         </div>
 
-        <SectionCTA label="Start Your Hiring Process" />
+        <SectionCTA label="Start Your Hiring Process" source="6-Step Procedure" />
       </div>
     </section>
   );
@@ -227,7 +236,7 @@ function WhatYouSave() {
             </div>
           ))}
         </div>
-        <SectionCTA label="Calculate My Hiring Savings" href="/contact" />
+        <SectionCTA label="Calculate My Hiring Savings" source="What You Save" />
       </div>
     </section>
   );
@@ -265,7 +274,7 @@ function SmartFeatures() {
             </div>
           ))}
         </div>
-        <SectionCTA label="Talk to a Hiring Expert" href="/contact" />
+        <SectionCTA label="Talk to a Hiring Expert" source="Smart Features" />
       </div>
     </section>
   );
@@ -303,7 +312,7 @@ function Testimonials() {
             </div>
           ))}
         </div>
-        <SectionCTA label="Become Our Next Success Story" />
+        <SectionCTA label="Become Our Next Success Story" source="Testimonials" />
       </div>
     </section>
   );
@@ -341,7 +350,7 @@ function PricingTease() {
             </div>
           ))}
         </div>
-        <SectionCTA label="See Full Pricing & Inclusions" href="/services" />
+        <SectionCTA label="See Full Pricing & Inclusions" source="Pricing Tease" />
       </div>
     </section>
   );
@@ -390,7 +399,7 @@ function FAQ() {
             );
           })}
         </div>
-        <SectionCTA label="Have Another Question? Talk to Us" href="/contact" />
+        <SectionCTA label="Have Another Question? Talk to Us" source="FAQ" />
       </div>
     </section>
   );
@@ -400,6 +409,7 @@ function FAQ() {
 /*  FINAL CTA                                                                 */
 /* ─────────────────────────────────────────────────────────────────────────── */
 function FinalCTA() {
+  const { open } = useLeadModal();
   return (
     <section className="py-20 bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 relative overflow-hidden">
       <div className="absolute inset-0 pointer-events-none">
@@ -417,16 +427,20 @@ function FinalCTA() {
           Tell us what role you're hiring for. You'll get your first qualified shortlist in 48 hours — no upfront commitment.
         </p>
         <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
-          <Link href="/employer-register">
-            <button className="inline-flex items-center gap-2 px-8 py-4 bg-primary text-white font-bold rounded-xl shadow-2xl shadow-primary/30 hover:bg-primary/90 hover:-translate-y-0.5 transition-all text-base">
-              Submit My Hiring Need <ArrowRight className="w-5 h-5" />
-            </button>
-          </Link>
-          <Link href="/contact">
-            <button className="inline-flex items-center gap-2 px-8 py-4 bg-white/10 text-white border border-white/20 font-semibold rounded-xl hover:bg-white/20 backdrop-blur transition-all">
-              <Phone className="w-4 h-4" /> Book a Free Consultation
-            </button>
-          </Link>
+          <button
+            type="button"
+            onClick={() => open("Final CTA — Submit My Hiring Need")}
+            className="inline-flex items-center gap-2 px-8 py-4 bg-primary text-white font-bold rounded-xl shadow-2xl shadow-primary/30 hover:bg-primary/90 hover:-translate-y-0.5 transition-all text-base"
+          >
+            Submit My Hiring Need <ArrowRight className="w-5 h-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => open("Final CTA — Book a Consultation")}
+            className="inline-flex items-center gap-2 px-8 py-4 bg-white/10 text-white border border-white/20 font-semibold rounded-xl hover:bg-white/20 backdrop-blur transition-all"
+          >
+            <Phone className="w-4 h-4" /> Book a Free Consultation
+          </button>
         </div>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-slate-400">
           <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-primary" /> No upfront fee on commission plans</span>
@@ -442,6 +456,14 @@ function FinalCTA() {
 /*  PAGE                                                                      */
 /* ─────────────────────────────────────────────────────────────────────────── */
 export default function ForEmployers() {
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalSource, setModalSource] = useState<string | undefined>(undefined);
+
+  const open = useCallback((source?: string) => {
+    setModalSource(source);
+    setModalOpen(true);
+  }, []);
+
   // Tiny perf nicety: prefetch the requirement form route
   useEffect(() => {
     const id = setTimeout(() => {
@@ -456,22 +478,29 @@ export default function ForEmployers() {
   }, []);
 
   return (
-    <div className="bg-white">
-      <SEO
-        title="Hire Smarter With GetHired360 — Recruitment Agency for Business Owners"
-        path="/for-employers"
-        description="GetHired360 is the smart hiring partner for Pakistani business owners. We source industry leaders, screen, interview and assess so you only meet the right candidates. 48-hour first shortlist, 30-day replacement guarantee."
-      />
-      <Hero />
-      <StatsBar />
-      <PainPoints />
-      <HowItWorks />
-      <WhatYouSave />
-      <SmartFeatures />
-      <Testimonials />
-      <PricingTease />
-      <FAQ />
-      <FinalCTA />
-    </div>
+    <LeadModalContext.Provider value={{ open }}>
+      <div className="bg-white">
+        <SEO
+          title="Hire Smarter With GetHired360 — Recruitment Agency for Business Owners"
+          path="/for-employers"
+          description="GetHired360 is the smart hiring partner for Pakistani business owners. We source industry leaders, screen, interview and assess so you only meet the right candidates. 48-hour first shortlist, 30-day replacement guarantee."
+        />
+        <Hero />
+        <StatsBar />
+        <PainPoints />
+        <HowItWorks />
+        <WhatYouSave />
+        <SmartFeatures />
+        <Testimonials />
+        <PricingTease />
+        <FAQ />
+        <FinalCTA />
+        <LeadInquiryDialog
+          open={modalOpen}
+          onOpenChange={setModalOpen}
+          source={modalSource}
+        />
+      </div>
+    </LeadModalContext.Provider>
   );
 }
