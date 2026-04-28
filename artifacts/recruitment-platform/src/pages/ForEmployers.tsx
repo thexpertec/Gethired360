@@ -477,6 +477,68 @@ export default function ForEmployers() {
     return () => clearTimeout(id);
   }, []);
 
+  // Auto-open the lead-inquiry popup after the visitor spends 10s on this page.
+  // Fires at most ONCE per browser session (sessionStorage), only counts time
+  // when the tab is visible (so background tabs don't trigger), and skips
+  // firing if the visitor already opened the popup themselves.
+  useEffect(() => {
+    const STORAGE_KEY = "for-employers-auto-popup-shown";
+    const REQUIRED_MS = 10_000;
+
+    let alreadyShown = false;
+    try {
+      alreadyShown = sessionStorage.getItem(STORAGE_KEY) === "1";
+    } catch {}
+    if (alreadyShown) return;
+
+    let visibleMs = 0;
+    let lastTick = document.visibilityState === "visible" ? Date.now() : null;
+    let intervalId: ReturnType<typeof setInterval> | null = null;
+    let cancelled = false;
+
+    const trigger = () => {
+      if (cancelled) return;
+      cancelled = true;
+      if (intervalId) clearInterval(intervalId);
+      try { sessionStorage.setItem(STORAGE_KEY, "1"); } catch {}
+      // Don't override an already-open popup (visitor opened it themselves)
+      setModalOpen((cur) => {
+        if (cur) return cur;
+        setModalSource("for-employers-auto-10s");
+        return true;
+      });
+    };
+
+    const tick = () => {
+      if (cancelled) return;
+      if (lastTick !== null) {
+        const now = Date.now();
+        visibleMs += now - lastTick;
+        lastTick = now;
+        if (visibleMs >= REQUIRED_MS) trigger();
+      }
+    };
+
+    const onVisibility = () => {
+      if (cancelled) return;
+      if (document.visibilityState === "visible") {
+        lastTick = Date.now();
+      } else {
+        if (lastTick !== null) visibleMs += Date.now() - lastTick;
+        lastTick = null;
+      }
+    };
+
+    intervalId = setInterval(tick, 500);
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      cancelled = true;
+      if (intervalId) clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+
   return (
     <LeadModalContext.Provider value={{ open }}>
       <div className="bg-white">
