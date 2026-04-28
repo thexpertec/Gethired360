@@ -55,6 +55,7 @@ export function Header() {
     { label: "Home", href: "/" },
     { label: "Jobs", href: "/jobs" },
     { label: "CV Builder", href: "#cv-builder", isHash: true, hash: "cv-builder" },
+    { label: "For Employers", href: "/for-employers" },
     { label: "Services", href: "/services" },
   ];
 

@@ -22,6 +22,7 @@ import PrivacyPolicy from "@/pages/PrivacyPolicy";
 import TermsOfService from "@/pages/TermsOfService";
 import Jobs from "@/pages/Jobs";
 import Services from "@/pages/Services";
+import ForEmployers from "@/pages/ForEmployers";
 import AdminLogin from "@/pages/AdminLogin";
 import EmployerRegister from "@/pages/EmployerRegister";
 import EmployerLogin from "@/pages/EmployerLogin";
@@ -134,6 +135,8 @@ function Router() {
       <Route path="/employer/:id/requirements" component={EmployerRequirements} />
       <Route path="/employer/:id" component={EmployerDashboard} />
       <Route path="/services" component={Services} />
+      <Route path="/for-employers" component={ForEmployers} />
+      <Route path="/hire" component={ForEmployers} />
       <Route path="/proposal/:id" component={Proposal} />
       <Route path="/help" component={HelpCenter} />
       <Route path="/contact" component={ContactUs} />
