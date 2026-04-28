@@ -24,7 +24,7 @@ function escapeXml(s: string): string {
 router.get("/sitemap.xml", async (_req, res) => {
   try {
     const jobs = await db
-      .select({ id: publishedJobsTable.id, updatedAt: publishedJobsTable.updatedAt, createdAt: publishedJobsTable.createdAt })
+      .select({ id: publishedJobsTable.id, slug: publishedJobsTable.slug, updatedAt: publishedJobsTable.updatedAt, createdAt: publishedJobsTable.createdAt })
       .from(publishedJobsTable)
       .where(
         and(
@@ -46,8 +46,9 @@ router.get("/sitemap.xml", async (_req, res) => {
     }
     for (const j of jobs) {
       const lastmod = (j.updatedAt || j.createdAt) ? new Date((j.updatedAt || j.createdAt) as any).toISOString() : undefined;
+      const path = j.slug ? `/job/${j.slug}` : `/job/${j.id}`;
       urls.push(
-        `  <url>\n    <loc>${escapeXml(`${SITE}/job/${j.id}`)}</loc>${lastmod ? `\n    <lastmod>${lastmod}</lastmod>` : ""}\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>`,
+        `  <url>\n    <loc>${escapeXml(`${SITE}${path}`)}</loc>${lastmod ? `\n    <lastmod>${lastmod}</lastmod>` : ""}\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>`,
       );
     }
 

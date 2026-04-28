@@ -2,6 +2,9 @@ import express, { type Express, type Request } from "express";
 import cors from "cors";
 import router from "./routes";
 import seoRouter from "./routes/seo";
+import { backfillJobSlugs } from "./lib/jobSlug";
+
+backfillJobSlugs().catch(err => console.error("[startup] backfillJobSlugs failed:", err));
 
 const app: Express = express();
 

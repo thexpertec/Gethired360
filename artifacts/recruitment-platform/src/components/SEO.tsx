@@ -97,6 +97,7 @@ export function SEO({
 // JobPosting JSON-LD builder per schema.org / Google Jobs requirements.
 export function buildJobPostingJsonLd(job: {
   id: number;
+  slug?: string | null;
   title: string;
   company: string;
   location?: string | null;
@@ -154,7 +155,7 @@ export function buildJobPostingJsonLd(job: {
     industry: job.industry || undefined,
     skills: job.requiredSkills?.length ? job.requiredSkills.join(", ") : undefined,
     directApply: true,
-    url: `https://gethired360.com/job/${job.id}`,
+    url: `https://gethired360.com/job/${job.slug || job.id}`,
   };
 
   // jobLocation (Google requires either jobLocation or jobLocationType=TELECOMMUTE)

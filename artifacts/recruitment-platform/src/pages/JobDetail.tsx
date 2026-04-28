@@ -12,6 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 
 interface Job {
   id: number;
+  slug: string | null;
   title: string;
   company: string;
   location: string;
@@ -148,7 +149,7 @@ function RelatedJobsSlider({ jobs, currentJobId }: { jobs: any[]; currentJobId: 
           {jobs.map(job => (
             <Link
               key={job.id}
-              href={`/jobs/${job.id}`}
+              href={`/job/${job.slug || job.id}`}
               className="min-w-[300px] max-w-[340px] flex-shrink-0 block bg-white border border-slate-200 rounded-xl p-5 hover:shadow-lg hover:border-primary/30 transition-all"
             >
               <h3 className="font-semibold text-slate-900 mb-1.5 line-clamp-1 text-[15px]">{job.title}</h3>
@@ -183,7 +184,7 @@ function RelatedJobsSlider({ jobs, currentJobId }: { jobs: any[]; currentJobId: 
 }
 
 export default function JobDetail() {
-  const [, params] = useRoute("/job/:id");
+  const [, params] = useRoute("/job/:idOrSlug");
   const [job, setJob] = useState<Job | null>(null);
   const [loading, setLoading] = useState(true);
   const [, navigate] = useLocation();
@@ -200,12 +201,21 @@ export default function JobDetail() {
   const [relatedJobs, setRelatedJobs] = useState<any[]>([]);
 
   useEffect(() => {
-    if (!params?.id) return;
-    fetch(`/api/jobs/${params.id}`)
+    const idOrSlug = params?.idOrSlug;
+    if (!idOrSlug) return;
+    fetch(`/api/jobs/${encodeURIComponent(idOrSlug)}`)
       .then(r => { if (!r.ok) throw new Error("Not found"); return r.json(); })
-      .then(d => { setJob(d); setLoading(false); })
+      .then(d => {
+        setJob(d);
+        setLoading(false);
+        // If we landed on the legacy numeric URL but the job has a slug,
+        // silently rewrite to the SEO-friendly URL (no history entry).
+        if (d?.slug && /^\d+$/.test(idOrSlug) && d.slug !== idOrSlug) {
+          window.history.replaceState(null, "", `/job/${d.slug}`);
+        }
+      })
       .catch(() => setLoading(false));
-  }, [params?.id]);
+  }, [params?.idOrSlug]);
 
   useEffect(() => {
     if (!job) return;
@@ -286,7 +296,7 @@ export default function JobDetail() {
     <div className="min-h-screen bg-slate-50">
       <SEO
         title={seoTitle}
-        path={`/job/${job.id}`}
+        path={`/job/${job.slug || job.id}`}
         description={seoDesc}
         type="article"
         jsonLd={buildJobPostingJsonLd(job)}

@@ -201,6 +201,7 @@ export const candidateDocumentsTable = pgTable("candidate_documents", {
 
 export const publishedJobsTable = pgTable("published_jobs", {
   id: serial("id").primaryKey(),
+  slug: varchar("slug", { length: 300 }).unique(),
   title: varchar("title", { length: 500 }).notNull(),
   company: varchar("company", { length: 255 }).notNull(),
   location: varchar("location", { length: 255 }).notNull(),

@@ -133,7 +133,7 @@ function Router() {
         <Route path="/admin-login" component={AdminLogin} />
         <Route path="/register" component={Register} />
         <Route path="/jobs" component={Jobs} />
-        <Route path="/job/:id" component={JobDetail} />
+        <Route path="/job/:idOrSlug" component={JobDetail} />
         <Route path="/profile/:id" component={PublicProfile} />
         <Route path="/candidate/:id/cv" component={CandidateCV} />
         <Route path="/candidate/:id" component={CandidateDashboard} />

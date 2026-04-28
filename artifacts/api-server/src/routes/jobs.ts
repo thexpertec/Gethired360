@@ -243,6 +243,7 @@ async function getCandidateProfile(candidateId: number): Promise<CandidateMatchP
 function formatJob(job: any, matchScore?: number, isSaved?: boolean, applicationStatus?: string | null) {
   return {
     id: job.id,
+    slug: job.slug ?? null,
     title: job.title,
     company: job.company,
     location: job.location,
@@ -436,15 +437,22 @@ router.put("/candidates/:candidateId/notifications/:notifId/read", async (req, r
   }
 });
 
-// ─── GET /api/jobs/:id — must be AFTER /candidates/... routes ────────────────
-router.get("/:id", async (req, res) => {
+// ─── GET /api/jobs/:idOrSlug — accepts numeric id or slug ────────────────────
+// Must be AFTER /candidates/... routes so the wildcard doesn't steal them.
+router.get("/:idOrSlug", async (req, res) => {
   try {
-    const id = parseInt(req.params.id);
-    if (isNaN(id)) return res.status(404).json({ error: "Job not found" });
-
+    const idOrSlug = req.params.idOrSlug;
     const candidateId = req.query.candidateId ? parseInt(req.query.candidateId as string) : null;
-    const [job] = await db.select().from(publishedJobsTable).where(eq(publishedJobsTable.id, id));
+
+    // Pure-numeric param → look up by id (legacy URLs).
+    // Anything else → look up by slug.
+    const numericId = /^\d+$/.test(idOrSlug) ? parseInt(idOrSlug) : null;
+    const [job] = numericId !== null
+      ? await db.select().from(publishedJobsTable).where(eq(publishedJobsTable.id, numericId))
+      : await db.select().from(publishedJobsTable).where(eq(publishedJobsTable.slug, idOrSlug));
+
     if (!job) return res.status(404).json({ error: "Job not found" });
+    const id = job.id;
 
     let matchScore: number | undefined;
     let isSaved = false;

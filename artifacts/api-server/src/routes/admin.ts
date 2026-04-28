@@ -41,6 +41,7 @@ import { eq, and, like, or, sql, desc, asc, count, inArray, isNotNull } from "dr
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { insertAndReturn, updateAndReturn } from "../lib/db-helpers";
+import { generateUniqueJobSlug, withSlugRetry } from "../lib/jobSlug";
 
 const router: IRouter = Router();
 
@@ -307,7 +308,9 @@ router.get("/jobs", async (req, res) => {
 router.post("/jobs", async (req, res) => {
   try {
     const data = req.body;
-    const job = await insertAndReturn(publishedJobsTable, {
+    const job = await withSlugRetry(data.title || "job", undefined, (slug) =>
+      insertAndReturn(publishedJobsTable, {
+      slug,
       title: data.title,
       company: data.company || "GetHired360",
       location: data.location || "",
@@ -345,7 +348,8 @@ router.post("/jobs", async (req, res) => {
       joiningDate: data.joiningDate ? new Date(data.joiningDate) : null,
       createdById: data.createdById || null,
       lastUpdatedById: data.createdById || null,
-    });
+      }),
+    );
 
     if (data.skillIds?.length > 0) {
       const skillRows = await db.select({
@@ -453,6 +457,14 @@ router.patch("/jobs/:id/section", async (req, res) => {
       updateData.joiningDate = data.joiningDate ? new Date(data.joiningDate) : null;
     }
 
+    if (section === "basicInfo" && typeof data.title === "string" && data.title.trim()) {
+      const [current] = await db.select({ title: publishedJobsTable.title, slug: publishedJobsTable.slug })
+        .from(publishedJobsTable).where(eq(publishedJobsTable.id, id));
+      if (current && (current.title !== data.title || !current.slug)) {
+        updateData.slug = await generateUniqueJobSlug(data.title, id);
+      }
+    }
+
     const job = await updateAndReturn(publishedJobsTable, updateData, eq(publishedJobsTable.id, id));
     if (!job) return res.status(404).json({ error: "Job not found" });
 
@@ -492,6 +504,15 @@ router.put("/jobs/:id", async (req, res) => {
     data.applicationDeadline = data.applicationDeadline ? new Date(data.applicationDeadline) : null;
     data.joiningDate = data.joiningDate ? new Date(data.joiningDate) : null;
     data.updatedAt = new Date();
+
+    if (typeof data.title === "string" && data.title.trim()) {
+      const [current] = await db.select({ title: publishedJobsTable.title, slug: publishedJobsTable.slug })
+        .from(publishedJobsTable).where(eq(publishedJobsTable.id, id));
+      if (current && (current.title !== data.title || !current.slug)) {
+        data.slug = await generateUniqueJobSlug(data.title, id);
+      }
+    }
+
     const job = await updateAndReturn(publishedJobsTable, data, eq(publishedJobsTable.id, id));
     if (!job) return res.status(404).json({ error: "Job not found" });
 
@@ -539,12 +560,16 @@ router.post("/jobs/:id/duplicate", async (req, res) => {
     const [original] = await db.select().from(publishedJobsTable).where(eq(publishedJobsTable.id, id));
     if (!original) return res.status(404).json({ error: "Job not found" });
 
-    const { id: _id, createdAt: _ca, updatedAt: _ua, ...rest } = original;
-    const job = await insertAndReturn(publishedJobsTable, {
-      ...rest,
-      title: `${rest.title} (Copy)`,
-      status: "draft",
-    });
+    const { id: _id, slug: _slug, createdAt: _ca, updatedAt: _ua, ...rest } = original;
+    const newTitle = `${rest.title} (Copy)`;
+    const job = await withSlugRetry(newTitle, undefined, (slug) =>
+      insertAndReturn(publishedJobsTable, {
+        ...rest,
+        title: newTitle,
+        slug,
+        status: "draft",
+      }),
+    );
 
     logActivity("job", job.id, "duplicated", `Job "${job.title}" duplicated from #${id}`);
     res.status(201).json(job);
@@ -2121,8 +2146,10 @@ router.post("/requirements/:id/convert", async (req, res) => {
     if (!requirement) return res.status(404).json({ error: "Requirement not found" });
 
     const adminUser = (req as any).adminUser;
+    const slug = await generateUniqueJobSlug(requirement.jobTitle || "job");
 
     const job = await insertAndReturn(publishedJobsTable, {
+      slug,
       title: requirement.jobTitle,
       company: requirement.companyName,
       employerId: requirement.employerId,
