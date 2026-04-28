@@ -4,6 +4,7 @@ import { LayoutDashboard, Briefcase, Users, LogOut, ChevronLeft, ChevronRight, M
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useState } from "react";
+import navLogoUrl from "@assets/Gethired360_Nav_1777398269452.png";
 
 const navItems = [
   { path: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -55,9 +56,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         ${mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
       `}>
         <div className={`flex items-center h-14 px-4 border-b border-sidebar-border ${collapsed ? "justify-center" : "gap-3"}`}>
-          <div className="w-8 h-8 rounded-lg bg-sidebar-primary flex items-center justify-center flex-shrink-0">
-            <Briefcase className="w-4 h-4 text-sidebar-primary-foreground" />
-          </div>
+          <img
+            src={navLogoUrl}
+            alt="GetHired360"
+            className="w-8 h-8 object-contain flex-shrink-0"
+          />
           {!collapsed && <span className="font-semibold text-sidebar-foreground text-sm truncate">GetHired360 ATS</span>}
         </div>
 
