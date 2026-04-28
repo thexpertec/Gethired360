@@ -726,7 +726,7 @@ export default function Home() {
     <div className="min-h-screen bg-white font-sans selection:bg-primary/20">
       <SEO
         path="/"
-        description="GetHired360 connects skilled professionals in Pakistan with top employers. Browse curated jobs, build a smart candidate profile, and let AI match you to roles where you'll thrive."
+        description="Find the best jobs in Pakistan with GetHired360. Create your profile, explore opportunities, and get matched with top employers using smart technology."
       />
       <Header />
       <HeroSlider />

@@ -65,7 +65,7 @@ export function SEO({
     const url = path ? `${SITE}${path.startsWith("/") ? path : "/" + path}` : SITE + "/";
     const desc =
       description ||
-      "GetHired360 connects skilled professionals in Pakistan with top employers through AI-powered job matching.";
+      "Find the best jobs in Pakistan with GetHired360. Create your profile, explore opportunities, and get matched with top employers using smart technology.";
     const img = image || DEFAULT_OG;
 
     setMeta('meta[name="description"]', "content", desc);
