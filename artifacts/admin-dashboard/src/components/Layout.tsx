@@ -4,7 +4,7 @@ import { LayoutDashboard, Briefcase, Users, LogOut, ChevronLeft, ChevronRight, M
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useState } from "react";
-import navLogoUrl from "@assets/Gethired360_Nav_1777398269452.png";
+import navLogoUrl from "@assets/Gethired360_Nav_1777399733448.png";
 
 const navItems = [
   { path: "/", label: "Dashboard", icon: LayoutDashboard },

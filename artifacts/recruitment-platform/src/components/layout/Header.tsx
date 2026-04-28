@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Link, useLocation } from "wouter";
 import { ArrowRight } from "lucide-react";
-import navLogoUrl from "@assets/Gethired360_Nav_1777398269452.png";
+import siteLogoUrl from "@assets/Gethired360_Logo_1777399733449.png";
 
 function getStoredCandidate(): { id: number; name: string } | null {
   try {
@@ -63,7 +63,7 @@ export function Header() {
   const logoBar = (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-16">
       <Link href="/" className="flex items-center gap-2 group">
-        <img src={navLogoUrl} alt="GetHired360" className="h-10 sm:h-12 w-auto group-hover:scale-105 transition-transform" />
+        <img src={siteLogoUrl} alt="GetHired360" className="h-10 sm:h-12 w-auto group-hover:scale-105 transition-transform" />
       </Link>
 
       <nav className="hidden md:flex items-center gap-1">
