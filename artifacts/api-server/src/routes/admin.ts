@@ -2047,7 +2047,7 @@ router.get("/requirements/:id", async (req, res) => {
 router.post("/requirements", async (req, res) => {
   try {
     const {
-      employerId, leadId, companyName, contactPerson, contactEmail, contactPhone,
+      employerId, leadId, companyName, companyAddress, contactPerson, contactEmail, contactPhone,
       jobTitle, department, jobCategory, jobSubcategory, numberOfPositions,
       jobType, workMode, location, experienceMin, experienceMax,
       requiredEducation, requiredDegree, requiredSkills, skillIds,
@@ -2064,7 +2064,8 @@ router.post("/requirements", async (req, res) => {
     const created = await insertAndReturn(employerRequirementsTable, {
       employerId: employerId || null,
       leadId: leadId || null,
-      companyName, contactPerson: contactPerson || null,
+      companyName, companyAddress: companyAddress || null,
+      contactPerson: contactPerson || null,
       contactEmail: contactEmail || null, contactPhone: contactPhone || null,
       jobTitle, department: department || null,
       jobCategory: jobCategory || null, jobSubcategory: jobSubcategory || null,
@@ -2108,7 +2109,7 @@ router.put("/requirements/:id", async (req, res) => {
     const id = parseInt(req.params.id);
     const updates: any = { updatedAt: new Date() };
     const fields = [
-      "employerId", "leadId", "companyName", "contactPerson", "contactEmail", "contactPhone",
+      "employerId", "leadId", "companyName", "companyAddress", "contactPerson", "contactEmail", "contactPhone",
       "jobTitle", "department", "jobCategory", "jobSubcategory", "numberOfPositions",
       "jobType", "workMode", "location", "experienceMin", "experienceMax",
       "requiredEducation", "requiredDegree", "requiredSkills", "skillIds",
@@ -2148,10 +2149,38 @@ router.post("/requirements/:id/convert", async (req, res) => {
     const adminUser = (req as any).adminUser;
     const slug = await generateUniqueJobSlug(requirement.jobTitle || "job");
 
+    // Carry over commercial terms from the requirement into the job's Internal
+    // Notes (visible only to the recruitment team, not to candidates) so the
+    // recruiter handling the job knows the agreed charges & terms.
+    const internalNotesParts: string[] = [];
+    if (requirement.proposedCharges || requirement.chargesType) {
+      const amount = requirement.proposedCharges
+        ? (requirement.chargesType === "percentage"
+            ? `${requirement.proposedCharges}%`
+            : `PKR ${Number(requirement.proposedCharges).toLocaleString()}`)
+        : "—";
+      const typeLabel = requirement.chargesType === "percentage" ? "Percentage of Salary"
+        : requirement.chargesType === "retainer" ? "Monthly Retainer"
+        : requirement.chargesType === "fixed" ? "Fixed Amount"
+        : "Per Hire";
+      internalNotesParts.push(`Recruitment Charges: ${amount} (${typeLabel})`);
+    }
+    if (requirement.chargesNotes) {
+      internalNotesParts.push(`Charges Notes: ${requirement.chargesNotes}`);
+    }
+    if (requirement.termsAndConditions) {
+      internalNotesParts.push(`Terms & Conditions:\n${requirement.termsAndConditions}`);
+    }
+    if (requirement.adminNotes) {
+      internalNotesParts.push(`Admin Notes: ${requirement.adminNotes}`);
+    }
+    const carriedNotes = internalNotesParts.join("\n\n");
+
     const job = await insertAndReturn(publishedJobsTable, {
       slug,
       title: requirement.jobTitle,
       company: requirement.companyName,
+      notes: carriedNotes || null,
       employerId: requirement.employerId,
       department: requirement.department,
       location: requirement.location || "",
@@ -2584,6 +2613,7 @@ router.post("/leads", async (req, res) => {
     const lead: any = await insertAndReturn(leadsTable, {
       name: data.name,
       companyName: data.companyName || null,
+      companyAddress: data.companyAddress || null,
       city: data.city || null,
       phone: data.phone,
       email: data.email || null,
@@ -2614,6 +2644,7 @@ router.put("/leads/:id", async (req, res) => {
     const updated = await updateAndReturn(leadsTable, {
       name: data.name,
       companyName: data.companyName || null,
+      companyAddress: data.companyAddress || null,
       city: data.city || null,
       phone: data.phone || null,
       email: data.email || null,
@@ -2662,6 +2693,7 @@ router.post("/leads/import", upload.single("file"), async (req: any, res) => {
     for (const key of keys) {
       const k = key.toLowerCase().replace(/[^a-z0-9]/g, "");
       if (k.includes("name") && !k.includes("company") && !k.includes("degree") && !k.includes("staff") && !k.includes("responsible")) headerMap[key] = "name";
+      else if (k.includes("address")) headerMap[key] = "companyAddress";
       else if (k.includes("company")) headerMap[key] = "companyName";
       else if (k.includes("city") || k.includes("location")) headerMap[key] = "city";
       else if (k.includes("phone") || k.includes("mobile") || k.includes("contact")) headerMap[key] = "phone";
@@ -2694,6 +2726,7 @@ router.post("/leads/import", upload.single("file"), async (req: any, res) => {
         const inserted: any = await insertAndReturn(leadsTable, {
           name: mapped.name,
           companyName: mapped.companyName || null,
+          companyAddress: mapped.companyAddress || null,
           city: mapped.city || null,
           phone: mapped.phone,
           email: mapped.email || null,

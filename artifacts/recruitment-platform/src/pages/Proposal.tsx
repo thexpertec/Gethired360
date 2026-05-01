@@ -825,11 +825,17 @@ export default function Proposal() {
                           <td className="px-5 py-3.5 text-[15px] font-bold text-slate-900">PKR {Number(p.amount || 0).toLocaleString()}</td>
                           <td className="px-5 py-3.5 text-[15px] text-slate-600 capitalize">{p.method || "—"}</td>
                           <td className="px-5 py-3.5">
-                            <span className={`px-3 py-1 rounded-lg text-xs font-bold ${
-                              p.status === "completed" ? "bg-green-100 text-green-700"
-                                : p.status === "pending" ? "bg-amber-100 text-amber-700"
-                                : "bg-slate-100 text-slate-600"
-                            }`}>{p.status || "pending"}</span>
+                            {(() => {
+                              const status = p.status || "received";
+                              const isReceived = status === "received" || status === "completed";
+                              const isPending = status === "pending";
+                              const isFailed = status === "failed";
+                              const cls = isReceived ? "bg-green-100 text-green-700"
+                                : isPending ? "bg-amber-100 text-amber-700"
+                                : isFailed ? "bg-red-100 text-red-700"
+                                : "bg-slate-100 text-slate-600";
+                              return <span className={`px-3 py-1 rounded-lg text-xs font-bold capitalize ${cls}`}>{status}</span>;
+                            })()}
                           </td>
                           <td className="px-5 py-3.5 text-sm text-slate-500">{p.notes || "—"}</td>
                         </tr>

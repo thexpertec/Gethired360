@@ -30,7 +30,7 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 const emptyForm = {
-  name: "", companyName: "", city: "", phone: "", email: "",
+  name: "", companyName: "", companyAddress: "", city: "", phone: "", email: "",
   status: "New", source: "", note: "", responsiblePerson: "", initialRequirements: "",
 };
 
@@ -324,6 +324,7 @@ export default function Leads() {
     setForm({
       name: lead.name || "",
       companyName: lead.companyName || "",
+      companyAddress: lead.companyAddress || "",
       city: lead.city || "",
       phone: lead.phone || "",
       email: lead.email || "",
@@ -533,6 +534,10 @@ export default function Leads() {
                   </div>
                 )}
               </div>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1.5">Company Complete Address</label>
+              <textarea className="w-full border rounded-lg px-3 py-2 text-sm min-h-[60px] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/30" value={form.companyAddress} onChange={e => setForm({ ...form, companyAddress: e.target.value })} placeholder="Full office address (carries through to the requirement and proposal)" />
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 mb-1.5">Initial Requirements</label>

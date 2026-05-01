@@ -175,6 +175,7 @@ export const leadsTable = pgTable("leads", {
   id: serial("id").primaryKey(),
   name: varchar("name", { length: 255 }).notNull(),
   companyName: varchar("company_name", { length: 255 }),
+  companyAddress: text("company_address"),
   city: varchar("city", { length: 255 }),
   phone: varchar("phone", { length: 50 }).notNull(),
   email: varchar("email", { length: 255 }),

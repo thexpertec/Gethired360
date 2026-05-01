@@ -197,6 +197,7 @@ export default function LeadDetail() {
     setLeadForm({
       name: lead.name || "",
       companyName: lead.companyName || "",
+      companyAddress: lead.companyAddress || "",
       city: lead.city || "",
       phone: lead.phone || "",
       email: lead.email || "",
@@ -379,6 +380,10 @@ export default function LeadDetail() {
               </div>
             </div>
             <div className="mt-4">
+              <label className="block text-xs font-medium text-slate-600 mb-1.5">Company Complete Address</label>
+              <textarea className="w-full border rounded-lg px-3 py-2 text-sm min-h-[60px] focus:outline-none focus:ring-2 focus:ring-primary/20" value={leadForm.companyAddress || ""} onChange={(e: any) => setLeadForm({ ...leadForm, companyAddress: e.target.value })} placeholder="Full office address (carries through to the requirement and proposal)" />
+            </div>
+            <div className="mt-4">
               <label className="block text-xs font-medium text-slate-600 mb-1.5">Initial Requirements</label>
               <textarea className="w-full border rounded-lg px-3 py-2 text-sm min-h-[60px] focus:outline-none focus:ring-2 focus:ring-primary/20" value={leadForm.initialRequirements || ""} onChange={(e: any) => setLeadForm({ ...leadForm, initialRequirements: e.target.value })} placeholder="Initial requirements from this lead..." />
             </div>
@@ -429,6 +434,12 @@ export default function LeadDetail() {
                 <span className="text-slate-500 text-xs">Created {formatDate(lead.createdAt)}</span>
               </div>
             </div>
+            {lead.companyAddress && (
+              <div className="mt-3">
+                <span className="text-xs font-medium text-slate-500">Company Complete Address</span>
+                <div className="mt-1 p-3 bg-slate-50 rounded-lg text-sm text-slate-700 whitespace-pre-wrap">{lead.companyAddress}</div>
+              </div>
+            )}
             {lead.initialRequirements && (
               <div className="mt-3">
                 <span className="text-xs font-medium text-slate-500">Initial Requirements</span>

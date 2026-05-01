@@ -73,6 +73,7 @@ interface FormData {
   employerId: number;
   leadId: number;
   companyName: string;
+  companyAddress: string;
   contactPerson: string;
   contactEmail: string;
   contactPhone: string;
@@ -106,13 +107,13 @@ interface FormData {
   chargesType: string;
   chargesNotes: string;
   paymentStatus: string;
-  payments: { amount: number; date: string; method: string; reference: string; notes: string }[];
+  payments: { amount: number; date: string; method: string; reference: string; notes: string; status?: string }[];
   documentIds: number[];
   adminNotes: string;
 }
 
 const DEFAULT_FORM: FormData = {
-  employerId: 0, leadId: 0, companyName: "", contactPerson: "", contactEmail: "", contactPhone: "",
+  employerId: 0, leadId: 0, companyName: "", companyAddress: "", contactPerson: "", contactEmail: "", contactPhone: "",
   jobTitle: "", department: "", jobCategory: "", jobSubcategory: "",
   numberOfPositions: 1, jobType: "Full-time", workMode: "On-site", location: "",
   experienceMin: 0, experienceMax: 0, requiredEducation: "", requiredDegree: "",
@@ -230,6 +231,7 @@ export default function Requirements() {
       employerId: req.employerId || 0,
       leadId: req.leadId || 0,
       companyName: req.companyName || "",
+      companyAddress: req.companyAddress || "",
       contactPerson: req.contactPerson || "",
       contactEmail: req.contactEmail || "",
       contactPhone: req.contactPhone || "",
@@ -359,6 +361,7 @@ export default function Requirements() {
                   const lead = leadsData?.leads?.find((l: any) => l.id === id);
                   if (lead) {
                     if (!form.companyName && lead.companyName) set("companyName", lead.companyName);
+                    if (!form.companyAddress && lead.companyAddress) set("companyAddress", lead.companyAddress);
                     if (!form.contactPerson && lead.name) set("contactPerson", lead.name);
                     if (!form.contactEmail && lead.email) set("contactEmail", lead.email);
                     if (!form.contactPhone && lead.phone) set("contactPhone", lead.phone);
@@ -387,6 +390,10 @@ export default function Requirements() {
             <div className="space-y-1.5">
               <Label>Contact Phone</Label>
               <Input value={form.contactPhone} onChange={e => set("contactPhone", e.target.value)} placeholder="+92 300 1234567" />
+            </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label>Company Complete Address</Label>
+              <textarea className="w-full border rounded-lg px-3 py-2 text-sm min-h-[60px] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/30" value={form.companyAddress} onChange={e => set("companyAddress", e.target.value)} placeholder="Full office address (auto-filled from the linked lead, also shown on the proposal)" />
             </div>
           </div>
         </SectionCard>
@@ -608,7 +615,7 @@ export default function Requirements() {
             <Separator />
             <div className="flex items-center justify-between">
               <h4 className="text-xs font-semibold text-slate-500 uppercase">Payment Records</h4>
-              <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={() => set("payments", [...form.payments, { amount: 0, date: new Date().toISOString().split("T")[0], method: "bank_transfer", reference: "", notes: "" }])}>
+              <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={() => set("payments", [...form.payments, { amount: 0, date: new Date().toISOString().split("T")[0], method: "bank_transfer", reference: "", notes: "", status: "received" }])}>
                 <Plus className="w-3.5 h-3.5" /> Add Payment
               </Button>
             </div>
@@ -657,7 +664,19 @@ export default function Requirements() {
                         </select>
                       </div>
                     </div>
-                    <div className="grid sm:grid-cols-2 gap-3">
+                    <div className="grid sm:grid-cols-3 gap-3">
+                      <div className="space-y-1">
+                        <label className="text-[11px] text-slate-500 font-medium">Status</label>
+                        <select value={p.status || "received"} onChange={e => {
+                          const updated = [...form.payments];
+                          updated[i] = { ...updated[i], status: e.target.value };
+                          set("payments", updated);
+                        }} className="w-full border rounded-md px-2 h-9 text-sm bg-white">
+                          <option value="received">Received</option>
+                          <option value="pending">Pending</option>
+                          <option value="failed">Failed</option>
+                        </select>
+                      </div>
                       <div className="space-y-1">
                         <label className="text-[11px] text-slate-500 font-medium">Reference / Receipt No.</label>
                         <Input value={p.reference} onChange={e => {
@@ -955,6 +974,7 @@ function DetailView({ data, onBack, onEdit, onConvert, onStatusChange, isConvert
             <InfoRow icon={User} label="Contact" value={data.contactPerson} />
             <InfoRow icon={FileText} label="Email" value={data.contactEmail} />
             <InfoRow icon={FileText} label="Phone" value={data.contactPhone} />
+            <InfoRow icon={MapPin} label="Address" value={data.companyAddress} />
           </CardContent>
         </Card>
         <Card>

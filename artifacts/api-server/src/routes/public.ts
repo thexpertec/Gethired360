@@ -24,10 +24,11 @@ router.post("/lead-inquiry", async (req, res) => {
       return res.status(429).json({ error: "Hourly limit reached." });
     }
 
-    const { name, phone, companyName, email, city, source, page } = req.body || {};
+    const { name, phone, companyName, companyAddress, email, city, source, page } = req.body || {};
     const cleanName = typeof name === "string" ? name.trim().slice(0, 200) : "";
     const cleanPhone = typeof phone === "string" ? phone.trim().slice(0, 50) : "";
     const cleanCompany = typeof companyName === "string" ? companyName.trim().slice(0, 200) : "";
+    const cleanAddress = typeof companyAddress === "string" ? companyAddress.trim().slice(0, 1000) : null;
     const cleanEmail = typeof email === "string" ? email.trim().slice(0, 240) : null;
     const cleanCity = typeof city === "string" ? city.trim().slice(0, 100) : null;
     const cleanSource = typeof source === "string" ? source.trim().slice(0, 80) : "Website Popup";
@@ -45,6 +46,7 @@ router.post("/lead-inquiry", async (req, res) => {
       name: cleanName,
       phone: cleanPhone,
       companyName: cleanCompany,
+      companyAddress: cleanAddress,
       email: cleanEmail,
       city: cleanCity,
       source: cleanSource,
