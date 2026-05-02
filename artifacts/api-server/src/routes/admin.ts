@@ -242,7 +242,7 @@ router.get("/dashboard/summary", async (_req, res) => {
     // ── Applications ────────────────────────────────────────────────────────
     const allApps = await db.select({
       id: jobApplicationsTable.id, jobId: jobApplicationsTable.jobId,
-      status: jobApplicationsTable.status, createdAt: jobApplicationsTable.createdAt,
+      status: jobApplicationsTable.status, createdAt: jobApplicationsTable.appliedAt,
     }).from(jobApplicationsTable);
     const shortlistedCount = allApps.filter(a => a.status === "shortlisted" || a.status === "interview").length;
     const hiredCount = allApps.filter(a => a.status === "hired").length;
