@@ -6,22 +6,22 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import {
-  Plus, Pencil, Trash2, X, Shield, Check, ChevronDown, ChevronUp, Eye, FilePlus, FileEdit, Trash,
+  Plus, Pencil, Trash2, X, Shield, Check, ChevronDown, ChevronUp, Eye, FilePlus, FileEdit, Trash, Globe, User,
 } from "lucide-react";
 
 const MODULES = [
-  { key: "dashboard", label: "Dashboard" },
-  { key: "jobs", label: "Jobs" },
-  { key: "candidates", label: "Candidates" },
-  { key: "employers", label: "Employers" },
-  { key: "leads", label: "Leads" },
-  { key: "requirements", label: "Requirements" },
-  { key: "skills", label: "Skills" },
-  { key: "email", label: "Email Management" },
-  { key: "roles", label: "User Roles" },
-  { key: "interviews", label: "Interview Evaluations" },
-  { key: "proposals", label: "Proposals" },
-  { key: "settings", label: "Settings" },
+  { key: "dashboard", label: "Dashboard", scopeable: false },
+  { key: "jobs", label: "Jobs", scopeable: true },
+  { key: "candidates", label: "Candidates", scopeable: false },
+  { key: "employers", label: "Employers", scopeable: false },
+  { key: "leads", label: "Leads", scopeable: true },
+  { key: "requirements", label: "Requirements", scopeable: true },
+  { key: "skills", label: "Skills", scopeable: false },
+  { key: "email", label: "Email Management", scopeable: false },
+  { key: "roles", label: "User Roles", scopeable: false },
+  { key: "interviews", label: "Interview Evaluations", scopeable: false },
+  { key: "proposals", label: "Proposals", scopeable: false },
+  { key: "settings", label: "Settings", scopeable: false },
 ];
 
 const PERMISSIONS = [
@@ -32,11 +32,18 @@ const PERMISSIONS = [
 ];
 
 type PermissionsMap = Record<string, Record<string, boolean>>;
+type ScopesMap = Record<string, "own" | "global">;
 
 const emptyPermissions = (): PermissionsMap => {
   const p: PermissionsMap = {};
   MODULES.forEach(m => { p[m.key] = { view: false, create: false, edit: false, delete: false }; });
   return p;
+};
+
+const emptyScopes = (): ScopesMap => {
+  const s: ScopesMap = {};
+  MODULES.filter(m => m.scopeable).forEach(m => { s[m.key] = "global"; });
+  return s;
 };
 
 export default function Roles() {
@@ -47,6 +54,7 @@ export default function Roles() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [permissions, setPermissions] = useState<PermissionsMap>(emptyPermissions());
+  const [scopes, setScopes] = useState<ScopesMap>(emptyScopes());
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
   const [expandedRole, setExpandedRole] = useState<number | null>(null);
 
@@ -79,6 +87,7 @@ export default function Roles() {
     setName("");
     setDescription("");
     setPermissions(emptyPermissions());
+    setScopes(emptyScopes());
   };
 
   const handleEdit = (role: any) => {
@@ -86,23 +95,38 @@ export default function Roles() {
     setName(role.name);
     setDescription(role.description || "");
     const p = emptyPermissions();
+    const s = emptyScopes();
     if (role.permissions && typeof role.permissions === "object") {
       Object.keys(role.permissions).forEach(mod => {
         if (p[mod]) {
           Object.keys(role.permissions[mod]).forEach(perm => {
-            if (p[mod][perm] !== undefined) p[mod][perm] = !!role.permissions[mod][perm];
+            if (perm === "scope") {
+              if (s[mod] !== undefined) s[mod] = role.permissions[mod][perm];
+            } else if (p[mod][perm] !== undefined) {
+              p[mod][perm] = !!role.permissions[mod][perm];
+            }
           });
         }
       });
     }
     setPermissions(p);
+    setScopes(s);
     setShowForm(true);
+  };
+
+  const buildPermissionsPayload = () => {
+    const payload: Record<string, Record<string, any>> = {};
+    MODULES.forEach(m => {
+      payload[m.key] = { ...permissions[m.key] };
+      if (m.scopeable) payload[m.key].scope = scopes[m.key] ?? "global";
+    });
+    return payload;
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return toast({ title: "Role name is required", variant: "destructive" });
-    const data = { name: name.trim(), description: description.trim(), permissions };
+    const data = { name: name.trim(), description: description.trim(), permissions: buildPermissionsPayload() };
     if (editingId) {
       updateMutation.mutate({ id: editingId, data });
     } else {
@@ -148,7 +172,9 @@ export default function Roles() {
     if (!perms || typeof perms !== "object") return 0;
     let count = 0;
     Object.values(perms).forEach((mod: any) => {
-      if (mod && typeof mod === "object") Object.values(mod).forEach((v: any) => { if (v) count++; });
+      if (mod && typeof mod === "object") {
+        Object.entries(mod).forEach(([k, v]) => { if (k !== "scope" && v) count++; });
+      }
     });
     return count;
   };
@@ -192,7 +218,10 @@ export default function Roles() {
 
             <div>
               <div className="flex items-center justify-between mb-3">
-                <label className="text-sm font-semibold text-slate-700">Permissions Matrix</label>
+                <div>
+                  <label className="text-sm font-semibold text-slate-700">Permissions Matrix</label>
+                  <p className="text-xs text-slate-400 mt-0.5">For scoped modules (Jobs, Leads, Requirements): Own = only assigned records · Global = all records</p>
+                </div>
                 <button type="button" onClick={selectAll} className="text-xs text-primary hover:underline font-medium">
                   {MODULES.every(m => PERMISSIONS.every(p => permissions[m.key]?.[p.key])) ? "Deselect All" : "Select All"}
                 </button>
@@ -204,21 +233,25 @@ export default function Roles() {
                       <tr className="bg-slate-50 border-b">
                         <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider w-[200px]">Module / Feature</th>
                         {PERMISSIONS.map(p => (
-                          <th key={p.key} className="text-center px-3 py-3 w-[100px]">
+                          <th key={p.key} className="text-center px-3 py-3 w-[90px]">
                             <button type="button" onClick={() => togglePermissionAll(p.key)} className="flex flex-col items-center gap-1 w-full group">
                               <p.icon className="w-4 h-4 text-slate-400 group-hover:text-primary transition-colors" />
                               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider group-hover:text-primary transition-colors">{p.label}</span>
                             </button>
                           </th>
                         ))}
-                        <th className="text-center px-3 py-3 w-[80px]">
+                        <th className="text-center px-3 py-3 w-[60px]">
                           <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">All</span>
+                        </th>
+                        <th className="text-center px-3 py-3 w-[130px]">
+                          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Scope</span>
                         </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y">
                       {MODULES.map(mod => {
                         const allChecked = PERMISSIONS.every(p => permissions[mod.key]?.[p.key]);
+                        const viewEnabled = permissions[mod.key]?.view;
                         return (
                           <tr key={mod.key} className="hover:bg-slate-50/50 transition-colors">
                             <td className="px-4 py-2.5 text-sm font-medium text-slate-700">{mod.label}</td>
@@ -227,7 +260,7 @@ export default function Roles() {
                                 <button
                                   type="button"
                                   onClick={() => togglePermission(mod.key, p.key)}
-                                  className={`w-7 h-7 rounded-md border-2 flex items-center justify-center transition-all ${
+                                  className={`w-7 h-7 rounded-md border-2 flex items-center justify-center transition-all mx-auto ${
                                     permissions[mod.key]?.[p.key]
                                       ? "bg-primary border-primary text-white"
                                       : "border-slate-300 hover:border-primary/40 text-transparent"
@@ -241,7 +274,7 @@ export default function Roles() {
                               <button
                                 type="button"
                                 onClick={() => toggleModuleAll(mod.key)}
-                                className={`w-7 h-7 rounded-md border-2 flex items-center justify-center transition-all ${
+                                className={`w-7 h-7 rounded-md border-2 flex items-center justify-center transition-all mx-auto ${
                                   allChecked
                                     ? "bg-green-500 border-green-500 text-white"
                                     : "border-slate-300 hover:border-green-400 text-transparent"
@@ -249,6 +282,38 @@ export default function Roles() {
                               >
                                 <Check className="w-4 h-4" />
                               </button>
+                            </td>
+                            <td className="text-center px-3 py-2.5">
+                              {mod.scopeable && viewEnabled ? (
+                                <div className="flex items-center justify-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => setScopes(s => ({ ...s, [mod.key]: "own" }))}
+                                    title="Own records only"
+                                    className={`flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium border transition-all ${
+                                      scopes[mod.key] === "own"
+                                        ? "bg-amber-100 border-amber-400 text-amber-700"
+                                        : "border-slate-200 text-slate-400 hover:border-slate-300"
+                                    }`}
+                                  >
+                                    <User className="w-3 h-3" /> Own
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setScopes(s => ({ ...s, [mod.key]: "global" }))}
+                                    title="All records"
+                                    className={`flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium border transition-all ${
+                                      scopes[mod.key] === "global"
+                                        ? "bg-blue-100 border-blue-400 text-blue-700"
+                                        : "border-slate-200 text-slate-400 hover:border-slate-300"
+                                    }`}
+                                  >
+                                    <Globe className="w-3 h-3" /> Global
+                                  </button>
+                                </div>
+                              ) : mod.scopeable ? (
+                                <span className="text-xs text-slate-300">—</span>
+                              ) : null}
                             </td>
                           </tr>
                         );
@@ -344,6 +409,7 @@ export default function Roles() {
                                 {PERMISSIONS.map(p => (
                                   <th key={p.key} className="text-center px-3 py-2 text-xs font-semibold text-slate-500 uppercase">{p.label}</th>
                                 ))}
+                                <th className="text-center px-3 py-2 text-xs font-semibold text-slate-500 uppercase">Scope</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y">
@@ -359,6 +425,22 @@ export default function Roles() {
                                       )}
                                     </td>
                                   ))}
+                                  <td className="text-center px-3 py-2">
+                                    {mod.scopeable && (role.permissions as any)?.[mod.key]?.view ? (
+                                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium ${
+                                        (role.permissions as any)?.[mod.key]?.scope === "own"
+                                          ? "bg-amber-100 text-amber-700"
+                                          : "bg-blue-100 text-blue-700"
+                                      }`}>
+                                        {(role.permissions as any)?.[mod.key]?.scope === "own"
+                                          ? <><User className="w-3 h-3" /> Own</>
+                                          : <><Globe className="w-3 h-3" /> Global</>
+                                        }
+                                      </span>
+                                    ) : (
+                                      <span className="text-slate-300 text-xs">—</span>
+                                    )}
+                                  </td>
                                 </tr>
                               ))}
                             </tbody>

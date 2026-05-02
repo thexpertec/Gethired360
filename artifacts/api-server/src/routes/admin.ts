@@ -70,7 +70,7 @@ function getDegreeRank(degreeLevel: string | null | undefined): number {
   return 0;
 }
 
-const adminSessions = new Map<string, { userId: number; role: string; email: string; fullName: string; roleId?: number | null; expiresAt: number }>();
+const adminSessions = new Map<string, { userId: number; role: string; email: string; fullName: string; roleId?: number | null; rolePermissions?: Record<string, Record<string, any>> | null; expiresAt: number }>();
 // Expose admin sessions to other route modules (e.g., inbox.ts) without circular imports.
 (global as any).__adminSessions = adminSessions;
 
@@ -104,15 +104,16 @@ router.post("/login", async (req, res) => {
     if (!valid) return res.status(401).json({ error: "Invalid credentials" });
     if (!user.isActive) return res.status(403).json({ error: "Account disabled" });
     const token = generateToken();
-    adminSessions.set(token, { userId: user.id, role: user.role, email: user.email, fullName: user.fullName, roleId: user.roleId, expiresAt: Date.now() + 24 * 60 * 60 * 1000 });
-    // Fetch the permission role if one is assigned so the frontend can filter nav items.
-    let rolePermissions: Record<string, Record<string, boolean>> | null = null;
+    // Fetch the permission role if one is assigned so the frontend can filter nav items
+    // and so the session can scope data queries server-side.
+    let rolePermissions: Record<string, Record<string, any>> | null = null;
     if (user.roleId) {
       const [role] = await db.select().from(rolesTable).where(eq(rolesTable.id, user.roleId));
       if (role?.permissions && typeof role.permissions === "object") {
-        rolePermissions = role.permissions as Record<string, Record<string, boolean>>;
+        rolePermissions = role.permissions as Record<string, Record<string, any>>;
       }
     }
+    adminSessions.set(token, { userId: user.id, role: user.role, email: user.email, fullName: user.fullName, roleId: user.roleId, rolePermissions, expiresAt: Date.now() + 24 * 60 * 60 * 1000 });
     res.json({ id: user.id, fullName: user.fullName, email: user.email, role: user.role, roleId: user.roleId, avatar: user.avatar, token, rolePermissions });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
@@ -248,11 +249,20 @@ router.get("/dashboard/summary", async (_req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
 
-router.get("/jobs", async (req, res) => {
+router.get("/jobs", adminAuth, async (req, res) => {
   try {
+    const session = (req as any).adminUser;
+    const isRestricted = session.role !== "superadmin" && session.role !== "admin" && !!session.roleId;
+    const jobScope: string = session.rolePermissions?.jobs?.scope ?? "global";
+
     const { search, status, jobType, workMode, location, category, recruiterId, page = "1", limit = "20", sortBy = "createdAt", sortOrder = "desc" } = req.query as Record<string, string>;
 
     let allJobs = await db.select().from(publishedJobsTable).orderBy(sortOrder === "asc" ? asc(publishedJobsTable.createdAt) : desc(publishedJobsTable.createdAt));
+
+    // Restricted users with "own" scope only see jobs assigned to them.
+    if (isRestricted && jobScope === "own") {
+      allJobs = allJobs.filter(j => j.assignedRecruiterId === session.userId);
+    }
 
     if (search) allJobs = allJobs.filter(j => j.title.toLowerCase().includes(search.toLowerCase()));
     if (status) allJobs = allJobs.filter(j => j.status === status);
@@ -2009,8 +2019,12 @@ router.put("/candidates/:id/password", async (req, res) => {
 // EMPLOYER REQUIREMENTS MODULE
 // ═══════════════════════════════════════════════════════════════════════════
 
-router.get("/requirements", async (req, res) => {
+router.get("/requirements", adminAuth, async (req, res) => {
   try {
+    const session = (req as any).adminUser;
+    const isRestricted = session.role !== "superadmin" && session.role !== "admin" && !!session.roleId;
+    const reqScope: string = session.rolePermissions?.requirements?.scope ?? "global";
+
     const { search, status, priority, employerId, page = "1", limit = "20" } = req.query;
     const conditions: any[] = [];
     if (search) {
@@ -2023,6 +2037,10 @@ router.get("/requirements", async (req, res) => {
     if (status && status !== "all") conditions.push(eq(employerRequirementsTable.status, status as string));
     if (priority && priority !== "all") conditions.push(eq(employerRequirementsTable.priority, priority as string));
     if (employerId) conditions.push(eq(employerRequirementsTable.employerId, Number(employerId)));
+    // Restricted users with "own" scope only see requirements assigned to them.
+    if (isRestricted && reqScope === "own") {
+      conditions.push(eq(employerRequirementsTable.assignedAdminUserId, session.userId));
+    }
 
     const where = conditions.length > 0 ? and(...conditions) : undefined;
     const offset = (Number(page) - 1) * Number(limit);
@@ -2052,8 +2070,9 @@ router.get("/requirements/:id", async (req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
 
-router.post("/requirements", async (req, res) => {
+router.post("/requirements", adminAuth, async (req, res) => {
   try {
+    const session = (req as any).adminUser;
     const {
       employerId, leadId, companyName, companyAddress, contactPerson, contactEmail, contactPhone,
       jobTitle, department, jobCategory, jobSubcategory, numberOfPositions,
@@ -2101,9 +2120,10 @@ router.post("/requirements", async (req, res) => {
       documentIds: documentIds || [],
       adminNotes: adminNotes || null,
       submittedBy: submittedBy || null,
+      assignedAdminUserId: session.userId || null,
     });
 
-    logActivity("requirement", created.id, "created", `Job requirement "${jobTitle}" created for ${companyName}`, undefined, submittedBy);
+    logActivity("requirement", created.id, "created", `Job requirement "${jobTitle}" created for ${companyName}`, session.userId, session.fullName);
     res.json(created);
   } catch (e: any) {
     console.error("Failed query:", e.message || e);
@@ -2519,9 +2539,10 @@ router.get("/leads", adminAuth, async (req, res) => {
     const { search, status, source, city, page = "1", limit = "20", sort = "createdAt", order = "desc" } = req.query as Record<string, string>;
     let leads = await db.select().from(leadsTable).orderBy(order === "asc" ? asc(leadsTable.createdAt) : desc(leadsTable.createdAt));
 
-    // Restricted users (those with a permission role) only see leads assigned to them.
+    // Restricted users: respect the scope set on their role ("own" = only assigned leads, "global" = all leads).
     const isRestricted = session.role !== "superadmin" && session.role !== "admin" && !!session.roleId;
-    if (isRestricted) {
+    const leadsScope: string = session.rolePermissions?.leads?.scope ?? "own"; // default "own" for restricted users
+    if (isRestricted && leadsScope === "own") {
       leads = leads.filter(l => l.assignedAdminUserId === session.userId);
     }
 

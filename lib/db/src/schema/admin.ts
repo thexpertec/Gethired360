@@ -158,6 +158,7 @@ export const employerRequirementsTable = pgTable("employer_requirements", {
   documentIds: jsonb("document_ids").notNull().default([]),
   adminNotes: text("admin_notes"),
   submittedBy: varchar("submitted_by", { length: 255 }),
+  assignedAdminUserId: integer("assigned_admin_user_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
