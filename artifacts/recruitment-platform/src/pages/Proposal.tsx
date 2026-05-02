@@ -876,22 +876,10 @@ export default function Proposal() {
                       {proposal.termsConditions.map((tc: any) => (
                         <div key={tc.id} className="border border-slate-200 rounded-xl p-5 bg-slate-50/60">
                           <p className="text-sm font-bold text-slate-800 mb-3">{tc.name}</p>
-                          <div className="space-y-1.5 text-[15px] text-slate-700 leading-relaxed">
-                            {tc.content.split("\n").map((line: string, i: number) => {
-                              const trimmed = line.trim();
-                              if (!trimmed) return null;
-                              const isBullet = trimmed.startsWith("-") || trimmed.startsWith("•") || trimmed.startsWith("*");
-                              if (isBullet) {
-                                return (
-                                  <div key={i} className="flex items-start gap-2.5">
-                                    <span className="text-primary mt-1.5 text-xs flex-shrink-0">●</span>
-                                    <span>{trimmed.replace(/^[-•*]\s*/, "")}</span>
-                                  </div>
-                                );
-                              }
-                              return <p key={i} className="mb-1">{trimmed}</p>;
-                            })}
-                          </div>
+                          <div
+                            className="prose prose-sm max-w-none text-slate-700 [&_a]:text-primary [&_a]:underline"
+                            dangerouslySetInnerHTML={{ __html: tc.content }}
+                          />
                         </div>
                       ))}
                     </div>

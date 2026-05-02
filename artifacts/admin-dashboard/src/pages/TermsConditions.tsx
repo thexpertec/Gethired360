@@ -5,8 +5,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import RichTextEditor from "@/components/RichTextEditor";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Edit, Trash2, ScrollText, ToggleLeft, ToggleRight } from "lucide-react";
 import {
@@ -142,7 +142,7 @@ export default function TermsConditions() {
                     {t.description && (
                       <p className="text-xs text-muted-foreground mb-1.5">{t.description}</p>
                     )}
-                    <p className="text-xs text-slate-600 line-clamp-3 whitespace-pre-wrap leading-relaxed">{t.content}</p>
+                    <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed">{t.content.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()}</p>
                     <p className="text-[10px] text-muted-foreground/50 mt-2">
                       Last updated {new Date(t.updatedAt).toLocaleDateString()}
                     </p>
@@ -198,14 +198,12 @@ export default function TermsConditions() {
             </div>
             <div className="space-y-1.5">
               <Label>Terms Content <span className="text-destructive">*</span></Label>
-              <Textarea
+              <RichTextEditor
                 value={form.content}
-                onChange={e => setForm(f => ({ ...f, content: e.target.value }))}
-                placeholder="Enter the full terms and conditions text. Lines starting with - • * will be shown as bullet points on the proposal."
-                rows={12}
-                className="font-mono text-sm"
+                onChange={content => setForm(f => ({ ...f, content }))}
+                placeholder="Enter the full terms and conditions text..."
+                minHeight="220px"
               />
-              <p className="text-xs text-muted-foreground">Tip: Lines starting with -, •, or * are rendered as bullet points on the proposal page.</p>
             </div>
             <div className="flex items-center gap-2">
               <input
