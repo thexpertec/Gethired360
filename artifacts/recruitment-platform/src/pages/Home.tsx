@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "wouter";
+import { useCMS } from "@/hooks/useCMS";
 import { SEO } from "@/components/SEO";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
@@ -71,14 +72,16 @@ const HERO_SLIDES = [
 ];
 
 function HeroSlider() {
+  const { cms } = useCMS();
+  const slides = (cms.hero_slides && cms.hero_slides.length > 0) ? cms.hero_slides : HERO_SLIDES;
   const [active, setActive] = useState(0);
 
   useEffect(() => {
-    const t = setInterval(() => setActive(p => (p + 1) % HERO_SLIDES.length), 5000);
+    const t = setInterval(() => setActive(p => (p + 1) % slides.length), 5000);
     return () => clearInterval(t);
-  }, []);
+  }, [slides.length]);
 
-  const slide = HERO_SLIDES[active];
+  const slide = slides[active] || slides[0];
 
   return (
     <section className="relative py-12 lg:py-16 overflow-hidden bg-gradient-to-br from-slate-50 via-white to-green-50/50">
@@ -117,7 +120,7 @@ function HeroSlider() {
 
         {/* Dots */}
         <div className="flex items-center justify-center gap-2 mt-6">
-          {HERO_SLIDES.map((_, i) => (
+          {slides.map((_, i) => (
             <button key={i} onClick={() => setActive(i)} aria-label={`Go to slide ${i + 1}`} className={`h-2 rounded-full transition-all duration-300 ${i === active ? "w-8 bg-primary" : "w-2 bg-slate-300 hover:bg-slate-400"}`} />
           ))}
         </div>
@@ -135,12 +138,14 @@ const BRANDS = [
 ];
 
 function LogoSlider() {
+  const { cms } = useCMS();
+  const brands = (cms.trust_brands && cms.trust_brands.length > 0) ? cms.trust_brands : BRANDS;
   return (
     <section className="py-10 bg-white border-y border-slate-100 overflow-hidden">
       <p className="text-center text-xs font-bold uppercase tracking-widest text-slate-400 mb-6">Trusted by Pakistan's top employers</p>
       <div className="relative">
         <div className="flex gap-12 animate-scroll-x">
-          {[...BRANDS, ...BRANDS].map((name, i) => (
+          {[...brands, ...brands].map((name, i) => (
             <div key={i} className="flex items-center gap-2 shrink-0 px-6 py-3 rounded-xl bg-slate-50 border border-slate-100">
               <Building2 className="w-5 h-5 text-slate-400" />
               <span className="text-sm font-semibold text-slate-500 whitespace-nowrap">{name}</span>

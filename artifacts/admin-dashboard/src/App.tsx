@@ -29,6 +29,7 @@ import Documents from "@/pages/Documents";
 import TermsConditions from "@/pages/TermsConditions";
 import InterviewsReport from "@/pages/InterviewsReport";
 import HiringReport from "@/pages/HiringReport";
+import CMS from "@/pages/CMS";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
@@ -70,6 +71,7 @@ function Router() {
       <Route path="/users"><ProtectedRoute component={Users} /></Route>
       <Route path="/reports/interviews"><ProtectedRoute component={InterviewsReport} /></Route>
       <Route path="/reports/hiring"><ProtectedRoute component={HiringReport} /></Route>
+      <Route path="/cms"><ProtectedRoute component={CMS} /></Route>
       <Route component={NotFound} />
     </Switch>
   );

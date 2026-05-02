@@ -9,6 +9,7 @@ import employersRouter from "./employers";
 import webhooksRouter from "./webhooks";
 import inboxRouter from "./inbox";
 import publicRouter from "./public";
+import cmsRouter from "./cms";
 
 const router: IRouter = Router();
 
@@ -22,5 +23,6 @@ router.use("/employers", employersRouter);
 router.use("/webhooks", webhooksRouter);
 router.use("/inbox", inboxRouter);
 router.use("/public", publicRouter);
+router.use("/cms", cmsRouter);
 
 export default router;

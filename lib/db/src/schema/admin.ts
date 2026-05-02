@@ -272,6 +272,15 @@ export const candidateCallLogsTable = pgTable("candidate_call_logs", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+export const cmsSettingsTable = pgTable("cms_settings", {
+  id: serial("id").primaryKey(),
+  key: varchar("key", { length: 255 }).notNull().unique(),
+  value: text("value"),
+  label: varchar("label", { length: 255 }),
+  section: varchar("section", { length: 100 }),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
 export const insertAdminUserSchema = createInsertSchema(adminUsersTable).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertJobCategorySchema = createInsertSchema(jobCategoriesTable).omit({ id: true, createdAt: true });
 export const insertActivityLogSchema = createInsertSchema(activityLogsTable).omit({ id: true, createdAt: true });

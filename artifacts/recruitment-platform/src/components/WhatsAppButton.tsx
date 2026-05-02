@@ -1,5 +1,8 @@
+import { useCMS } from "@/hooks/useCMS";
+
 export function WhatsAppButton() {
-  const phone = "923334199233";
+  const { cms } = useCMS();
+  const phone = cms.general?.whatsapp || "923334199233";
   const message = encodeURIComponent("Hi, I'd like to know more about GetHired360!");
   const url = `https://wa.me/${phone}?text=${message}`;
 

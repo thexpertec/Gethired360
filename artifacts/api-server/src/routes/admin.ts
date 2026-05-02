@@ -38,6 +38,7 @@ import {
   policyDocumentsTable,
   termsConditionsTable,
   candidateCallLogsTable,
+  cmsSettingsTable,
 } from "@workspace/db";
 import { eq, and, like, or, sql, desc, asc, count, inArray, isNotNull } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -3723,6 +3724,45 @@ router.delete("/documents/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     await db.delete(policyDocumentsTable).where(eq(policyDocumentsTable.id, id));
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+// ─── CMS SETTINGS ─────────────────────────────────────────────────────────────
+router.get("/cms", adminAuth, async (_req, res) => {
+  try {
+    const settings = await db.select().from(cmsSettingsTable);
+    const result: Record<string, any> = {};
+    for (const s of settings) {
+      try { result[s.key] = JSON.parse(s.value || "null"); }
+      catch { result[s.key] = s.value; }
+    }
+    res.json(result);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/cms/:key", adminAuth, async (req, res) => {
+  try {
+    const { key } = req.params;
+    const { value } = req.body;
+    const strValue = typeof value === "string" ? value : JSON.stringify(value);
+    const [setting] = await db.insert(cmsSettingsTable)
+      .values({ key, value: strValue, updatedAt: new Date() })
+      .onConflictDoUpdate({ target: cmsSettingsTable.key, set: { value: strValue, updatedAt: new Date() } })
+      .returning();
+    res.json(setting);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/cms/bulk", adminAuth, async (req, res) => {
+  try {
+    const { settings } = req.body;
+    for (const [key, value] of Object.entries(settings || {})) {
+      const strValue = typeof value === "string" ? value : JSON.stringify(value);
+      await db.insert(cmsSettingsTable)
+        .values({ key, value: strValue, updatedAt: new Date() })
+        .onConflictDoUpdate({ target: cmsSettingsTable.key, set: { value: strValue, updatedAt: new Date() } });
+    }
     res.json({ success: true });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });

@@ -1,9 +1,17 @@
 import { useState } from "react";
 import { Link } from "wouter";
+import { useCMS } from "@/hooks/useCMS";
 import { SEO } from "@/components/SEO";
 import { ArrowLeft, Mail, Phone, MapPin, Clock, Send, CheckCircle2 } from "lucide-react";
 
 export default function ContactUs() {
+  const { cms } = useCMS();
+  const g = cms.general || {};
+  const phone1 = g.phone1 || "0325 5088848";
+  const phone2 = g.phone2 || "0326 5088848";
+  const email = g.email || "info@gethired360.com";
+  const address1 = g.address1 || "Islamabad, Pakistan";
+  const address2 = g.address2 || "Hull, UK";
   const [submitted, setSubmitted] = useState(false);
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
   const s = (k: string, v: string) => setForm(p => ({ ...p, [k]: v }));
@@ -42,8 +50,8 @@ export default function ContactUs() {
                   </div>
                   <div>
                     <p className="text-sm font-medium text-slate-800">Phone</p>
-                    <p className="text-sm text-slate-500">0325 5088848</p>
-                    <p className="text-sm text-slate-500">0326 5088848</p>
+                    <p className="text-sm text-slate-500">{phone1}</p>
+                    <p className="text-sm text-slate-500">{phone2}</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
@@ -52,7 +60,7 @@ export default function ContactUs() {
                   </div>
                   <div>
                     <p className="text-sm font-medium text-slate-800">Email</p>
-                    <a href="mailto:info@gethired360.com" className="text-sm text-primary hover:underline">info@gethired360.com</a>
+                    <a href={`mailto:${email}`} className="text-sm text-primary hover:underline">{email}</a>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
@@ -61,8 +69,8 @@ export default function ContactUs() {
                   </div>
                   <div>
                     <p className="text-sm font-medium text-slate-800">Offices</p>
-                    <p className="text-sm text-slate-500">Islamabad, Pakistan</p>
-                    <p className="text-sm text-slate-500">Hull, UK</p>
+                    <p className="text-sm text-slate-500">{address1}</p>
+                    <p className="text-sm text-slate-500">{address2}</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">

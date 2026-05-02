@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { useCMS } from "@/hooks/useCMS";
 import { SEO } from "@/components/SEO";
 import { LeadInquiryDialog } from "@/components/LeadInquiryDialog";
 import {
@@ -90,13 +91,16 @@ function Hero() {
 /* ─────────────────────────────────────────────────────────────────────────── */
 /*  STATS BAR                                                                 */
 /* ─────────────────────────────────────────────────────────────────────────── */
+const DEFAULT_STATS = [
+  { value: "80,000+", label: "Verified candidates in our network" },
+  { value: "48 hr", label: "Average time to first shortlist" },
+  { value: "92%", label: "Long-term retention of placed talent" },
+  { value: "150+", label: "Companies hire with us every year" },
+];
+
 function StatsBar() {
-  const stats = [
-    { value: "80,000+", label: "Verified candidates in our network" },
-    { value: "48 hr", label: "Average time to first shortlist" },
-    { value: "92%", label: "Long-term retention of placed talent" },
-    { value: "150+", label: "Companies hire with us every year" },
-  ];
+  const { cms } = useCMS();
+  const stats = (cms.stats && cms.stats.length > 0) ? cms.stats : DEFAULT_STATS;
   return (
     <section className="bg-slate-900 py-12 sm:py-14">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 grid grid-cols-2 md:grid-cols-4 gap-8">
@@ -283,12 +287,15 @@ function SmartFeatures() {
 /* ─────────────────────────────────────────────────────────────────────────── */
 /*  TESTIMONIALS                                                              */
 /* ─────────────────────────────────────────────────────────────────────────── */
+const DEFAULT_QUOTES = [
+  { name: "Adnan R.", title: "Founder, FinTech Startup", quote: "We needed a senior backend engineer in two weeks. GetHired360 sent us five strong candidates in 72 hours — we hired one of them and he's still our tech lead today." },
+  { name: "Sara M.", title: "HR Head, E-commerce Group", quote: "Their HR-led interviews saved my team an entire month of work. The shortlisted candidates were already pre-screened and salary-aligned. Phenomenal experience." },
+  { name: "Imran K.", title: "CEO, Logistics Firm", quote: "I tried three other agencies before. GetHired360 is the first one that actually understood my business. The replacement guarantee gave me confidence to commit." },
+];
+
 function Testimonials() {
-  const quotes = [
-    { name: "Adnan R.", title: "Founder, FinTech Startup", quote: "We needed a senior backend engineer in two weeks. GetHired360 sent us five strong candidates in 72 hours — we hired one of them and he's still our tech lead today." },
-    { name: "Sara M.", title: "HR Head, E-commerce Group", quote: "Their HR-led interviews saved my team an entire month of work. The shortlisted candidates were already pre-screened and salary-aligned. Phenomenal experience." },
-    { name: "Imran K.", title: "CEO, Logistics Firm", quote: "I tried three other agencies before. GetHired360 is the first one that actually understood my business. The replacement guarantee gave me confidence to commit." },
-  ];
+  const { cms } = useCMS();
+  const quotes = (cms.testimonials && cms.testimonials.length > 0) ? cms.testimonials : DEFAULT_QUOTES;
   return (
     <section className="py-20 bg-white">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">

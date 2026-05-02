@@ -208,6 +208,9 @@ export const api = {
   updateCandidateCallLog: (logId: number, data: any) => request(`/call-logs/${logId}`, { method: "PUT", body: JSON.stringify(data) }),
   deleteCandidateCallLog: (logId: number) => request(`/call-logs/${logId}`, { method: "DELETE" }),
 
+  getCmsSettings: () => request("/cms"),
+  bulkUpdateCms: (settings: Record<string, any>) => request("/cms/bulk", { method: "POST", body: JSON.stringify({ settings }) }),
+
   // ─── Inbox / Channels ────────────────────────────────────────────────────
   getInboxConversations: (params: { channel?: string; status?: string; search?: string } = {}) => {
     const q = new URLSearchParams();

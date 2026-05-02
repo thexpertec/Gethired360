@@ -1,5 +1,6 @@
 import { Link } from "wouter";
 import { Facebook, Instagram, Phone, Mail, MapPinned } from "lucide-react";
+import { useCMS } from "@/hooks/useCMS";
 
 function getStoredCandidate(): { id: number; name: string } | null {
   try {
@@ -21,6 +22,14 @@ function getStoredEmployer(): { id: number } | null {
 export function Footer() {
   const stored = getStoredCandidate();
   const employerStored = getStoredEmployer();
+  const { cms } = useCMS();
+  const g = cms.general || {};
+  const phone1 = g.phone1 || "0325 5088848";
+  const phone2 = g.phone2 || "0326 5088848";
+  const email = g.email || "info@gethired360.com";
+  const address1 = g.address1 || "Islamabad, Pakistan";
+  const address2 = g.address2 || "Hull, UK";
+  const tagline = g.tagline || "Pakistan's intelligent recruitment platform connecting top talent with leading employers.";
 
   return (
     <footer className="bg-slate-900 text-white pt-16 pb-24">
@@ -30,7 +39,7 @@ export function Footer() {
             <div className="flex items-center gap-2 mb-4">
               <img src={`${import.meta.env.BASE_URL}images/logo.png`} alt="GetHired360" className="h-12 brightness-0 invert" />
             </div>
-            <p className="text-sm text-slate-400 leading-relaxed">Pakistan's intelligent recruitment platform connecting top talent with leading employers.</p>
+            <p className="text-sm text-slate-400 leading-relaxed">{tagline}</p>
           </div>
 
           <div>
@@ -66,10 +75,10 @@ export function Footer() {
           <div>
             <h4 className="font-semibold text-white mb-4">Contact Info</h4>
             <ul className="space-y-3 text-sm text-slate-400">
-              <li className="flex items-start gap-2"><Phone className="w-4 h-4 mt-0.5 text-primary shrink-0" /><span>0325 5088848<br/>0326 5088848</span></li>
-              <li className="flex items-start gap-2"><Mail className="w-4 h-4 mt-0.5 text-primary shrink-0" /><a href="mailto:info@gethired360.com" className="hover:text-primary transition-colors">info@gethired360.com</a></li>
-              <li className="flex items-start gap-2"><MapPinned className="w-4 h-4 mt-0.5 text-primary shrink-0" /><span>Islamabad, Pakistan</span></li>
-              <li className="flex items-start gap-2"><MapPinned className="w-4 h-4 mt-0.5 text-primary shrink-0" /><span>Hull, UK</span></li>
+              <li className="flex items-start gap-2"><Phone className="w-4 h-4 mt-0.5 text-primary shrink-0" /><span>{phone1}<br/>{phone2}</span></li>
+              <li className="flex items-start gap-2"><Mail className="w-4 h-4 mt-0.5 text-primary shrink-0" /><a href={`mailto:${email}`} className="hover:text-primary transition-colors">{email}</a></li>
+              <li className="flex items-start gap-2"><MapPinned className="w-4 h-4 mt-0.5 text-primary shrink-0" /><span>{address1}</span></li>
+              <li className="flex items-start gap-2"><MapPinned className="w-4 h-4 mt-0.5 text-primary shrink-0" /><span>{address2}</span></li>
             </ul>
           </div>
         </div>

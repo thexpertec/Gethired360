@@ -1,8 +1,15 @@
 import { Link } from "wouter";
 import { CheckCircle, ArrowRight, Star, Clock, Shield, Users, Zap, FileCheck, Award, Phone } from "lucide-react";
 import { SEO } from "@/components/SEO";
+import { useCMS } from "@/hooks/useCMS";
 
-const PACKAGES = [
+const PACKAGE_STYLES = [
+  { color: "from-slate-50 to-white", border: "border-slate-200", badge: "bg-slate-100 text-slate-700" },
+  { color: "from-primary/5 to-white", border: "border-primary/30", badge: "bg-primary/10 text-primary" },
+  { color: "from-amber-50/60 to-white", border: "border-amber-200", badge: "bg-amber-100 text-amber-800" },
+];
+
+const DEFAULT_PACKAGES = [
   {
     name: "Starter Hiring Plan",
     price: "PKR 10,000",
@@ -78,6 +85,11 @@ const STEPS = [
 ];
 
 export default function Services() {
+  const { cms } = useCMS();
+  const packages = ((cms.packages && cms.packages.length > 0) ? cms.packages : DEFAULT_PACKAGES).map(
+    (pkg: any, i: number) => ({ ...pkg, ...(PACKAGE_STYLES[i] || PACKAGE_STYLES[0]) })
+  );
+
   return (
     <div className="bg-white">
       <SEO
@@ -120,7 +132,7 @@ export default function Services() {
             <p className="mt-3 text-slate-500 max-w-xl mx-auto">Choose the plan that fits your hiring needs. From quick CV delivery to fully managed recruitment.</p>
           </div>
           <div className="grid md:grid-cols-3 gap-6 lg:gap-8">
-            {PACKAGES.map((pkg, i) => (
+            {packages.map((pkg, i) => (
               <div
                 key={i}
                 className={`relative rounded-2xl border-2 ${pkg.border} bg-gradient-to-b ${pkg.color} p-6 flex flex-col transition-all hover:shadow-xl hover:-translate-y-1 duration-300`}
