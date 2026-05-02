@@ -259,6 +259,19 @@ export const termsConditionsTable = pgTable("terms_conditions", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
+export const candidateCallLogsTable = pgTable("candidate_call_logs", {
+  id: serial("id").primaryKey(),
+  candidateId: integer("candidate_id").notNull().references(() => candidateProfilesTable.id, { onDelete: "cascade" }),
+  callDate: timestamp("call_date").notNull().defaultNow(),
+  duration: varchar("duration", { length: 50 }),
+  outcome: varchar("outcome", { length: 100 }),
+  notes: text("notes"),
+  nextCallDate: timestamp("next_call_date"),
+  nextCallNotes: text("next_call_notes"),
+  calledBy: varchar("called_by", { length: 255 }),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export const insertAdminUserSchema = createInsertSchema(adminUsersTable).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertJobCategorySchema = createInsertSchema(jobCategoriesTable).omit({ id: true, createdAt: true });
 export const insertActivityLogSchema = createInsertSchema(activityLogsTable).omit({ id: true, createdAt: true });
