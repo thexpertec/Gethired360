@@ -109,6 +109,7 @@ interface FormData {
   paymentStatus: string;
   payments: { amount: number; date: string; method: string; reference: string; notes: string; status?: string }[];
   documentIds: number[];
+  termsConditionsIds: number[];
   adminNotes: string;
 }
 
@@ -121,7 +122,7 @@ const DEFAULT_FORM: FormData = {
   salaryMin: 0, salaryMax: 0, salaryNegotiable: false, joiningDate: "",
   jobDescription: "", responsibilities: "", additionalRequirements: "", benefits: "",
   priority: "normal", termsAndConditions: "", selectedPackage: "", proposedCharges: 0, chargesType: "per_hire",
-  chargesNotes: "", paymentStatus: "unpaid", payments: [], documentIds: [], adminNotes: "",
+  chargesNotes: "", paymentStatus: "unpaid", payments: [], documentIds: [], termsConditionsIds: [], adminNotes: "",
 };
 
 export default function Requirements() {
@@ -154,6 +155,11 @@ export default function Requirements() {
   const { data: allDocuments = [] } = useQuery({
     queryKey: ["documents-list"],
     queryFn: () => api.getDocuments(),
+  });
+
+  const { data: allTCTemplates = [] } = useQuery({
+    queryKey: ["terms-conditions"],
+    queryFn: () => api.getTermsConditions(),
   });
 
   const { data: requirementsData, isLoading } = useQuery({
@@ -267,6 +273,7 @@ export default function Requirements() {
       paymentStatus: req.paymentStatus || "unpaid",
       payments: req.payments || [],
       documentIds: req.documentIds || [],
+      termsConditionsIds: req.termsConditionsIds || [],
       adminNotes: req.adminNotes || "",
     });
     setEditingId(req.id);
@@ -542,8 +549,39 @@ export default function Requirements() {
         <SectionCard title="Terms & Charges" icon={Shield} sectionKey="terms" expanded={expandedSections.has("terms")} onToggle={toggleSection}>
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <Label>Terms & Conditions</Label>
-              <Textarea value={form.termsAndConditions} onChange={e => set("termsAndConditions", e.target.value)} placeholder="Terms and conditions agreed with the employer..." rows={4} />
+              <Label>Attach T&amp;C Templates</Label>
+              <p className="text-xs text-muted-foreground">Select pre-created Terms &amp; Conditions templates to display on the proposal.</p>
+              {allTCTemplates.filter((t: any) => t.isActive).length === 0 ? (
+                <p className="text-xs text-muted-foreground italic py-2">No active T&amp;C templates. Create them in the T&amp;C Templates section first.</p>
+              ) : (
+                <div className="space-y-2 max-h-48 overflow-y-auto border rounded-lg p-3 bg-slate-50/50">
+                  {allTCTemplates.filter((t: any) => t.isActive).map((tc: any) => {
+                    const isChecked = form.termsConditionsIds.includes(tc.id);
+                    return (
+                      <label key={tc.id} className="flex items-start gap-3 cursor-pointer hover:bg-white p-2 rounded-lg transition-colors">
+                        <input type="checkbox" checked={isChecked} onChange={() => {
+                          set("termsConditionsIds", isChecked
+                            ? form.termsConditionsIds.filter((id: number) => id !== tc.id)
+                            : [...form.termsConditionsIds, tc.id]);
+                        }} className="mt-0.5 w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary" />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-slate-800">{tc.name}</p>
+                          {tc.description && <p className="text-xs text-muted-foreground">{tc.description}</p>}
+                          <p className="text-xs text-slate-500 line-clamp-1 mt-0.5">{tc.content.substring(0, 120)}...</p>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+              {form.termsConditionsIds.length > 0 && (
+                <p className="text-xs text-primary font-medium">{form.termsConditionsIds.length} T&amp;C template(s) selected</p>
+              )}
+            </div>
+            <Separator />
+            <div className="space-y-1.5">
+              <Label>Additional Terms &amp; Conditions (Free Text)</Label>
+              <Textarea value={form.termsAndConditions} onChange={e => set("termsAndConditions", e.target.value)} placeholder="Any extra terms specific to this requirement..." rows={4} />
             </div>
             <Separator />
             <h4 className="text-xs font-semibold text-slate-500 uppercase">Recruitment Package</h4>
@@ -1039,9 +1077,20 @@ function DetailView({ data, onBack, onEdit, onConvert, onStatusChange, isConvert
                 )}
               </div>
             )}
+            {data.termsConditions && data.termsConditions.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-xs text-muted-foreground mb-1">Attached T&amp;C Templates</p>
+                {data.termsConditions.map((tc: any) => (
+                  <div key={tc.id} className="bg-slate-50 border rounded-lg p-3">
+                    <p className="text-xs font-semibold text-slate-700 mb-1">{tc.name}</p>
+                    <p className="text-xs text-slate-600 whitespace-pre-wrap line-clamp-4">{tc.content}</p>
+                  </div>
+                ))}
+              </div>
+            )}
             {data.termsAndConditions && (
               <div>
-                <p className="text-xs text-muted-foreground mb-1">Terms & Conditions</p>
+                <p className="text-xs text-muted-foreground mb-1">Additional Terms &amp; Conditions</p>
                 <p className="text-sm whitespace-pre-wrap">{data.termsAndConditions}</p>
               </div>
             )}

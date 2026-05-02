@@ -848,7 +848,7 @@ export default function Proposal() {
               )}
             </section>
 
-            {(proposal.termsAndConditions || proposal.selectedPackage) && (
+            {(proposal.termsAndConditions || proposal.selectedPackage || (proposal.termsConditions && proposal.termsConditions.length > 0)) && (
               <section>
                 <SectionHeading icon={Shield} title="Terms & Charges" />
                 <div className="space-y-5">
@@ -871,9 +871,35 @@ export default function Proposal() {
                     );
                   })()}
 
+                  {proposal.termsConditions && proposal.termsConditions.length > 0 && (
+                    <div className="space-y-4">
+                      {proposal.termsConditions.map((tc: any) => (
+                        <div key={tc.id} className="border border-slate-200 rounded-xl p-5 bg-slate-50/60">
+                          <p className="text-sm font-bold text-slate-800 mb-3">{tc.name}</p>
+                          <div className="space-y-1.5 text-[15px] text-slate-700 leading-relaxed">
+                            {tc.content.split("\n").map((line: string, i: number) => {
+                              const trimmed = line.trim();
+                              if (!trimmed) return null;
+                              const isBullet = trimmed.startsWith("-") || trimmed.startsWith("•") || trimmed.startsWith("*");
+                              if (isBullet) {
+                                return (
+                                  <div key={i} className="flex items-start gap-2.5">
+                                    <span className="text-primary mt-1.5 text-xs flex-shrink-0">●</span>
+                                    <span>{trimmed.replace(/^[-•*]\s*/, "")}</span>
+                                  </div>
+                                );
+                              }
+                              return <p key={i} className="mb-1">{trimmed}</p>;
+                            })}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
                   {proposal.termsAndConditions && (
                     <div>
-                      <p className="text-sm font-semibold text-slate-600 mb-3">Terms &amp; Conditions</p>
+                      <p className="text-sm font-semibold text-slate-600 mb-3">Additional Terms &amp; Conditions</p>
                       <div className="space-y-1.5 text-[15px] text-slate-700 leading-relaxed">
                         {proposal.termsAndConditions.split("\n").map((line: string, i: number) => {
                           const trimmed = line.trim();

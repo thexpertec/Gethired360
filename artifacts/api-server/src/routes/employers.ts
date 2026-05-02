@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { employersTable, employerRequirementsTable, proposalCommentsTable, masterSkillCategoriesTable, masterSkillSubcategoriesTable, masterSkillsTable, policyDocumentsTable, employerPasswordResetTokensTable } from "@workspace/db/schema";
+import { employersTable, employerRequirementsTable, proposalCommentsTable, masterSkillCategoriesTable, masterSkillSubcategoriesTable, masterSkillsTable, policyDocumentsTable, termsConditionsTable, employerPasswordResetTokensTable } from "@workspace/db/schema";
 import crypto from "crypto";
 import { eq, desc, and, inArray } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -317,8 +317,21 @@ router.get("/proposal/:id", async (req, res) => {
       );
     }
 
+    let termsConditions: any[] = [];
+    const tcIds = (requirement.termsConditionsIds as number[]) || [];
+    if (tcIds.length > 0) {
+      termsConditions = await db.select({
+        id: termsConditionsTable.id,
+        name: termsConditionsTable.name,
+        description: termsConditionsTable.description,
+        content: termsConditionsTable.content,
+      }).from(termsConditionsTable).where(
+        and(inArray(termsConditionsTable.id, tcIds), eq(termsConditionsTable.isActive, true))
+      );
+    }
+
     const { adminNotes, ...publicData } = requirement;
-    res.json({ ...publicData, employer, documents });
+    res.json({ ...publicData, employer, documents, termsConditions });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
 

@@ -36,6 +36,7 @@ import {
   leadCallLogsTable,
   rolesTable,
   policyDocumentsTable,
+  termsConditionsTable,
 } from "@workspace/db";
 import { eq, and, like, or, sql, desc, asc, count, inArray, isNotNull } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -2066,7 +2067,13 @@ router.get("/requirements/:id", async (req, res) => {
       employer = emp || null;
     }
 
-    res.json({ ...req_item, employer });
+    let termsConditions: any[] = [];
+    const tcIds = (req_item.termsConditionsIds as number[]) || [];
+    if (tcIds.length > 0) {
+      termsConditions = await db.select().from(termsConditionsTable).where(inArray(termsConditionsTable.id, tcIds));
+    }
+
+    res.json({ ...req_item, employer, termsConditions });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
 
@@ -2081,7 +2088,7 @@ router.post("/requirements", adminAuth, async (req, res) => {
       preferredCertifications, salaryMin, salaryMax, salaryNegotiable,
       joiningDate, jobDescription, responsibilities, additionalRequirements,
       benefits, priority, termsAndConditions, proposedCharges, chargesType,
-      chargesNotes, paymentStatus, payments, documentIds, adminNotes, submittedBy,
+      chargesNotes, paymentStatus, payments, documentIds, termsConditionsIds, adminNotes, submittedBy,
     } = req.body;
 
     if (!jobTitle || !companyName) {
@@ -2118,6 +2125,7 @@ router.post("/requirements", adminAuth, async (req, res) => {
       paymentStatus: paymentStatus || "unpaid",
       payments: payments || [],
       documentIds: documentIds || [],
+      termsConditionsIds: termsConditionsIds || [],
       adminNotes: adminNotes || null,
       submittedBy: submittedBy || null,
       assignedAdminUserId: session.userId || null,
@@ -2144,7 +2152,7 @@ router.put("/requirements/:id", async (req, res) => {
       "preferredCertifications", "salaryMin", "salaryMax", "salaryNegotiable",
       "joiningDate", "jobDescription", "responsibilities", "additionalRequirements",
       "benefits", "status", "priority", "termsAndConditions", "proposedCharges",
-      "chargesType", "chargesNotes", "paymentStatus", "payments", "selectedPackage", "jobStage", "documentIds", "adminNotes", "submittedBy",
+      "chargesType", "chargesNotes", "paymentStatus", "payments", "selectedPackage", "jobStage", "documentIds", "termsConditionsIds", "adminNotes", "submittedBy",
     ];
     fields.forEach(f => { if (req.body[f] !== undefined) updates[f] = req.body[f]; });
     if (updates.employerId === 0 || updates.employerId === "") updates.employerId = null;
@@ -3574,6 +3582,47 @@ router.delete("/roles/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     await db.delete(rolesTable).where(eq(rolesTable.id, id));
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/terms-conditions", async (req, res) => {
+  try {
+    const items = await db.select().from(termsConditionsTable).orderBy(desc(termsConditionsTable.createdAt));
+    res.json(items);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/terms-conditions", async (req, res) => {
+  try {
+    const { name, description, content, isActive } = req.body;
+    if (!name || !content) return res.status(400).json({ error: "Name and content are required" });
+    const [item] = await db.insert(termsConditionsTable).values({
+      name, description: description || null, content, isActive: isActive !== false,
+    }).returning();
+    res.json(item);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/terms-conditions/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const { name, description, content, isActive } = req.body;
+    const fields: any = { updatedAt: new Date() };
+    if (name !== undefined) fields.name = name;
+    if (description !== undefined) fields.description = description;
+    if (content !== undefined) fields.content = content;
+    if (isActive !== undefined) fields.isActive = isActive;
+    const [item] = await db.update(termsConditionsTable).set(fields).where(eq(termsConditionsTable.id, id)).returning();
+    if (!item) return res.status(404).json({ error: "Template not found" });
+    res.json(item);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.delete("/terms-conditions/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    await db.delete(termsConditionsTable).where(eq(termsConditionsTable.id, id));
     res.json({ success: true });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });

@@ -198,6 +198,11 @@ export const api = {
   updateDocument: (id: number, data: any) => request(`/documents/${id}`, { method: "PUT", body: JSON.stringify(data) }),
   deleteDocument: (id: number) => request(`/documents/${id}`, { method: "DELETE" }),
 
+  getTermsConditions: () => request("/terms-conditions"),
+  createTermsCondition: (data: any) => request("/terms-conditions", { method: "POST", body: JSON.stringify(data) }),
+  updateTermsCondition: (id: number, data: any) => request(`/terms-conditions/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  deleteTermsCondition: (id: number) => request(`/terms-conditions/${id}`, { method: "DELETE" }),
+
   // ─── Inbox / Channels ────────────────────────────────────────────────────
   getInboxConversations: (params: { channel?: string; status?: string; search?: string } = {}) => {
     const q = new URLSearchParams();

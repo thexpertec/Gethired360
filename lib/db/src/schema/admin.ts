@@ -156,6 +156,7 @@ export const employerRequirementsTable = pgTable("employer_requirements", {
   selectedPackage: varchar("selected_package", { length: 100 }),
   jobStage: varchar("job_stage", { length: 50 }).notNull().default("requirement"),
   documentIds: jsonb("document_ids").notNull().default([]),
+  termsConditionsIds: jsonb("terms_conditions_ids").notNull().default([]),
   adminNotes: text("admin_notes"),
   submittedBy: varchar("submitted_by", { length: 255 }),
   assignedAdminUserId: integer("assigned_admin_user_id"),
@@ -244,6 +245,16 @@ export const policyDocumentsTable = pgTable("policy_documents", {
   category: varchar("category", { length: 100 }).default("general"),
   isActive: boolean("is_active").notNull().default(true),
   sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const termsConditionsTable = pgTable("terms_conditions", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  description: text("description"),
+  content: text("content").notNull(),
+  isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
