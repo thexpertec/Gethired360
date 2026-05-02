@@ -222,32 +222,129 @@ router.get("/recruiters", async (_req, res) => {
 
 router.get("/dashboard/summary", async (_req, res) => {
   try {
-    const allJobs = await db.select().from(publishedJobsTable);
-    const totalApps = await db.select({ count: count() }).from(jobApplicationsTable);
     const now = new Date();
     const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
     const sevenDaysFromNow = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
 
+    // ── Jobs ────────────────────────────────────────────────────────────────
+    const allJobs = await db.select({
+      id: publishedJobsTable.id, title: publishedJobsTable.title,
+      company: publishedJobsTable.company, status: publishedJobsTable.status,
+      createdAt: publishedJobsTable.createdAt, applicationDeadline: publishedJobsTable.applicationDeadline,
+    }).from(publishedJobsTable);
     const draft = allJobs.filter(j => j.status === "draft").length;
     const open = allJobs.filter(j => j.status === "open" || j.status === "active").length;
     const closed = allJobs.filter(j => j.status === "closed").length;
     const closingSoon = allJobs.filter(j => j.applicationDeadline && new Date(j.applicationDeadline) <= sevenDaysFromNow && new Date(j.applicationDeadline) > now && (j.status === "open" || j.status === "active")).length;
     const recentlyPosted = allJobs.filter(j => j.createdAt >= thirtyDaysAgo).length;
 
-    const shortlisted = await db.select({ count: count() }).from(jobApplicationsTable).where(eq(jobApplicationsTable.status, "shortlisted"));
-    const hired = await db.select({ count: count() }).from(jobApplicationsTable).where(eq(jobApplicationsTable.status, "hired"));
+    // ── Applications ────────────────────────────────────────────────────────
+    const allApps = await db.select({
+      id: jobApplicationsTable.id, jobId: jobApplicationsTable.jobId,
+      status: jobApplicationsTable.status, createdAt: jobApplicationsTable.createdAt,
+    }).from(jobApplicationsTable);
+    const shortlistedCount = allApps.filter(a => a.status === "shortlisted" || a.status === "interview").length;
+    const hiredCount = allApps.filter(a => a.status === "hired").length;
+    const hireRate = allApps.length > 0 ? Math.round((hiredCount / allApps.length) * 100) : 0;
+
+    // Monthly application trend (last 6 months)
+    const monthlyAppsMap: Record<string, { month: string; applications: number; hired: number }> = {};
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      monthlyAppsMap[key] = { month: d.toLocaleString("en", { month: "short" }), applications: 0, hired: 0 };
+    }
+    allApps.forEach(a => {
+      const d = new Date(a.createdAt);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      if (monthlyAppsMap[key]) {
+        monthlyAppsMap[key].applications++;
+        if (a.status === "hired") monthlyAppsMap[key].hired++;
+      }
+    });
+    const monthlyAppsTrend = Object.values(monthlyAppsMap);
+
+    // Top jobs by applications
+    const appsByJobId: Record<number, number> = {};
+    allApps.forEach(a => { appsByJobId[a.jobId] = (appsByJobId[a.jobId] || 0) + 1; });
+    const topJobs = Object.entries(appsByJobId)
+      .sort((a, b) => b[1] - a[1]).slice(0, 5)
+      .map(([idStr, appCount]) => {
+        const job = allJobs.find(j => j.id === parseInt(idStr));
+        return job ? { id: job.id, title: job.title, company: job.company, applications: appCount, status: job.status } : null;
+      }).filter(Boolean);
+
+    // ── Candidates ──────────────────────────────────────────────────────────
+    const allCandidates = await db.select({
+      id: candidateProfilesTable.id, createdAt: candidateProfilesTable.createdAt,
+    }).from(candidateProfilesTable);
+    const candidatesThisMonth = allCandidates.filter(c => new Date(c.createdAt) >= thirtyDaysAgo).length;
+    const candidatesThisWeek = allCandidates.filter(c => new Date(c.createdAt) >= sevenDaysAgo).length;
+
+    // Monthly candidate registrations (last 6 months)
+    const monthlyCandMap: Record<string, { month: string; candidates: number }> = {};
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      monthlyCandMap[key] = { month: d.toLocaleString("en", { month: "short" }), candidates: 0 };
+    }
+    allCandidates.forEach(c => {
+      const d = new Date(c.createdAt);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      if (monthlyCandMap[key]) monthlyCandMap[key].candidates++;
+    });
+    const monthlyCandidatesTrend = Object.values(monthlyCandMap);
+
+    // ── Leads ───────────────────────────────────────────────────────────────
+    const allLeads = await db.select({
+      id: leadsTable.id, status: leadsTable.status, source: leadsTable.source,
+      createdAt: leadsTable.createdAt, isIrrelevant: leadsTable.isIrrelevant,
+    }).from(leadsTable);
+    const activeLeads = allLeads.filter(l => !l.isIrrelevant);
+    const leadsByStatus: Record<string, number> = {};
+    activeLeads.forEach(l => { leadsByStatus[l.status] = (leadsByStatus[l.status] || 0) + 1; });
+    const leadsWon = leadsByStatus["Won"] || 0;
+    const leadsLost = leadsByStatus["Lost"] || 0;
+    const leadsThisMonth = activeLeads.filter(l => new Date(l.createdAt) >= thirtyDaysAgo).length;
+    const leadConversionRate = activeLeads.length > 0 ? Math.round((leadsWon / activeLeads.length) * 100) : 0;
+    const leadsBySource = Object.entries(
+      activeLeads.reduce((acc: Record<string, number>, l) => { if (l.source) acc[l.source] = (acc[l.source] || 0) + 1; return acc; }, {})
+    ).sort((a, b) => (b[1] as number) - (a[1] as number)).slice(0, 6).map(([source, count]) => ({ source, count }));
+    const LEAD_STATUSES = ["New", "Contacted", "Qualified", "Proposal", "Negotiation", "Won", "Lost"];
+    const leadPipelineChart = LEAD_STATUSES.map(s => ({ status: s, count: leadsByStatus[s] || 0 }));
+
+    // ── Requirements / Proposals ────────────────────────────────────────────
+    const allRequirements = await db.select({
+      id: employerRequirementsTable.id, status: employerRequirementsTable.status,
+      selectedPackage: employerRequirementsTable.selectedPackage, createdAt: employerRequirementsTable.createdAt,
+    }).from(employerRequirementsTable);
+    const requirementsConverted = allRequirements.filter(r => r.status === "converted").length;
+    const packageCounts: Record<string, number> = {};
+    allRequirements.forEach(r => { if (r.selectedPackage) packageCounts[r.selectedPackage] = (packageCounts[r.selectedPackage] || 0) + 1; });
+    const packageChart = [
+      { name: "Starter", value: packageCounts["starter"] || 0, color: "#64748b" },
+      { name: "Professional", value: packageCounts["professional"] || 0, color: "#16a34a" },
+      { name: "Premium", value: packageCounts["premium"] || 0, color: "#f59e0b" },
+    ];
+
+    // ── Recent Activity ─────────────────────────────────────────────────────
+    const recentActivity = await db.select({
+      id: activityLogsTable.id, action: activityLogsTable.action,
+      description: activityLogsTable.description, performedByName: activityLogsTable.performedByName,
+      createdAt: activityLogsTable.createdAt, entityType: activityLogsTable.entityType,
+    }).from(activityLogsTable).orderBy(desc(activityLogsTable.createdAt)).limit(10);
 
     res.json({
-      totalJobs: allJobs.length,
-      draftJobs: draft,
-      openJobs: open,
-      closedJobs: closed,
-      closingSoon,
-      recentlyPosted,
-      totalApplications: totalApps[0]?.count ?? 0,
-      totalShortlisted: shortlisted[0]?.count ?? 0,
-      totalRecommended: 0,
-      totalHired: hired[0]?.count ?? 0,
+      totalJobs: allJobs.length, draftJobs: draft, openJobs: open, closedJobs: closed,
+      closingSoon, recentlyPosted,
+      totalApplications: allApps.length, totalShortlisted: shortlistedCount,
+      totalRecommended: 0, totalHired: hiredCount, hireRate, monthlyAppsTrend, topJobs,
+      totalCandidates: allCandidates.length, candidatesThisMonth, candidatesThisWeek, monthlyCandidatesTrend,
+      totalLeads: activeLeads.length, leadsWon, leadsLost, leadsThisMonth,
+      leadConversionRate, leadsByStatus, leadsBySource, leadPipelineChart,
+      totalRequirements: allRequirements.length, requirementsConverted, packageChart,
+      recentActivity,
     });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });

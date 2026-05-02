@@ -89,6 +89,18 @@ Three reported bugs fixed:
 - **Payment status visible on proposal:** Each payment record in `employer_requirements.payments` JSON now carries an optional `status` field (`received`/`pending`/`failed`). New payments default to `"received"` in the admin Requirements form, with a per-row dropdown. `recruitment-platform/src/pages/Proposal.tsx` payment table changed its fallback from `"pending"` → `"received"` and added correct color cases for all three statuses.
 - **Charges/notes carried into the converted Job:** `POST /api/admin/requirements/:id/convert` builds an `internalNotesParts` array from `proposedCharges` (formatted as PKR or %), `chargesType` (label-mapped to "Per Hire"/"Monthly Retainer"/"Fixed Amount"/"Percentage of Salary" matching the actual enum values), `chargesNotes`, `termsAndConditions`, and `adminNotes`, joined with `\n\n` and stored on `published_jobs.notes` (the recruiter-only Internal Notes field).
 
+### Admin Dashboard Analytics Upgrade (May 2026)
+The admin dashboard (`artifacts/admin-dashboard/src/pages/Dashboard.tsx`) was fully redesigned from a basic 4-card layout to a rich analytics hub:
+- **8 KPI cards (2 rows of 4):** Total Candidates (with weekly/monthly deltas), Total Leads (with won count), Applications (shortlisted/hired), Hire Rate %, Open Jobs (closing soon/drafts), Shortlisted pipeline count, Lead Conversion Rate %, and Total Proposals (converted count).
+- **6-Month Activity Trend chart:** Recharts `ComposedChart` showing Applications (bars), Hired (bars), and New Candidates (line) over the last 6 rolling months.
+- **Recruitment Funnel:** Visual horizontal progress bars showing Applications → Shortlisted → Hired with percentage conversion at each stage.
+- **Lead Pipeline chart:** Horizontal `BarChart` showing lead counts by status (New/Contacted/Qualified/Proposal/Negotiation/Won/Lost) with per-status colour coding.
+- **Package Preferences pie chart:** Shows Starter/Professional/Premium package selection distribution from `employer_requirements`.
+- **Lead Sources mini-chart:** Top 6 lead sources as proportional bar strips.
+- **Top Jobs by Applications:** Ranked list of jobs with application counts, company, and status badges, linking to job detail pages.
+- **Recent Activity Feed:** Last 10 activity log entries with entity-type icon, description, performer name, and relative timestamp.
+- **API endpoint extended:** `GET /api/admin/dashboard/summary` (no auth required) now returns all of the above in a single call — monthly trends for both applications and candidates, lead pipeline, package chart, top jobs, and recent activity. The dashboard auto-refreshes every 60 seconds.
+
 ### Mobile Performance Optimizations (Apr 2026)
 After a Lighthouse mobile audit on Slow 4G showed FCP 3.4s / LCP 3.8s / Speed Index 4.7s for the public site, three changes were applied to the recruitment-platform artifact:
 - **Route code-splitting (`src/App.tsx`):** All routes except `Home` are now `React.lazy(() => import(...))` behind a top-level `<Suspense>` with a near-empty fallback. Build output went from a single monolithic bundle to ~30 small chunks (CandidateDashboard 156 kB, ForEmployers 55 kB, etc.) loaded only on navigation. First-time Home visitors download ~125 kB gzip JS instead of the full app.
