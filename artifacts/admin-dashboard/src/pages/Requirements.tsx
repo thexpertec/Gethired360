@@ -135,7 +135,7 @@ export default function Requirements() {
   const [priorityFilter, setPriorityFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(
-    new Set(["employer", "job", "requirements", "compensation", "terms", "payments", "description"])
+    new Set(["employer", "requirements", "job", "payment_terms", "terms_conditions", "description"])
   );
   const [certInput, setCertInput] = useState("");
 
@@ -333,7 +333,8 @@ export default function Requirements() {
           </Button>
         </div>
 
-        <SectionCard title="Employer Information" icon={Building2} sectionKey="employer" expanded={expandedSections.has("employer")} onToggle={toggleSection}>
+        {/* 1. EMPLOYER DETAILS */}
+        <SectionCard title="Employer Details" icon={Building2} sectionKey="employer" expanded={expandedSections.has("employer")} onToggle={toggleSection}>
           <div className="grid sm:grid-cols-2 gap-4">
             <div className="space-y-1.5 sm:col-span-2">
               <Label>Select Employer</Label>
@@ -405,6 +406,64 @@ export default function Requirements() {
           </div>
         </SectionCard>
 
+        {/* 2. REQUIREMENTS */}
+        <SectionCard title="Requirements" icon={GraduationCap} sectionKey="requirements" expanded={expandedSections.has("requirements")} onToggle={toggleSection}>
+          <div className="space-y-4">
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label>Experience Min (years)</Label>
+                <Input type="number" min={0} value={form.experienceMin || ""} onChange={e => set("experienceMin", parseInt(e.target.value) || 0)} placeholder="0" />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Experience Max (years)</Label>
+                <Input type="number" min={0} value={form.experienceMax || ""} onChange={e => set("experienceMax", parseInt(e.target.value) || 0)} placeholder="0" />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Required Education</Label>
+                <Select value={form.requiredEducation} onValueChange={v => set("requiredEducation", v)}>
+                  <SelectTrigger><SelectValue placeholder="Select education level" /></SelectTrigger>
+                  <SelectContent>{EDUCATION_LEVELS.map(e => <SelectItem key={e} value={e}>{e}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Required Degree</Label>
+                <Input value={form.requiredDegree} onChange={e => set("requiredDegree", e.target.value)} placeholder="e.g. BS Computer Science" />
+              </div>
+            </div>
+            <Separator />
+            <div className="space-y-1.5">
+              <Label>Required Skills</Label>
+              <SkillCategoryPicker
+                selectedSkillIds={form.skillIds}
+                onChangeIds={ids => set("skillIds", ids)}
+                selectedSkills={form.requiredSkills}
+                onChange={skills => set("requiredSkills", skills)}
+              />
+            </div>
+            <Separator />
+            <div className="space-y-1.5">
+              <Label>Preferred Certifications</Label>
+              <div className="flex gap-2">
+                <Input value={certInput} onChange={e => setCertInput(e.target.value)} placeholder="Add certification" onKeyDown={e => e.key === "Enter" && (e.preventDefault(), addCert())} className="flex-1" />
+                <Button type="button" variant="outline" size="sm" onClick={addCert}><Plus className="w-4 h-4" /></Button>
+              </div>
+              {form.preferredCertifications.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {form.preferredCertifications.map((c, i) => (
+                    <Badge key={i} variant="secondary" className="gap-1 pr-1">
+                      {c}
+                      <button type="button" onClick={() => set("preferredCertifications", form.preferredCertifications.filter((_, idx) => idx !== i))} className="hover:text-destructive">
+                        <X className="w-3 h-3" />
+                      </button>
+                    </Badge>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </SectionCard>
+
+        {/* 3. JOB DETAILS */}
         <SectionCard title="Job Details" icon={Briefcase} sectionKey="job" expanded={expandedSections.has("job")} onToggle={toggleSection}>
           <div className="grid sm:grid-cols-2 gap-4">
             <div className="space-y-1.5 sm:col-span-2">
@@ -465,94 +524,159 @@ export default function Requirements() {
           </div>
         </SectionCard>
 
-        <SectionCard title="Requirements" icon={GraduationCap} sectionKey="requirements" expanded={expandedSections.has("requirements")} onToggle={toggleSection}>
+        {/* 4. PAYMENT TERMS */}
+        <SectionCard title="Payment Terms" icon={CreditCard} sectionKey="payment_terms" expanded={expandedSections.has("payment_terms")} onToggle={toggleSection}>
           <div className="space-y-4">
+            <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Candidate Compensation</h4>
             <div className="grid sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label>Experience Min (years)</Label>
-                <Input type="number" min={0} value={form.experienceMin || ""} onChange={e => set("experienceMin", parseInt(e.target.value) || 0)} placeholder="0" />
+                <Label>Salary Min (PKR)</Label>
+                <Input type="number" min={0} value={form.salaryMin || ""} onChange={e => set("salaryMin", parseInt(e.target.value) || 0)} placeholder="e.g. 100000" />
               </div>
               <div className="space-y-1.5">
-                <Label>Experience Max (years)</Label>
-                <Input type="number" min={0} value={form.experienceMax || ""} onChange={e => set("experienceMax", parseInt(e.target.value) || 0)} placeholder="0" />
+                <Label>Salary Max (PKR)</Label>
+                <Input type="number" min={0} value={form.salaryMax || ""} onChange={e => set("salaryMax", parseInt(e.target.value) || 0)} placeholder="e.g. 200000" />
+              </div>
+              <div className="flex items-center gap-2">
+                <input type="checkbox" checked={form.salaryNegotiable} onChange={e => set("salaryNegotiable", e.target.checked)} id="salaryNeg" className="rounded" />
+                <Label htmlFor="salaryNeg" className="cursor-pointer text-sm">Salary Negotiable</Label>
               </div>
               <div className="space-y-1.5">
-                <Label>Required Education</Label>
-                <Select value={form.requiredEducation} onValueChange={v => set("requiredEducation", v)}>
-                  <SelectTrigger><SelectValue placeholder="Select education level" /></SelectTrigger>
-                  <SelectContent>{EDUCATION_LEVELS.map(e => <SelectItem key={e} value={e}>{e}</SelectItem>)}</SelectContent>
+                <Label>Expected Joining Date</Label>
+                <Input type="date" value={form.joiningDate} onChange={e => set("joiningDate", e.target.value)} />
+              </div>
+            </div>
+
+            <Separator />
+            <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Recruitment Package</h4>
+            <div className="space-y-1.5">
+              <Label>Selected Package</Label>
+              <Select value={form.selectedPackage || "none"} onValueChange={v => set("selectedPackage", v === "none" ? "" : v)}>
+                <SelectTrigger><SelectValue placeholder="Select a package" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">No package selected</SelectItem>
+                  <SelectItem value="starter">Starter Hiring Plan — PKR 10,000 (Fixed)</SelectItem>
+                  <SelectItem value="professional">Professional Hiring Plan — Half Salary Commission</SelectItem>
+                  <SelectItem value="premium">Premium Hiring Plan — Full Salary Commission</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {form.selectedPackage && form.salaryMin > 0 && form.salaryMax > 0 && (
+              <div className="bg-primary/5 border border-primary/20 rounded-lg p-3 text-sm">
+                <p className="font-semibold text-slate-700">Estimated Fee:</p>
+                <p className="text-primary font-bold text-lg mt-1">
+                  {form.selectedPackage === "starter" ? "PKR 10,000" :
+                   form.selectedPackage === "professional" ? `PKR ${Math.round(form.salaryMin * 0.5).toLocaleString()} – ${Math.round(form.salaryMax * 0.5).toLocaleString()}` :
+                   `PKR ${form.salaryMin.toLocaleString()} – ${form.salaryMax.toLocaleString()}`}
+                </p>
+                <p className="text-xs text-slate-500 mt-1">
+                  {form.selectedPackage === "starter" ? "Fixed price" :
+                   form.selectedPackage === "professional" ? "50% of final salary" : "100% of final salary"}
+                </p>
+              </div>
+            )}
+
+            <Separator />
+            <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Proposed Recruitment Charges</h4>
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label>Charges Type</Label>
+                <Select value={form.chargesType} onValueChange={v => set("chargesType", v)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>{CHARGES_TYPES.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label>Required Degree</Label>
-                <Input value={form.requiredDegree} onChange={e => set("requiredDegree", e.target.value)} placeholder="e.g. BS Computer Science" />
+                <Label>{form.chargesType === "percentage" ? "Percentage (%)" : "Amount (PKR)"}</Label>
+                <Input type="number" min={0} step={form.chargesType === "percentage" ? "0.01" : "1"} value={form.proposedCharges || ""} onChange={e => set("proposedCharges", parseFloat(e.target.value) || 0)} placeholder={form.chargesType === "percentage" ? "e.g. 8.33" : "e.g. 50000"} />
               </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Charges Notes</Label>
+              <Input value={form.chargesNotes} onChange={e => set("chargesNotes", e.target.value)} placeholder="e.g. 1-month salary equivalent, payable on joining" />
             </div>
 
             <Separator />
-
-            <div className="space-y-1.5">
-              <Label>Required Skills</Label>
-              <SkillCategoryPicker
-                selectedSkillIds={form.skillIds}
-                onChangeIds={ids => set("skillIds", ids)}
-                selectedSkills={form.requiredSkills}
-                onChange={skills => set("requiredSkills", skills)}
-              />
-            </div>
-
-            <Separator />
-
-            <div className="space-y-1.5">
-              <Label>Preferred Certifications</Label>
-              <div className="flex gap-2">
-                <Input value={certInput} onChange={e => setCertInput(e.target.value)} placeholder="Add certification" onKeyDown={e => e.key === "Enter" && (e.preventDefault(), addCert())} className="flex-1" />
-                <Button type="button" variant="outline" size="sm" onClick={addCert}><Plus className="w-4 h-4" /></Button>
-              </div>
-              {form.preferredCertifications.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 mt-2">
-                  {form.preferredCertifications.map((c, i) => (
-                    <Badge key={i} variant="secondary" className="gap-1 pr-1">
-                      {c}
-                      <button type="button" onClick={() => set("preferredCertifications", form.preferredCertifications.filter((_, idx) => idx !== i))} className="hover:text-destructive">
-                        <X className="w-3 h-3" />
-                      </button>
-                    </Badge>
-                  ))}
+            <div className="flex items-center justify-between">
+              <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Payment Records</h4>
+              <div className="flex items-center gap-4">
+                <div className="space-y-1.5 flex items-center gap-2">
+                  <Label className="text-xs text-slate-500">Status:</Label>
+                  <Select value={form.paymentStatus} onValueChange={v => set("paymentStatus", v)}>
+                    <SelectTrigger className="h-7 text-xs w-36"><SelectValue /></SelectTrigger>
+                    <SelectContent>{PAYMENT_STATUSES.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent>
+                  </Select>
                 </div>
-              )}
+                <span className="text-xs text-slate-500">
+                  Total: <span className="font-semibold text-slate-700">PKR {form.payments.reduce((sum, p) => sum + (p.amount || 0), 0).toLocaleString()}</span>
+                </span>
+                <Button type="button" variant="outline" size="sm" className="gap-1.5 h-7 text-xs" onClick={() => set("payments", [...form.payments, { amount: 0, date: new Date().toISOString().split("T")[0], method: "bank_transfer", reference: "", notes: "", status: "received" }])}>
+                  <Plus className="w-3 h-3" /> Add Payment
+                </Button>
+              </div>
             </div>
+            {form.payments.length === 0 ? (
+              <p className="text-xs text-muted-foreground text-center py-4">No payments recorded yet.</p>
+            ) : (
+              <div className="space-y-3">
+                {form.payments.map((p, i) => (
+                  <div key={i} className="border rounded-lg p-3 space-y-3 bg-slate-50/50 relative">
+                    <button type="button" className="absolute top-2 right-2 text-slate-400 hover:text-red-500" onClick={() => set("payments", form.payments.filter((_, idx) => idx !== i))}>
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                    <div className="grid sm:grid-cols-3 gap-3 pr-6">
+                      <div className="space-y-1">
+                        <label className="text-[11px] text-slate-500 font-medium">Amount (PKR)</label>
+                        <Input type="number" min={0} value={p.amount || ""} onChange={e => { const updated = [...form.payments]; updated[i] = { ...updated[i], amount: parseInt(e.target.value) || 0 }; set("payments", updated); }} placeholder="e.g. 25000" />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] text-slate-500 font-medium">Date</label>
+                        <Input type="date" value={p.date} onChange={e => { const updated = [...form.payments]; updated[i] = { ...updated[i], date: e.target.value }; set("payments", updated); }} />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] text-slate-500 font-medium">Method</label>
+                        <select value={p.method} onChange={e => { const updated = [...form.payments]; updated[i] = { ...updated[i], method: e.target.value }; set("payments", updated); }} className="w-full border rounded-md px-2 h-9 text-sm bg-white">
+                          <option value="bank_transfer">Bank Transfer</option>
+                          <option value="cheque">Cheque</option>
+                          <option value="cash">Cash</option>
+                          <option value="online">Online Payment</option>
+                          <option value="other">Other</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div className="grid sm:grid-cols-3 gap-3">
+                      <div className="space-y-1">
+                        <label className="text-[11px] text-slate-500 font-medium">Status</label>
+                        <select value={p.status || "received"} onChange={e => { const updated = [...form.payments]; updated[i] = { ...updated[i], status: e.target.value }; set("payments", updated); }} className="w-full border rounded-md px-2 h-9 text-sm bg-white">
+                          <option value="received">Received</option>
+                          <option value="pending">Pending</option>
+                          <option value="failed">Failed</option>
+                        </select>
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] text-slate-500 font-medium">Reference / Receipt No.</label>
+                        <Input value={p.reference} onChange={e => { const updated = [...form.payments]; updated[i] = { ...updated[i], reference: e.target.value }; set("payments", updated); }} placeholder="Transaction or receipt number" />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] text-slate-500 font-medium">Notes</label>
+                        <Input value={p.notes} onChange={e => { const updated = [...form.payments]; updated[i] = { ...updated[i], notes: e.target.value }; set("payments", updated); }} placeholder="Payment notes" />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </SectionCard>
 
-        <SectionCard title="Compensation & Timeline" icon={DollarSign} sectionKey="compensation" expanded={expandedSections.has("compensation")} onToggle={toggleSection}>
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <Label>Salary Min (PKR)</Label>
-              <Input type="number" min={0} value={form.salaryMin || ""} onChange={e => set("salaryMin", parseInt(e.target.value) || 0)} placeholder="e.g. 100000" />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Salary Max (PKR)</Label>
-              <Input type="number" min={0} value={form.salaryMax || ""} onChange={e => set("salaryMax", parseInt(e.target.value) || 0)} placeholder="e.g. 200000" />
-            </div>
-            <div className="flex items-center gap-2">
-              <input type="checkbox" checked={form.salaryNegotiable} onChange={e => set("salaryNegotiable", e.target.checked)} id="salaryNeg" className="rounded" />
-              <Label htmlFor="salaryNeg" className="cursor-pointer text-sm">Salary Negotiable</Label>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Expected Joining Date</Label>
-              <Input type="date" value={form.joiningDate} onChange={e => set("joiningDate", e.target.value)} />
-            </div>
-          </div>
-        </SectionCard>
-
-        <SectionCard title="Terms & Charges" icon={Shield} sectionKey="terms" expanded={expandedSections.has("terms")} onToggle={toggleSection}>
+        {/* 5. TERMS & CONDITIONS */}
+        <SectionCard title="Terms & Conditions" icon={Shield} sectionKey="terms_conditions" expanded={expandedSections.has("terms_conditions")} onToggle={toggleSection}>
           <div className="space-y-4">
             <div className="space-y-1.5">
               <Label>Attach T&amp;C Templates</Label>
               <p className="text-xs text-muted-foreground">Select pre-created Terms &amp; Conditions templates to display on the proposal.</p>
               {allTCTemplates.filter((t: any) => t.isActive).length === 0 ? (
-                <p className="text-xs text-muted-foreground italic py-2">No active T&amp;C templates. Create them in the T&amp;C Templates section first.</p>
+                <p className="text-xs text-muted-foreground italic py-2">No active T&amp;C templates. Create them in Settings → T&amp;C Templates first.</p>
               ) : (
                 <div className="space-y-2 max-h-48 overflow-y-auto border rounded-lg p-3 bg-slate-50/50">
                   {allTCTemplates.filter((t: any) => t.isActive).map((tc: any) => {
@@ -583,159 +707,6 @@ export default function Requirements() {
               <Label>Additional Terms &amp; Conditions (Free Text)</Label>
               <Textarea value={form.termsAndConditions} onChange={e => set("termsAndConditions", e.target.value)} placeholder="Any extra terms specific to this requirement..." rows={4} />
             </div>
-            <Separator />
-            <h4 className="text-xs font-semibold text-slate-500 uppercase">Recruitment Package</h4>
-            <div className="space-y-1.5">
-              <Label>Selected Package</Label>
-              <Select value={form.selectedPackage || "none"} onValueChange={v => set("selectedPackage", v === "none" ? "" : v)}>
-                <SelectTrigger><SelectValue placeholder="Select a package" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">No package selected</SelectItem>
-                  <SelectItem value="starter">Starter Hiring Plan — PKR 10,000 (Fixed)</SelectItem>
-                  <SelectItem value="professional">Professional Hiring Plan — Half Salary Commission</SelectItem>
-                  <SelectItem value="premium">Premium Hiring Plan — Full Salary Commission</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            {form.selectedPackage && form.salaryMin > 0 && form.salaryMax > 0 && (
-              <div className="bg-primary/5 border border-primary/20 rounded-lg p-3 text-sm">
-                <p className="font-semibold text-slate-700">Estimated Fee:</p>
-                <p className="text-primary font-bold text-lg mt-1">
-                  {form.selectedPackage === "starter" ? "PKR 10,000" :
-                   form.selectedPackage === "professional" ? `PKR ${Math.round(form.salaryMin * 0.5).toLocaleString()} – ${Math.round(form.salaryMax * 0.5).toLocaleString()}` :
-                   `PKR ${form.salaryMin.toLocaleString()} – ${form.salaryMax.toLocaleString()}`}
-                </p>
-                <p className="text-xs text-slate-500 mt-1">
-                  {form.selectedPackage === "starter" ? "Fixed price" :
-                   form.selectedPackage === "professional" ? "50% of final salary" : "100% of final salary"}
-                </p>
-              </div>
-            )}
-            <Separator />
-            <h4 className="text-xs font-semibold text-slate-500 uppercase">Proposed Recruitment Charges</h4>
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label>Charges Type</Label>
-                <Select value={form.chargesType} onValueChange={v => set("chargesType", v)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>{CHARGES_TYPES.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}</SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label>{form.chargesType === "percentage" ? "Percentage (%)" : "Amount (PKR)"}</Label>
-                <Input type="number" min={0} step={form.chargesType === "percentage" ? "0.01" : "1"} value={form.proposedCharges || ""} onChange={e => set("proposedCharges", parseFloat(e.target.value) || 0)} placeholder={form.chargesType === "percentage" ? "e.g. 8.33" : "e.g. 50000"} />
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Charges Notes</Label>
-              <Input value={form.chargesNotes} onChange={e => set("chargesNotes", e.target.value)} placeholder="e.g. 1-month salary equivalent, payable on joining" />
-            </div>
-          </div>
-        </SectionCard>
-
-        <SectionCard title="Payment Tracking" icon={CreditCard} sectionKey="payments" expanded={expandedSections.has("payments")} onToggle={toggleSection}>
-          <div className="space-y-4">
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label>Payment Status</Label>
-                <Select value={form.paymentStatus} onValueChange={v => set("paymentStatus", v)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>{PAYMENT_STATUSES.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label>Total Received</Label>
-                <p className="text-sm font-semibold text-slate-700 pt-2">
-                  PKR {form.payments.reduce((sum, p) => sum + (p.amount || 0), 0).toLocaleString()}
-                </p>
-              </div>
-            </div>
-            <Separator />
-            <div className="flex items-center justify-between">
-              <h4 className="text-xs font-semibold text-slate-500 uppercase">Payment Records</h4>
-              <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={() => set("payments", [...form.payments, { amount: 0, date: new Date().toISOString().split("T")[0], method: "bank_transfer", reference: "", notes: "", status: "received" }])}>
-                <Plus className="w-3.5 h-3.5" /> Add Payment
-              </Button>
-            </div>
-            {form.payments.length === 0 ? (
-              <p className="text-xs text-muted-foreground text-center py-4">No payments recorded yet.</p>
-            ) : (
-              <div className="space-y-3">
-                {form.payments.map((p, i) => (
-                  <div key={i} className="border rounded-lg p-3 space-y-3 bg-slate-50/50 relative">
-                    <button
-                      type="button"
-                      className="absolute top-2 right-2 text-slate-400 hover:text-red-500"
-                      onClick={() => set("payments", form.payments.filter((_, idx) => idx !== i))}
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                    <div className="grid sm:grid-cols-3 gap-3 pr-6">
-                      <div className="space-y-1">
-                        <label className="text-[11px] text-slate-500 font-medium">Amount (PKR)</label>
-                        <Input type="number" min={0} value={p.amount || ""} onChange={e => {
-                          const updated = [...form.payments];
-                          updated[i] = { ...updated[i], amount: parseInt(e.target.value) || 0 };
-                          set("payments", updated);
-                        }} placeholder="e.g. 25000" />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="text-[11px] text-slate-500 font-medium">Date</label>
-                        <Input type="date" value={p.date} onChange={e => {
-                          const updated = [...form.payments];
-                          updated[i] = { ...updated[i], date: e.target.value };
-                          set("payments", updated);
-                        }} />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="text-[11px] text-slate-500 font-medium">Method</label>
-                        <select value={p.method} onChange={e => {
-                          const updated = [...form.payments];
-                          updated[i] = { ...updated[i], method: e.target.value };
-                          set("payments", updated);
-                        }} className="w-full border rounded-md px-2 h-9 text-sm bg-white">
-                          <option value="bank_transfer">Bank Transfer</option>
-                          <option value="cheque">Cheque</option>
-                          <option value="cash">Cash</option>
-                          <option value="online">Online Payment</option>
-                          <option value="other">Other</option>
-                        </select>
-                      </div>
-                    </div>
-                    <div className="grid sm:grid-cols-3 gap-3">
-                      <div className="space-y-1">
-                        <label className="text-[11px] text-slate-500 font-medium">Status</label>
-                        <select value={p.status || "received"} onChange={e => {
-                          const updated = [...form.payments];
-                          updated[i] = { ...updated[i], status: e.target.value };
-                          set("payments", updated);
-                        }} className="w-full border rounded-md px-2 h-9 text-sm bg-white">
-                          <option value="received">Received</option>
-                          <option value="pending">Pending</option>
-                          <option value="failed">Failed</option>
-                        </select>
-                      </div>
-                      <div className="space-y-1">
-                        <label className="text-[11px] text-slate-500 font-medium">Reference / Receipt No.</label>
-                        <Input value={p.reference} onChange={e => {
-                          const updated = [...form.payments];
-                          updated[i] = { ...updated[i], reference: e.target.value };
-                          set("payments", updated);
-                        }} placeholder="Transaction or receipt number" />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="text-[11px] text-slate-500 font-medium">Notes</label>
-                        <Input value={p.notes} onChange={e => {
-                          const updated = [...form.payments];
-                          updated[i] = { ...updated[i], notes: e.target.value };
-                          set("payments", updated);
-                        }} placeholder="Payment notes" />
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
         </SectionCard>
 
