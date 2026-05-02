@@ -988,13 +988,11 @@ router.get("/candidates", async (req, res) => {
       if (!isNaN(n)) candidates = candidates.filter(c => (c.appliedJobsCount ?? 0) >= n);
     }
     if (fromDate) {
-      const start = new Date(fromDate);
-      start.setHours(0, 0, 0, 0);
+      const start = new Date(fromDate + "T00:00:00.000Z");
       candidates = candidates.filter(c => c.createdAt && new Date(c.createdAt) >= start);
     }
     if (toDate) {
-      const end = new Date(toDate);
-      end.setHours(23, 59, 59, 999);
+      const end = new Date(toDate + "T23:59:59.999Z");
       candidates = candidates.filter(c => c.createdAt && new Date(c.createdAt) <= end);
     }
 
@@ -1053,14 +1051,14 @@ router.get("/candidates", async (req, res) => {
     const start = (pageNum - 1) * lim;
     const paginated = candidates.slice(start, start + lim);
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const thisWeekStart = new Date(today);
-    thisWeekStart.setDate(thisWeekStart.getDate() - thisWeekStart.getDay());
-    const thisMonthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+    const nowUTC = new Date();
+    const todayUTC = new Date(Date.UTC(nowUTC.getUTCFullYear(), nowUTC.getUTCMonth(), nowUTC.getUTCDate()));
+    const thisWeekStart = new Date(todayUTC);
+    thisWeekStart.setUTCDate(thisWeekStart.getUTCDate() - thisWeekStart.getUTCDay());
+    const thisMonthStart = new Date(Date.UTC(nowUTC.getUTCFullYear(), nowUTC.getUTCMonth(), 1));
 
     const allCandidates = allProfiles;
-    const joinedToday = allCandidates.filter(c => c.createdAt && new Date(c.createdAt) >= today).length;
+    const joinedToday = allCandidates.filter(c => c.createdAt && new Date(c.createdAt) >= todayUTC).length;
     const joinedThisWeek = allCandidates.filter(c => c.createdAt && new Date(c.createdAt) >= thisWeekStart).length;
     const joinedThisMonth = allCandidates.filter(c => c.createdAt && new Date(c.createdAt) >= thisMonthStart).length;
     const verifiedCount = allCandidates.filter(c => c.profileStatus === "verified").length;
