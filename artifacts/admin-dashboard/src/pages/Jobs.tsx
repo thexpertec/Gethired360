@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Search, Plus, MoreVertical, Copy, Trash2, Eye, MapPin, Clock, Users, ChevronLeft, ChevronRight, Filter, X } from "lucide-react";
+import { Search, Plus, MoreVertical, Copy, Trash2, Eye, Pencil, MapPin, Clock, Users, ChevronLeft, ChevronRight, Filter, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function Jobs() {
@@ -206,7 +206,7 @@ export default function Jobs() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem onClick={() => navigate(`/jobs/${job.id}`)}><Eye className="w-3.5 h-3.5 mr-2" /> View</DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => navigate(`/jobs/${job.id}/edit`)}><Eye className="w-3.5 h-3.5 mr-2" /> Edit</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => navigate(`/jobs/${job.id}/edit`)}><Pencil className="w-3.5 h-3.5 mr-2" /> Edit</DropdownMenuItem>
                           <DropdownMenuItem onClick={() => duplicateMutation.mutate(job.id)}><Copy className="w-3.5 h-3.5 mr-2" /> Duplicate</DropdownMenuItem>
                           {job.status === "draft" && <DropdownMenuItem onClick={() => statusMutation.mutate({ id: job.id, status: "open" })}>Publish</DropdownMenuItem>}
                           {job.status === "open" && <DropdownMenuItem onClick={() => statusMutation.mutate({ id: job.id, status: "closed" })}>Close</DropdownMenuItem>}

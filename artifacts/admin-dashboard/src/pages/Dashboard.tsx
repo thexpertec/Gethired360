@@ -91,9 +91,11 @@ function ChartTooltip({ active, payload, label }: any) {
 }
 
 /* ── Skeleton loader ────────────────────────────────────────────────── */
+const LG_COLS: Record<number, string> = { 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4", 5: "lg:grid-cols-5", 6: "lg:grid-cols-6", 7: "lg:grid-cols-7", 8: "lg:grid-cols-8" };
+
 function SkeletonGrid({ n }: { n: number }) {
   return (
-    <div className={`grid grid-cols-2 lg:grid-cols-${n} gap-4`}>
+    <div className={`grid grid-cols-2 ${LG_COLS[n] ?? "lg:grid-cols-4"} gap-4`}>
       {Array.from({ length: n }).map((_, i) => (
         <div key={i} className="h-28 bg-muted animate-pulse rounded-xl" />
       ))}

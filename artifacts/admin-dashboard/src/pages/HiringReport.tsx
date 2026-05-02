@@ -191,8 +191,8 @@ export default function HiringReport() {
             </div>
             <div className="flex-1 min-w-[200px]">
               <div className="text-xs text-emerald-700 uppercase tracking-wide font-semibold">Top Recommendation</div>
-              <Link href={`/candidates/${stats.topCandidate.candidateId}`}>
-                <a className="text-lg font-bold text-slate-900 hover:text-emerald-700">{stats.topCandidate.candidateName}</a>
+              <Link href={`/candidates/${stats.topCandidate.candidateId}`} className="text-lg font-bold text-slate-900 hover:text-emerald-700">
+                {stats.topCandidate.candidateName}
               </Link>
               <div className="text-sm text-slate-600">
                 {stats.topCandidate.jobTitle} · Score{" "}

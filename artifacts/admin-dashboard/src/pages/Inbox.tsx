@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link } from "wouter";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -228,9 +229,9 @@ export default function Inbox() {
               </div>
               <div className="flex items-center gap-2 flex-shrink-0">
                 {lead && (
-                  <a href={`/admin/leads/${lead.id}`} className="text-xs text-primary hover:underline flex items-center gap-1">
+                  <Link href={`/leads/${lead.id}`} className="text-xs text-primary hover:underline flex items-center gap-1">
                     Lead #{lead.id} <ExternalLink className="w-3 h-3" />
-                  </a>
+                  </Link>
                 )}
                 {selected.status !== "resolved" && (
                   <Button size="sm" variant="outline" onClick={() => statusMutation.mutate({ id: selected.id, status: "resolved" })}>

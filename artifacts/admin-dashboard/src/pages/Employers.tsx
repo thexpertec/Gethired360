@@ -169,7 +169,13 @@ export default function Employers() {
   const { toast } = useToast();
   const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
+
   const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    const t = setTimeout(() => { setSearch(searchInput); setPage(1); }, 350);
+    return () => clearTimeout(t);
+  }, [searchInput]);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState(emptyForm);
@@ -271,11 +277,6 @@ export default function Employers() {
     }
   };
 
-  const handleSearch = () => {
-    setSearch(searchInput);
-    setPage(1);
-  };
-
   const isSaving = createMutation.isPending || updateMutation.isPending;
   const employers = data?.employers || [];
   const pagination = data?.pagination || { page: 1, totalPages: 1, total: 0 };
@@ -299,11 +300,9 @@ export default function Employers() {
             placeholder="Search by name, company, or email..."
             value={searchInput}
             onChange={e => setSearchInput(e.target.value)}
-            onKeyDown={e => e.key === "Enter" && handleSearch()}
             className="pl-9"
           />
         </div>
-        <Button variant="outline" size="sm" onClick={handleSearch}>Search</Button>
         {search && (
           <Button variant="ghost" size="sm" onClick={() => { setSearch(""); setSearchInput(""); setPage(1); }}>
             <X className="w-3.5 h-3.5 mr-1" /> Clear
