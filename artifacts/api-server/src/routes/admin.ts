@@ -3825,6 +3825,45 @@ router.delete("/documents/:id", async (req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
 
+// ═══════════════════════════════════════════════════════════════════════════
+// ACTIVITY LOG
+// ═══════════════════════════════════════════════════════════════════════════
+
+router.get("/activity-logs", adminAuth, async (req, res) => {
+  try {
+    const { search, entityType, action, page = "1", limit = "25" } = req.query as Record<string, string>;
+    const pageNum = Math.max(1, parseInt(page) || 1);
+    const limitNum = Math.min(100, Math.max(1, parseInt(limit) || 25));
+    const offset = (pageNum - 1) * limitNum;
+
+    const conditions: any[] = [];
+    if (entityType && entityType !== "all") conditions.push(eq(activityLogsTable.entityType, entityType));
+    if (action && action !== "all") conditions.push(eq(activityLogsTable.action, action));
+    if (search && search.trim()) {
+      const term = `%${search.trim()}%`;
+      conditions.push(
+        or(
+          like(activityLogsTable.description, term),
+          like(activityLogsTable.performedByName, term),
+        )
+      );
+    }
+
+    const where = conditions.length > 0 ? and(...conditions) : undefined;
+
+    const [logs, countResult] = await Promise.all([
+      db.select().from(activityLogsTable)
+        .where(where)
+        .orderBy(desc(activityLogsTable.createdAt))
+        .limit(limitNum)
+        .offset(offset),
+      db.select({ count: count() }).from(activityLogsTable).where(where),
+    ]);
+
+    res.json({ logs, total: countResult[0]?.count ?? 0 });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
 // ─── CMS SETTINGS ─────────────────────────────────────────────────────────────
 router.get("/cms", adminAuth, async (_req, res) => {
   try {

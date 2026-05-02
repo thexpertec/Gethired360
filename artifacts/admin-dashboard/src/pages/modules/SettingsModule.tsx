@@ -1,15 +1,23 @@
 import { useLocation, useSearch } from "wouter";
-import { Shield, UserCog, ScrollText, Mail } from "lucide-react";
+import { Shield, UserCog, ScrollText, Mail, Globe, Briefcase, Lock, ClipboardList } from "lucide-react";
 import Roles from "@/pages/Roles";
 import Users from "@/pages/Users";
 import TermsConditions from "@/pages/TermsConditions";
 import EmailManagement from "@/pages/EmailManagement";
+import GeneralSettings from "@/pages/GeneralSettings";
+import RecruitmentSettings from "@/pages/RecruitmentSettings";
+import SecuritySettings from "@/pages/SecuritySettings";
+import ActivityLog from "@/pages/ActivityLog";
 
 const TABS = [
-  { id: "roles",  label: "User Roles",    icon: Shield,     component: Roles },
-  { id: "users",  label: "Users",         icon: UserCog,    component: Users },
-  { id: "terms",  label: "T&C Templates", icon: ScrollText, component: TermsConditions },
-  { id: "email",  label: "Email",         icon: Mail,       component: EmailManagement },
+  { id: "general",     label: "General",        icon: Globe,          component: GeneralSettings },
+  { id: "recruitment", label: "Recruitment",    icon: Briefcase,      component: RecruitmentSettings },
+  { id: "security",    label: "Security",       icon: Lock,           component: SecuritySettings },
+  { id: "roles",       label: "User Roles",     icon: Shield,         component: Roles },
+  { id: "users",       label: "Users",          icon: UserCog,        component: Users },
+  { id: "terms",       label: "T&C Templates",  icon: ScrollText,     component: TermsConditions },
+  { id: "email",       label: "Email",          icon: Mail,           component: EmailManagement },
+  { id: "activity",    label: "Activity Log",   icon: ClipboardList,  component: ActivityLog },
 ];
 
 export default function SettingsModule() {

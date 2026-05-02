@@ -210,6 +210,7 @@ export const api = {
 
   getCmsSettings: () => request("/cms"),
   bulkUpdateCms: (settings: Record<string, any>) => request("/cms/bulk", { method: "POST", body: JSON.stringify({ settings }) }),
+  getActivityLogs: (params: Record<string, string>) => request(`/activity-logs?${new URLSearchParams(params)}`),
 
   // ─── Inbox / Channels ────────────────────────────────────────────────────
   getInboxConversations: (params: { channel?: string; status?: string; search?: string } = {}) => {
