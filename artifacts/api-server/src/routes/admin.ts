@@ -70,7 +70,7 @@ function getDegreeRank(degreeLevel: string | null | undefined): number {
   return 0;
 }
 
-const adminSessions = new Map<string, { userId: number; role: string; email: string; fullName: string; expiresAt: number }>();
+const adminSessions = new Map<string, { userId: number; role: string; email: string; fullName: string; roleId?: number | null; expiresAt: number }>();
 // Expose admin sessions to other route modules (e.g., inbox.ts) without circular imports.
 (global as any).__adminSessions = adminSessions;
 
@@ -2513,10 +2513,17 @@ router.delete("/comments/:id", async (req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
 
-router.get("/leads", async (req, res) => {
+router.get("/leads", adminAuth, async (req, res) => {
   try {
+    const session = (req as any).adminUser;
     const { search, status, source, city, page = "1", limit = "20", sort = "createdAt", order = "desc" } = req.query as Record<string, string>;
     let leads = await db.select().from(leadsTable).orderBy(order === "asc" ? asc(leadsTable.createdAt) : desc(leadsTable.createdAt));
+
+    // Restricted users (those with a permission role) only see leads assigned to them.
+    const isRestricted = session.role !== "superadmin" && session.role !== "admin" && !!session.roleId;
+    if (isRestricted) {
+      leads = leads.filter(l => l.assignedAdminUserId === session.userId);
+    }
 
     if (search) {
       const s = search.toLowerCase();
@@ -2542,10 +2549,13 @@ router.get("/leads", async (req, res) => {
     const lim = parseInt(limit);
     const paginated = leads.slice((pageNum - 1) * lim, pageNum * lim);
 
+    // Stats also scoped to the same filtered set for restricted users.
+    const allLeadsForStats = isRestricted
+      ? await db.select().from(leadsTable).then(rows => rows.filter(l => l.assignedAdminUserId === session.userId))
+      : await db.select().from(leadsTable);
     const statusCounts: Record<string, number> = {};
-    const allLeads = await db.select().from(leadsTable);
     let irrelevantCount = 0;
-    allLeads.forEach(l => { statusCounts[l.status] = (statusCounts[l.status] || 0) + 1; if (l.isIrrelevant) irrelevantCount++; });
+    allLeadsForStats.forEach(l => { statusCounts[l.status] = (statusCounts[l.status] || 0) + 1; if (l.isIrrelevant) irrelevantCount++; });
 
     res.json({
       leads: paginated,
@@ -2553,7 +2563,7 @@ router.get("/leads", async (req, res) => {
       page: pageNum,
       totalPages: Math.ceil(total / lim),
       stats: {
-        total: allLeads.length,
+        total: allLeadsForStats.length,
         statusCounts,
         irrelevantCount,
       },
