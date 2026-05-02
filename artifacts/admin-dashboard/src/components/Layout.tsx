@@ -1,6 +1,6 @@
 import { useLocation, Link } from "wouter";
 import { useAuth } from "@/lib/auth";
-import { LayoutDashboard, Briefcase, Users, LogOut, ChevronLeft, ChevronRight, Menu, Layers, Building2, ClipboardList, Globe, Mail, Target, Shield, UserCog, FileText, BarChart3, Inbox, MessageSquare, ScrollText, MonitorSmartphone } from "lucide-react";
+import { LayoutDashboard, Briefcase, Users, LogOut, ChevronLeft, ChevronRight, Menu, Layers, Building2, ClipboardList, Globe, Mail, Target, Shield, UserCog, BarChart3, Inbox, MessageSquare, ScrollText, MonitorSmartphone } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useState } from "react";
 import navLogoUrl from "@assets/Gethired360_Nav_1777399733448.png";
@@ -19,7 +19,6 @@ const navItems = [
   { path: "/skills",              label: "Skills",          icon: Layers,          permKey: "skills" },
   { path: "/reports/interviews",  label: "Interview Report",icon: BarChart3,       permKey: "interviews" },
   { path: "/reports/hiring",      label: "Hiring Report",   icon: BarChart3,       permKey: "interviews" },
-  { path: "/documents",           label: "Documents",       icon: FileText,        permKey: "documents" },
   { path: "/terms-conditions",    label: "T&C Templates",   icon: ScrollText,      permKey: "documents" },
   { path: "/cms",                 label: "Website CMS",     icon: MonitorSmartphone, permKey: "documents" },
   { path: "/email",               label: "Email",           icon: Mail,            permKey: "email" },

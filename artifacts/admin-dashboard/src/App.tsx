@@ -25,7 +25,6 @@ import Inbox from "@/pages/Inbox";
 import ChannelSettings from "@/pages/ChannelSettings";
 import Roles from "@/pages/Roles";
 import Users from "@/pages/Users";
-import Documents from "@/pages/Documents";
 import TermsConditions from "@/pages/TermsConditions";
 import InterviewsReport from "@/pages/InterviewsReport";
 import HiringReport from "@/pages/HiringReport";
@@ -66,7 +65,6 @@ function Router() {
       <Route path="/requirements"><ProtectedRoute component={Requirements} /></Route>
       <Route path="/email"><ProtectedRoute component={EmailManagement} /></Route>
       <Route path="/roles"><ProtectedRoute component={Roles} /></Route>
-      <Route path="/documents"><ProtectedRoute component={Documents} /></Route>
       <Route path="/terms-conditions"><ProtectedRoute component={TermsConditions} /></Route>
       <Route path="/users"><ProtectedRoute component={Users} /></Route>
       <Route path="/reports/interviews"><ProtectedRoute component={InterviewsReport} /></Route>
