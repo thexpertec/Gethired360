@@ -321,118 +321,130 @@ export default function Requirements() {
 
   if (view === "form") {
     return (
-      <div className="p-6 max-w-[1000px] mx-auto space-y-4">
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={resetForm}><ChevronLeft className="w-4 h-4" /></Button>
+      <div className="p-6 max-w-[920px] mx-auto space-y-5">
+        {/* Header */}
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="sm" onClick={resetForm} className="shrink-0">
+            <ChevronLeft className="w-4 h-4 mr-1" /> Back
+          </Button>
           <div className="flex-1">
-            <h1 className="text-lg font-bold">{editingId ? "Edit" : "New"} Job Requirement</h1>
-            <p className="text-xs text-muted-foreground">Collect job requirements from employer</p>
+            <h1 className="text-xl font-bold">{editingId ? "Edit" : "New"} Proposal / Job Requirement</h1>
+            <p className="text-sm text-muted-foreground mt-0.5">Fill in each section below — all fields auto-save when you submit.</p>
           </div>
-          <Button onClick={handleSubmit} disabled={isSaving} className="gap-2">
-            {isSaving ? "Saving..." : editingId ? "Update" : "Submit"} Requirement
+          <Button onClick={handleSubmit} disabled={isSaving} size="lg" className="gap-2 shrink-0">
+            {isSaving ? "Saving..." : editingId ? "Update Requirement" : "Submit Requirement"}
           </Button>
         </div>
 
-        {/* 1. EMPLOYER DETAILS */}
-        <SectionCard title="Employer Details" icon={Building2} sectionKey="employer" expanded={expandedSections.has("employer")} onToggle={toggleSection}>
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label>Select Employer</Label>
-              <select
-                value={form.employerId || ""}
-                onChange={e => {
-                  const id = parseInt(e.target.value) || 0;
-                  set("employerId", id);
-                  const emp = employersList?.find((emp: any) => emp.id === id);
-                  if (emp) {
-                    set("companyName", emp.companyName || "");
-                    set("contactPerson", emp.employerName || "");
-                    set("contactEmail", emp.email || "");
-                    set("contactPhone", emp.phone || "");
-                  }
-                }}
-                className="w-full border rounded-lg px-3 py-2 text-sm bg-white"
-              >
-                <option value="">Select employer or enter manually</option>
-                {employersList?.map((emp: any) => (
-                  <option key={emp.id} value={emp.id}>{emp.id} | {emp.companyName} — {emp.employerName}</option>
-                ))}
-              </select>
+        {/* ── STEP 1: EMPLOYER DETAILS ── */}
+        <SectionCard step={1} title="Employer Details" subtitle="Who is this proposal for?" icon={Building2} sectionKey="employer" expanded={expandedSections.has("employer")} onToggle={toggleSection}>
+          <div className="space-y-5">
+            <div className="grid sm:grid-cols-2 gap-5">
+              <div className="space-y-2 sm:col-span-2">
+                <Label className="text-sm font-medium">Select Existing Employer</Label>
+                <select
+                  value={form.employerId || ""}
+                  onChange={e => {
+                    const id = parseInt(e.target.value) || 0;
+                    set("employerId", id);
+                    const emp = employersList?.find((emp: any) => emp.id === id);
+                    if (emp) {
+                      set("companyName", emp.companyName || "");
+                      set("contactPerson", emp.employerName || "");
+                      set("contactEmail", emp.email || "");
+                      set("contactPhone", emp.phone || "");
+                    }
+                  }}
+                  className="w-full border rounded-lg px-4 h-11 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40"
+                >
+                  <option value="">— Select employer or enter details below —</option>
+                  {employersList?.map((emp: any) => (
+                    <option key={emp.id} value={emp.id}>{emp.id} | {emp.companyName} — {emp.employerName}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-2 sm:col-span-2">
+                <Label className="text-sm font-medium">Link to a Lead <span className="text-muted-foreground font-normal">(optional)</span></Label>
+                <select
+                  value={form.leadId || ""}
+                  onChange={e => {
+                    const id = parseInt(e.target.value) || 0;
+                    set("leadId", id);
+                    const lead = leadsData?.leads?.find((l: any) => l.id === id);
+                    if (lead) {
+                      if (!form.companyName && lead.companyName) set("companyName", lead.companyName);
+                      if (!form.companyAddress && lead.companyAddress) set("companyAddress", lead.companyAddress);
+                      if (!form.contactPerson && lead.name) set("contactPerson", lead.name);
+                      if (!form.contactEmail && lead.email) set("contactEmail", lead.email);
+                      if (!form.contactPhone && lead.phone) set("contactPhone", lead.phone);
+                    }
+                  }}
+                  className="w-full border rounded-lg px-4 h-11 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40"
+                >
+                  <option value="">— Select lead to auto-fill contact info —</option>
+                  {leadsData?.leads?.map((lead: any) => (
+                    <option key={lead.id} value={lead.id}>GH-Lead-{String(lead.id).padStart(4, "0")} | {lead.name}{lead.companyName ? ` — ${lead.companyName}` : ""}</option>
+                  ))}
+                </select>
+              </div>
             </div>
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label>Select Lead</Label>
-              <select
-                value={form.leadId || ""}
-                onChange={e => {
-                  const id = parseInt(e.target.value) || 0;
-                  set("leadId", id);
-                  const lead = leadsData?.leads?.find((l: any) => l.id === id);
-                  if (lead) {
-                    if (!form.companyName && lead.companyName) set("companyName", lead.companyName);
-                    if (!form.companyAddress && lead.companyAddress) set("companyAddress", lead.companyAddress);
-                    if (!form.contactPerson && lead.name) set("contactPerson", lead.name);
-                    if (!form.contactEmail && lead.email) set("contactEmail", lead.email);
-                    if (!form.contactPhone && lead.phone) set("contactPhone", lead.phone);
-                  }
-                }}
-                className="w-full border rounded-lg px-3 py-2 text-sm bg-white"
-              >
-                <option value="">Select lead (optional)</option>
-                {leadsData?.leads?.map((lead: any) => (
-                  <option key={lead.id} value={lead.id}>GH-Lead-{String(lead.id).padStart(4, "0")} | {lead.name}{lead.companyName ? ` — ${lead.companyName}` : ""}</option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Company Name <span className="text-destructive">*</span></Label>
-              <Input value={form.companyName} onChange={e => set("companyName", e.target.value)} placeholder="Company name" />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Contact Person</Label>
-              <Input value={form.contactPerson} onChange={e => set("contactPerson", e.target.value)} placeholder="Point of contact" />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Contact Email</Label>
-              <Input type="email" value={form.contactEmail} onChange={e => set("contactEmail", e.target.value)} placeholder="email@company.com" />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Contact Phone</Label>
-              <Input value={form.contactPhone} onChange={e => set("contactPhone", e.target.value)} placeholder="+92 300 1234567" />
-            </div>
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label>Company Complete Address</Label>
-              <textarea className="w-full border rounded-lg px-3 py-2 text-sm min-h-[60px] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/30" value={form.companyAddress} onChange={e => set("companyAddress", e.target.value)} placeholder="Full office address (auto-filled from the linked lead, also shown on the proposal)" />
+
+            <Separator />
+            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Company Information</p>
+
+            <div className="grid sm:grid-cols-2 gap-5">
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Company Name <span className="text-destructive">*</span></Label>
+                <Input className="h-11" value={form.companyName} onChange={e => set("companyName", e.target.value)} placeholder="e.g. TechCorp Pvt. Ltd." />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Contact Person</Label>
+                <Input className="h-11" value={form.contactPerson} onChange={e => set("contactPerson", e.target.value)} placeholder="Name of point of contact" />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Contact Email</Label>
+                <Input className="h-11" type="email" value={form.contactEmail} onChange={e => set("contactEmail", e.target.value)} placeholder="contact@company.com" />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Contact Phone</Label>
+                <Input className="h-11" value={form.contactPhone} onChange={e => set("contactPhone", e.target.value)} placeholder="+92 300 1234567" />
+              </div>
+              <div className="space-y-2 sm:col-span-2">
+                <Label className="text-sm font-medium">Office Address</Label>
+                <Textarea value={form.companyAddress} onChange={e => set("companyAddress", e.target.value)} placeholder="Full office address — displayed on the printed proposal" rows={2} className="resize-none" />
+              </div>
             </div>
           </div>
         </SectionCard>
 
-        {/* 2. REQUIREMENTS */}
-        <SectionCard title="Requirements" icon={GraduationCap} sectionKey="requirements" expanded={expandedSections.has("requirements")} onToggle={toggleSection}>
-          <div className="space-y-4">
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label>Experience Min (years)</Label>
-                <Input type="number" min={0} value={form.experienceMin || ""} onChange={e => set("experienceMin", parseInt(e.target.value) || 0)} placeholder="0" />
+        {/* ── STEP 2: CANDIDATE REQUIREMENTS ── */}
+        <SectionCard step={2} title="Candidate Requirements" subtitle="What qualifications is the employer looking for?" icon={GraduationCap} sectionKey="requirements" expanded={expandedSections.has("requirements")} onToggle={toggleSection}>
+          <div className="space-y-6">
+            <div className="grid sm:grid-cols-2 gap-5">
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Experience Min (years)</Label>
+                <Input className="h-11" type="number" min={0} value={form.experienceMin || ""} onChange={e => set("experienceMin", parseInt(e.target.value) || 0)} placeholder="e.g. 2" />
               </div>
-              <div className="space-y-1.5">
-                <Label>Experience Max (years)</Label>
-                <Input type="number" min={0} value={form.experienceMax || ""} onChange={e => set("experienceMax", parseInt(e.target.value) || 0)} placeholder="0" />
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Experience Max (years)</Label>
+                <Input className="h-11" type="number" min={0} value={form.experienceMax || ""} onChange={e => set("experienceMax", parseInt(e.target.value) || 0)} placeholder="e.g. 5" />
               </div>
-              <div className="space-y-1.5">
-                <Label>Required Education</Label>
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Minimum Education</Label>
                 <Select value={form.requiredEducation} onValueChange={v => set("requiredEducation", v)}>
-                  <SelectTrigger><SelectValue placeholder="Select education level" /></SelectTrigger>
+                  <SelectTrigger className="h-11"><SelectValue placeholder="Select education level" /></SelectTrigger>
                   <SelectContent>{EDUCATION_LEVELS.map(e => <SelectItem key={e} value={e}>{e}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1.5">
-                <Label>Required Degree</Label>
-                <Input value={form.requiredDegree} onChange={e => set("requiredDegree", e.target.value)} placeholder="e.g. BS Computer Science" />
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Specific Degree / Field</Label>
+                <Input className="h-11" value={form.requiredDegree} onChange={e => set("requiredDegree", e.target.value)} placeholder="e.g. BS Computer Science" />
               </div>
             </div>
+
             <Separator />
-            <div className="space-y-1.5">
-              <Label>Required Skills</Label>
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Required Skills</Label>
               <SkillCategoryPicker
                 selectedSkillIds={form.skillIds}
                 onChangeIds={ids => set("skillIds", ids)}
@@ -440,19 +452,21 @@ export default function Requirements() {
                 onChange={skills => set("requiredSkills", skills)}
               />
             </div>
+
             <Separator />
-            <div className="space-y-1.5">
-              <Label>Preferred Certifications</Label>
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Preferred Certifications</Label>
+              <p className="text-xs text-muted-foreground">Type a certification name and press Enter or click Add.</p>
               <div className="flex gap-2">
-                <Input value={certInput} onChange={e => setCertInput(e.target.value)} placeholder="Add certification" onKeyDown={e => e.key === "Enter" && (e.preventDefault(), addCert())} className="flex-1" />
-                <Button type="button" variant="outline" size="sm" onClick={addCert}><Plus className="w-4 h-4" /></Button>
+                <Input className="h-11 flex-1" value={certInput} onChange={e => setCertInput(e.target.value)} placeholder="e.g. PMP, AWS Solutions Architect" onKeyDown={e => e.key === "Enter" && (e.preventDefault(), addCert())} />
+                <Button type="button" variant="outline" onClick={addCert} className="h-11 px-4">Add</Button>
               </div>
               {form.preferredCertifications.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 mt-2">
+                <div className="flex flex-wrap gap-2 mt-3">
                   {form.preferredCertifications.map((c, i) => (
-                    <Badge key={i} variant="secondary" className="gap-1 pr-1">
+                    <Badge key={i} variant="secondary" className="gap-1.5 pr-1.5 py-1 text-sm">
                       {c}
-                      <button type="button" onClick={() => set("preferredCertifications", form.preferredCertifications.filter((_, idx) => idx !== i))} className="hover:text-destructive">
+                      <button type="button" onClick={() => set("preferredCertifications", form.preferredCertifications.filter((_, idx) => idx !== i))} className="hover:text-destructive ml-0.5">
                         <X className="w-3 h-3" />
                       </button>
                     </Badge>
@@ -463,312 +477,343 @@ export default function Requirements() {
           </div>
         </SectionCard>
 
-        {/* 3. JOB DETAILS */}
-        <SectionCard title="Job Details" icon={Briefcase} sectionKey="job" expanded={expandedSections.has("job")} onToggle={toggleSection}>
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label>Job Title <span className="text-destructive">*</span></Label>
-              <Input value={form.jobTitle} onChange={e => set("jobTitle", e.target.value)} placeholder="e.g. Senior React Developer" />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Department</Label>
-              <Input value={form.department} onChange={e => set("department", e.target.value)} placeholder="e.g. Engineering" />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Number of Positions</Label>
-              <Input type="number" min={1} value={form.numberOfPositions} onChange={e => set("numberOfPositions", parseInt(e.target.value) || 1)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Job Category</Label>
-              <Select value={form.jobCategory} onValueChange={v => { set("jobCategory", v); set("jobSubcategory", ""); }}>
-                <SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger>
-                <SelectContent>{Object.keys(CATEGORIES).map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
-              </Select>
-            </div>
-            {form.jobCategory && CATEGORIES[form.jobCategory]?.length > 1 && (
-              <div className="space-y-1.5">
-                <Label>Subcategory</Label>
-                <Select value={form.jobSubcategory} onValueChange={v => set("jobSubcategory", v)}>
-                  <SelectTrigger><SelectValue placeholder="Select subcategory" /></SelectTrigger>
-                  <SelectContent>{CATEGORIES[form.jobCategory].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+        {/* ── STEP 3: JOB DETAILS ── */}
+        <SectionCard step={3} title="Job Details" subtitle="Position specifics and work arrangement" icon={Briefcase} sectionKey="job" expanded={expandedSections.has("job")} onToggle={toggleSection}>
+          <div className="space-y-5">
+            <div className="grid sm:grid-cols-2 gap-5">
+              <div className="space-y-2 sm:col-span-2">
+                <Label className="text-sm font-medium">Job Title <span className="text-destructive">*</span></Label>
+                <Input className="h-11 text-base" value={form.jobTitle} onChange={e => set("jobTitle", e.target.value)} placeholder="e.g. Senior React Developer" />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Department</Label>
+                <Input className="h-11" value={form.department} onChange={e => set("department", e.target.value)} placeholder="e.g. Engineering" />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Number of Positions</Label>
+                <Input className="h-11" type="number" min={1} value={form.numberOfPositions} onChange={e => set("numberOfPositions", parseInt(e.target.value) || 1)} />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Job Category</Label>
+                <Select value={form.jobCategory} onValueChange={v => { set("jobCategory", v); set("jobSubcategory", ""); }}>
+                  <SelectTrigger className="h-11"><SelectValue placeholder="Select category" /></SelectTrigger>
+                  <SelectContent>{Object.keys(CATEGORIES).map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
-            )}
-            <div className="space-y-1.5">
-              <Label>Job Type</Label>
-              <Select value={form.jobType} onValueChange={v => set("jobType", v)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>{JOB_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Work Mode</Label>
-              <Select value={form.workMode} onValueChange={v => set("workMode", v)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>{WORK_MODES.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
-              </Select>
-            </div>
-            {(form.workMode === "On-site" || form.workMode === "Hybrid") && (
-              <div className="space-y-1.5">
-                <Label>Location</Label>
-                <Input value={form.location} onChange={e => set("location", e.target.value)} placeholder="e.g. Islamabad" />
-              </div>
-            )}
-            <div className="space-y-1.5">
-              <Label>Priority</Label>
-              <Select value={form.priority} onValueChange={v => set("priority", v)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>{PRIORITIES.map(p => <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>)}</SelectContent>
-              </Select>
-            </div>
-          </div>
-        </SectionCard>
-
-        {/* 4. PAYMENT TERMS */}
-        <SectionCard title="Payment Terms" icon={CreditCard} sectionKey="payment_terms" expanded={expandedSections.has("payment_terms")} onToggle={toggleSection}>
-          <div className="space-y-4">
-            <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Candidate Compensation</h4>
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label>Salary Min (PKR)</Label>
-                <Input type="number" min={0} value={form.salaryMin || ""} onChange={e => set("salaryMin", parseInt(e.target.value) || 0)} placeholder="e.g. 100000" />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Salary Max (PKR)</Label>
-                <Input type="number" min={0} value={form.salaryMax || ""} onChange={e => set("salaryMax", parseInt(e.target.value) || 0)} placeholder="e.g. 200000" />
-              </div>
-              <div className="flex items-center gap-2">
-                <input type="checkbox" checked={form.salaryNegotiable} onChange={e => set("salaryNegotiable", e.target.checked)} id="salaryNeg" className="rounded" />
-                <Label htmlFor="salaryNeg" className="cursor-pointer text-sm">Salary Negotiable</Label>
-              </div>
-              <div className="space-y-1.5">
-                <Label>Expected Joining Date</Label>
-                <Input type="date" value={form.joiningDate} onChange={e => set("joiningDate", e.target.value)} />
-              </div>
-            </div>
-
-            <Separator />
-            <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Recruitment Package</h4>
-            <div className="space-y-1.5">
-              <Label>Selected Package</Label>
-              <Select value={form.selectedPackage || "none"} onValueChange={v => set("selectedPackage", v === "none" ? "" : v)}>
-                <SelectTrigger><SelectValue placeholder="Select a package" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">No package selected</SelectItem>
-                  <SelectItem value="starter">Starter Hiring Plan — PKR 10,000 (Fixed)</SelectItem>
-                  <SelectItem value="professional">Professional Hiring Plan — Half Salary Commission</SelectItem>
-                  <SelectItem value="premium">Premium Hiring Plan — Full Salary Commission</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            {form.selectedPackage && form.salaryMin > 0 && form.salaryMax > 0 && (
-              <div className="bg-primary/5 border border-primary/20 rounded-lg p-3 text-sm">
-                <p className="font-semibold text-slate-700">Estimated Fee:</p>
-                <p className="text-primary font-bold text-lg mt-1">
-                  {form.selectedPackage === "starter" ? "PKR 10,000" :
-                   form.selectedPackage === "professional" ? `PKR ${Math.round(form.salaryMin * 0.5).toLocaleString()} – ${Math.round(form.salaryMax * 0.5).toLocaleString()}` :
-                   `PKR ${form.salaryMin.toLocaleString()} – ${form.salaryMax.toLocaleString()}`}
-                </p>
-                <p className="text-xs text-slate-500 mt-1">
-                  {form.selectedPackage === "starter" ? "Fixed price" :
-                   form.selectedPackage === "professional" ? "50% of final salary" : "100% of final salary"}
-                </p>
-              </div>
-            )}
-
-            <Separator />
-            <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Proposed Recruitment Charges</h4>
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label>Charges Type</Label>
-                <Select value={form.chargesType} onValueChange={v => set("chargesType", v)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>{CHARGES_TYPES.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}</SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label>{form.chargesType === "percentage" ? "Percentage (%)" : "Amount (PKR)"}</Label>
-                <Input type="number" min={0} step={form.chargesType === "percentage" ? "0.01" : "1"} value={form.proposedCharges || ""} onChange={e => set("proposedCharges", parseFloat(e.target.value) || 0)} placeholder={form.chargesType === "percentage" ? "e.g. 8.33" : "e.g. 50000"} />
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Charges Notes</Label>
-              <Input value={form.chargesNotes} onChange={e => set("chargesNotes", e.target.value)} placeholder="e.g. 1-month salary equivalent, payable on joining" />
-            </div>
-
-            <Separator />
-            <div className="flex items-center justify-between">
-              <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Payment Records</h4>
-              <div className="flex items-center gap-4">
-                <div className="space-y-1.5 flex items-center gap-2">
-                  <Label className="text-xs text-slate-500">Status:</Label>
-                  <Select value={form.paymentStatus} onValueChange={v => set("paymentStatus", v)}>
-                    <SelectTrigger className="h-7 text-xs w-36"><SelectValue /></SelectTrigger>
-                    <SelectContent>{PAYMENT_STATUSES.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent>
+              {form.jobCategory && CATEGORIES[form.jobCategory]?.length > 1 && (
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Subcategory</Label>
+                  <Select value={form.jobSubcategory} onValueChange={v => set("jobSubcategory", v)}>
+                    <SelectTrigger className="h-11"><SelectValue placeholder="Select subcategory" /></SelectTrigger>
+                    <SelectContent>{CATEGORIES[form.jobCategory].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
-                <span className="text-xs text-slate-500">
-                  Total: <span className="font-semibold text-slate-700">PKR {form.payments.reduce((sum, p) => sum + (p.amount || 0), 0).toLocaleString()}</span>
-                </span>
-                <Button type="button" variant="outline" size="sm" className="gap-1.5 h-7 text-xs" onClick={() => set("payments", [...form.payments, { amount: 0, date: new Date().toISOString().split("T")[0], method: "bank_transfer", reference: "", notes: "", status: "received" }])}>
-                  <Plus className="w-3 h-3" /> Add Payment
-                </Button>
+              )}
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Job Type</Label>
+                <Select value={form.jobType} onValueChange={v => set("jobType", v)}>
+                  <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
+                  <SelectContent>{JOB_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Work Mode</Label>
+                <Select value={form.workMode} onValueChange={v => set("workMode", v)}>
+                  <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
+                  <SelectContent>{WORK_MODES.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              {(form.workMode === "On-site" || form.workMode === "Hybrid") && (
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Job Location</Label>
+                  <Input className="h-11" value={form.location} onChange={e => set("location", e.target.value)} placeholder="e.g. Islamabad, Pakistan" />
+                </div>
+              )}
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Priority</Label>
+                <Select value={form.priority} onValueChange={v => set("priority", v)}>
+                  <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
+                  <SelectContent>{PRIORITIES.map(p => <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>)}</SelectContent>
+                </Select>
               </div>
             </div>
-            {form.payments.length === 0 ? (
-              <p className="text-xs text-muted-foreground text-center py-4">No payments recorded yet.</p>
-            ) : (
-              <div className="space-y-3">
-                {form.payments.map((p, i) => (
-                  <div key={i} className="border rounded-lg p-3 space-y-3 bg-slate-50/50 relative">
-                    <button type="button" className="absolute top-2 right-2 text-slate-400 hover:text-red-500" onClick={() => set("payments", form.payments.filter((_, idx) => idx !== i))}>
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                    <div className="grid sm:grid-cols-3 gap-3 pr-6">
-                      <div className="space-y-1">
-                        <label className="text-[11px] text-slate-500 font-medium">Amount (PKR)</label>
-                        <Input type="number" min={0} value={p.amount || ""} onChange={e => { const updated = [...form.payments]; updated[i] = { ...updated[i], amount: parseInt(e.target.value) || 0 }; set("payments", updated); }} placeholder="e.g. 25000" />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="text-[11px] text-slate-500 font-medium">Date</label>
-                        <Input type="date" value={p.date} onChange={e => { const updated = [...form.payments]; updated[i] = { ...updated[i], date: e.target.value }; set("payments", updated); }} />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="text-[11px] text-slate-500 font-medium">Method</label>
-                        <select value={p.method} onChange={e => { const updated = [...form.payments]; updated[i] = { ...updated[i], method: e.target.value }; set("payments", updated); }} className="w-full border rounded-md px-2 h-9 text-sm bg-white">
-                          <option value="bank_transfer">Bank Transfer</option>
-                          <option value="cheque">Cheque</option>
-                          <option value="cash">Cash</option>
-                          <option value="online">Online Payment</option>
-                          <option value="other">Other</option>
-                        </select>
-                      </div>
-                    </div>
-                    <div className="grid sm:grid-cols-3 gap-3">
-                      <div className="space-y-1">
-                        <label className="text-[11px] text-slate-500 font-medium">Status</label>
-                        <select value={p.status || "received"} onChange={e => { const updated = [...form.payments]; updated[i] = { ...updated[i], status: e.target.value }; set("payments", updated); }} className="w-full border rounded-md px-2 h-9 text-sm bg-white">
-                          <option value="received">Received</option>
-                          <option value="pending">Pending</option>
-                          <option value="failed">Failed</option>
-                        </select>
-                      </div>
-                      <div className="space-y-1">
-                        <label className="text-[11px] text-slate-500 font-medium">Reference / Receipt No.</label>
-                        <Input value={p.reference} onChange={e => { const updated = [...form.payments]; updated[i] = { ...updated[i], reference: e.target.value }; set("payments", updated); }} placeholder="Transaction or receipt number" />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="text-[11px] text-slate-500 font-medium">Notes</label>
-                        <Input value={p.notes} onChange={e => { const updated = [...form.payments]; updated[i] = { ...updated[i], notes: e.target.value }; set("payments", updated); }} placeholder="Payment notes" />
-                      </div>
-                    </div>
-                  </div>
-                ))}
+
+            <Separator />
+            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Job Description</p>
+            <div className="space-y-5">
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Role Overview</Label>
+                <Textarea value={form.jobDescription} onChange={e => set("jobDescription", e.target.value)} placeholder="Describe the role and day-to-day responsibilities..." rows={4} className="resize-none" />
               </div>
-            )}
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Key Responsibilities</Label>
+                <Textarea value={form.responsibilities} onChange={e => set("responsibilities", e.target.value)} placeholder="List the main duties and responsibilities..." rows={3} className="resize-none" />
+              </div>
+              <div className="grid sm:grid-cols-2 gap-5">
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Additional Requirements</Label>
+                  <Textarea value={form.additionalRequirements} onChange={e => set("additionalRequirements", e.target.value)} placeholder="Any other specific requirements..." rows={3} className="resize-none" />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Benefits Offered</Label>
+                  <Textarea value={form.benefits} onChange={e => set("benefits", e.target.value)} placeholder="Medical, transport, performance bonuses..." rows={3} className="resize-none" />
+                </div>
+              </div>
+            </div>
           </div>
         </SectionCard>
 
-        {/* 5. TERMS & CONDITIONS */}
-        <SectionCard title="Terms & Conditions" icon={Shield} sectionKey="terms_conditions" expanded={expandedSections.has("terms_conditions")} onToggle={toggleSection}>
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <Label>Attach T&amp;C Templates</Label>
-              <p className="text-xs text-muted-foreground">Select pre-created Terms &amp; Conditions templates to display on the proposal.</p>
-              {allTCTemplates.filter((t: any) => t.isActive).length === 0 ? (
-                <p className="text-xs text-muted-foreground italic py-2">No active T&amp;C templates. Create them in Settings → T&amp;C Templates first.</p>
+        {/* ── STEP 4: PAYMENT TERMS ── */}
+        <SectionCard step={4} title="Payment Terms" subtitle="Salary range, recruitment fee, and payment tracking" icon={CreditCard} sectionKey="payment_terms" expanded={expandedSections.has("payment_terms")} onToggle={toggleSection}>
+          <div className="space-y-6">
+
+            {/* A: Candidate Salary */}
+            <div className="space-y-4">
+              <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Candidate Salary</p>
+              <div className="grid sm:grid-cols-3 gap-5">
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Minimum (PKR)</Label>
+                  <Input className="h-11" type="number" min={0} value={form.salaryMin || ""} onChange={e => set("salaryMin", parseInt(e.target.value) || 0)} placeholder="e.g. 100,000" />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Maximum (PKR)</Label>
+                  <Input className="h-11" type="number" min={0} value={form.salaryMax || ""} onChange={e => set("salaryMax", parseInt(e.target.value) || 0)} placeholder="e.g. 200,000" />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Expected Joining Date</Label>
+                  <Input className="h-11" type="date" value={form.joiningDate} onChange={e => set("joiningDate", e.target.value)} />
+                </div>
+              </div>
+              <div className="flex items-center gap-3 bg-slate-50 rounded-lg px-4 py-3">
+                <input type="checkbox" checked={form.salaryNegotiable} onChange={e => set("salaryNegotiable", e.target.checked)} id="salaryNeg" className="w-4 h-4 rounded accent-primary" />
+                <Label htmlFor="salaryNeg" className="cursor-pointer text-sm font-medium">Salary is negotiable</Label>
+                <span className="text-xs text-muted-foreground ml-1">— This will be noted on the proposal</span>
+              </div>
+            </div>
+
+            <Separator />
+
+            {/* B: Our Recruitment Fee */}
+            <div className="space-y-4">
+              <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Our Recruitment Fee</p>
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Hiring Package</Label>
+                <Select value={form.selectedPackage || "none"} onValueChange={v => set("selectedPackage", v === "none" ? "" : v)}>
+                  <SelectTrigger className="h-11"><SelectValue placeholder="Select a hiring package" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">No package — I'll enter charges manually</SelectItem>
+                    <SelectItem value="starter">Starter Plan — PKR 10,000 (Fixed fee)</SelectItem>
+                    <SelectItem value="professional">Professional Plan — 50% of first month salary</SelectItem>
+                    <SelectItem value="premium">Premium Plan — 100% of first month salary</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {form.selectedPackage && form.salaryMin > 0 && form.salaryMax > 0 && (
+                <div className="bg-primary/5 border border-primary/20 rounded-xl p-4">
+                  <p className="text-xs text-slate-500 font-medium uppercase tracking-wide mb-1">Estimated Recruitment Fee</p>
+                  <p className="text-primary font-bold text-2xl">
+                    {form.selectedPackage === "starter" ? "PKR 10,000" :
+                     form.selectedPackage === "professional" ? `PKR ${Math.round(form.salaryMin * 0.5).toLocaleString()} – ${Math.round(form.salaryMax * 0.5).toLocaleString()}` :
+                     `PKR ${form.salaryMin.toLocaleString()} – ${form.salaryMax.toLocaleString()}`}
+                  </p>
+                  <p className="text-xs text-slate-500 mt-1">
+                    {form.selectedPackage === "starter" ? "Fixed price regardless of salary" :
+                     form.selectedPackage === "professional" ? "50% of the candidate's final monthly salary" :
+                     "100% of the candidate's final monthly salary"}
+                  </p>
+                </div>
+              )}
+              <div className="grid sm:grid-cols-3 gap-5">
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Charge Type</Label>
+                  <Select value={form.chargesType} onValueChange={v => set("chargesType", v)}>
+                    <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
+                    <SelectContent>{CHARGES_TYPES.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">{form.chargesType === "percentage" ? "Rate (%)" : "Amount (PKR)"}</Label>
+                  <Input className="h-11" type="number" min={0} step={form.chargesType === "percentage" ? "0.01" : "1"} value={form.proposedCharges || ""} onChange={e => set("proposedCharges", parseFloat(e.target.value) || 0)} placeholder={form.chargesType === "percentage" ? "e.g. 8.33" : "e.g. 50,000"} />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Payment Notes</Label>
+                  <Input className="h-11" value={form.chargesNotes} onChange={e => set("chargesNotes", e.target.value)} placeholder="e.g. Payable on joining" />
+                </div>
+              </div>
+            </div>
+
+            <Separator />
+
+            {/* C: Payment Received */}
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Payments Received</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Track actual payments received from the employer</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <Select value={form.paymentStatus} onValueChange={v => set("paymentStatus", v)}>
+                    <SelectTrigger className="h-9 w-40 text-sm"><SelectValue /></SelectTrigger>
+                    <SelectContent>{PAYMENT_STATUSES.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent>
+                  </Select>
+                  <Button type="button" variant="outline" size="sm" className="h-9 gap-1.5" onClick={() => set("payments", [...form.payments, { amount: 0, date: new Date().toISOString().split("T")[0], method: "bank_transfer", reference: "", notes: "", status: "received" }])}>
+                    <Plus className="w-3.5 h-3.5" /> Add Payment
+                  </Button>
+                </div>
+              </div>
+              {form.payments.length > 0 && (
+                <div className="bg-primary/5 border border-primary/20 rounded-lg px-4 py-2.5 flex items-center justify-between">
+                  <span className="text-sm text-slate-600">Total Received</span>
+                  <span className="text-base font-bold text-primary">PKR {form.payments.reduce((sum, p) => sum + (p.amount || 0), 0).toLocaleString()}</span>
+                </div>
+              )}
+              {form.payments.length === 0 ? (
+                <div className="border-2 border-dashed border-slate-200 rounded-xl py-8 text-center">
+                  <CreditCard className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                  <p className="text-sm text-slate-400">No payments recorded yet</p>
+                  <p className="text-xs text-slate-300 mt-1">Click "Add Payment" above to log a received payment</p>
+                </div>
               ) : (
-                <div className="space-y-2 max-h-48 overflow-y-auto border rounded-lg p-3 bg-slate-50/50">
+                <div className="space-y-3">
+                  {form.payments.map((p, i) => (
+                    <div key={i} className="border rounded-xl p-4 space-y-4 bg-slate-50/60 relative">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Payment #{i + 1}</span>
+                        <button type="button" className="text-slate-400 hover:text-red-500 transition-colors" onClick={() => set("payments", form.payments.filter((_, idx) => idx !== i))}>
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                      <div className="grid sm:grid-cols-3 gap-4">
+                        <div className="space-y-1.5">
+                          <label className="text-xs text-slate-500 font-medium">Amount (PKR)</label>
+                          <Input className="h-10" type="number" min={0} value={p.amount || ""} onChange={e => { const u = [...form.payments]; u[i] = { ...u[i], amount: parseInt(e.target.value) || 0 }; set("payments", u); }} placeholder="e.g. 25,000" />
+                        </div>
+                        <div className="space-y-1.5">
+                          <label className="text-xs text-slate-500 font-medium">Date Received</label>
+                          <Input className="h-10" type="date" value={p.date} onChange={e => { const u = [...form.payments]; u[i] = { ...u[i], date: e.target.value }; set("payments", u); }} />
+                        </div>
+                        <div className="space-y-1.5">
+                          <label className="text-xs text-slate-500 font-medium">Payment Status</label>
+                          <select value={p.status || "received"} onChange={e => { const u = [...form.payments]; u[i] = { ...u[i], status: e.target.value }; set("payments", u); }} className="w-full border rounded-md px-3 h-10 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20">
+                            <option value="received">Received</option>
+                            <option value="pending">Pending</option>
+                            <option value="failed">Failed</option>
+                          </select>
+                        </div>
+                        <div className="space-y-1.5">
+                          <label className="text-xs text-slate-500 font-medium">Payment Method</label>
+                          <select value={p.method} onChange={e => { const u = [...form.payments]; u[i] = { ...u[i], method: e.target.value }; set("payments", u); }} className="w-full border rounded-md px-3 h-10 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20">
+                            <option value="bank_transfer">Bank Transfer</option>
+                            <option value="cheque">Cheque</option>
+                            <option value="cash">Cash</option>
+                            <option value="online">Online Payment</option>
+                            <option value="other">Other</option>
+                          </select>
+                        </div>
+                        <div className="space-y-1.5">
+                          <label className="text-xs text-slate-500 font-medium">Reference / Receipt No.</label>
+                          <Input className="h-10" value={p.reference} onChange={e => { const u = [...form.payments]; u[i] = { ...u[i], reference: e.target.value }; set("payments", u); }} placeholder="Transaction or receipt number" />
+                        </div>
+                        <div className="space-y-1.5">
+                          <label className="text-xs text-slate-500 font-medium">Notes</label>
+                          <Input className="h-10" value={p.notes} onChange={e => { const u = [...form.payments]; u[i] = { ...u[i], notes: e.target.value }; set("payments", u); }} placeholder="Any notes about this payment" />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </SectionCard>
+
+        {/* ── STEP 5: TERMS & CONDITIONS ── */}
+        <SectionCard step={5} title="Terms & Conditions" subtitle="Select templates and add any additional terms" icon={Shield} sectionKey="terms_conditions" expanded={expandedSections.has("terms_conditions")} onToggle={toggleSection}>
+          <div className="space-y-6">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <Label className="text-sm font-medium">T&amp;C Templates</Label>
+                {form.termsConditionsIds.length > 0 && (
+                  <span className="text-xs font-medium text-primary bg-primary/10 px-2.5 py-1 rounded-full">{form.termsConditionsIds.length} selected</span>
+                )}
+              </div>
+              {allTCTemplates.filter((t: any) => t.isActive).length === 0 ? (
+                <div className="border-2 border-dashed border-slate-200 rounded-xl py-6 text-center">
+                  <Shield className="w-7 h-7 text-slate-300 mx-auto mb-2" />
+                  <p className="text-sm text-slate-400">No T&amp;C templates created yet</p>
+                  <p className="text-xs text-slate-300 mt-0.5">Go to Settings → T&amp;C Templates to create reusable templates</p>
+                </div>
+              ) : (
+                <div className="space-y-2 max-h-52 overflow-y-auto border rounded-xl p-3 bg-slate-50/50">
                   {allTCTemplates.filter((t: any) => t.isActive).map((tc: any) => {
                     const isChecked = form.termsConditionsIds.includes(tc.id);
                     return (
-                      <label key={tc.id} className="flex items-start gap-3 cursor-pointer hover:bg-white p-2 rounded-lg transition-colors">
+                      <label key={tc.id} className={`flex items-start gap-3 cursor-pointer p-3 rounded-lg transition-colors ${isChecked ? "bg-primary/5 border border-primary/20" : "hover:bg-white border border-transparent"}`}>
                         <input type="checkbox" checked={isChecked} onChange={() => {
                           set("termsConditionsIds", isChecked
                             ? form.termsConditionsIds.filter((id: number) => id !== tc.id)
                             : [...form.termsConditionsIds, tc.id]);
-                        }} className="mt-0.5 w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary" />
+                        }} className="mt-0.5 w-4 h-4 rounded accent-primary" />
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium text-slate-800">{tc.name}</p>
                           {tc.description && <p className="text-xs text-muted-foreground">{tc.description}</p>}
-                          <p className="text-xs text-slate-500 line-clamp-1 mt-0.5">{tc.content.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().substring(0, 120)}...</p>
+                          <p className="text-xs text-slate-400 line-clamp-1 mt-0.5">{tc.content.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().substring(0, 120)}…</p>
                         </div>
                       </label>
                     );
                   })}
                 </div>
               )}
-              {form.termsConditionsIds.length > 0 && (
-                <p className="text-xs text-primary font-medium">{form.termsConditionsIds.length} T&amp;C template(s) selected</p>
-              )}
             </div>
-            <Separator />
-            <div className="space-y-1.5">
-              <Label>Additional Terms &amp; Conditions (Free Text)</Label>
-              <Textarea value={form.termsAndConditions} onChange={e => set("termsAndConditions", e.target.value)} placeholder="Any extra terms specific to this requirement..." rows={4} />
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Additional Terms <span className="text-muted-foreground font-normal">(free text)</span></Label>
+              <Textarea value={form.termsAndConditions} onChange={e => set("termsAndConditions", e.target.value)} placeholder="Add any extra terms or conditions specific to this proposal…" rows={5} className="resize-none" />
             </div>
-          </div>
-        </SectionCard>
-
-        <SectionCard title="Description & Notes" icon={FileText} sectionKey="description" expanded={expandedSections.has("description")} onToggle={toggleSection}>
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <Label>Job Description</Label>
-              <Textarea value={form.jobDescription} onChange={e => set("jobDescription", e.target.value)} placeholder="Describe the role, day-to-day responsibilities..." rows={4} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Key Responsibilities</Label>
-              <Textarea value={form.responsibilities} onChange={e => set("responsibilities", e.target.value)} placeholder="List key responsibilities..." rows={3} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Additional Requirements</Label>
-              <Textarea value={form.additionalRequirements} onChange={e => set("additionalRequirements", e.target.value)} placeholder="Any other requirements..." rows={2} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Benefits Offered</Label>
-              <Textarea value={form.benefits} onChange={e => set("benefits", e.target.value)} placeholder="Medical, transport, bonuses..." rows={2} />
-            </div>
-            <Separator />
-            <div className="space-y-1.5">
-              <Label>Attach Policy Documents</Label>
-              <p className="text-xs text-muted-foreground">Select documents to display on the proposal page.</p>
-              {allDocuments.filter((d: any) => d.isActive).length === 0 ? (
-                <p className="text-xs text-muted-foreground italic py-2">No active documents. Create them in the Documents section first.</p>
-              ) : (
-                <div className="space-y-2 max-h-48 overflow-y-auto border rounded-lg p-3 bg-slate-50/50">
-                  {allDocuments.filter((d: any) => d.isActive).map((doc: any) => {
-                    const isChecked = form.documentIds.includes(doc.id);
-                    return (
-                      <label key={doc.id} className="flex items-start gap-3 cursor-pointer hover:bg-white p-2 rounded-lg transition-colors">
-                        <input type="checkbox" checked={isChecked} onChange={() => {
-                          set("documentIds", isChecked ? form.documentIds.filter((id: number) => id !== doc.id) : [...form.documentIds, doc.id]);
-                        }} className="mt-0.5 w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary" />
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium text-slate-800">{doc.title}</p>
-                          <p className="text-xs text-muted-foreground line-clamp-1">{doc.content.substring(0, 100)}...</p>
-                        </div>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-500 flex-shrink-0">{doc.category}</span>
-                      </label>
-                    );
-                  })}
+            {allDocuments.filter((d: any) => d.isActive).length > 0 && (
+              <>
+                <Separator />
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-sm font-medium">Attach Policy Documents</Label>
+                    {form.documentIds.length > 0 && (
+                      <span className="text-xs font-medium text-primary bg-primary/10 px-2.5 py-1 rounded-full">{form.documentIds.length} attached</span>
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground">Select documents to include with the printed proposal.</p>
+                  <div className="space-y-2 max-h-52 overflow-y-auto border rounded-xl p-3 bg-slate-50/50">
+                    {allDocuments.filter((d: any) => d.isActive).map((doc: any) => {
+                      const isChecked = form.documentIds.includes(doc.id);
+                      return (
+                        <label key={doc.id} className={`flex items-start gap-3 cursor-pointer p-3 rounded-lg transition-colors ${isChecked ? "bg-primary/5 border border-primary/20" : "hover:bg-white border border-transparent"}`}>
+                          <input type="checkbox" checked={isChecked} onChange={() => {
+                            set("documentIds", isChecked ? form.documentIds.filter((id: number) => id !== doc.id) : [...form.documentIds, doc.id]);
+                          }} className="mt-0.5 w-4 h-4 rounded accent-primary" />
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-medium text-slate-800">{doc.title}</p>
+                            <p className="text-xs text-muted-foreground line-clamp-1">{doc.content.substring(0, 100)}…</p>
+                          </div>
+                          <span className="px-2.5 py-1 rounded-full text-[10px] font-medium bg-slate-100 text-slate-500 flex-shrink-0">{doc.category}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
                 </div>
-              )}
-              {form.documentIds.length > 0 && (
-                <p className="text-xs text-primary font-medium">{form.documentIds.length} document(s) selected</p>
-              )}
-            </div>
-            <Separator />
-            <div className="space-y-1.5">
-              <Label>Admin Notes (Internal)</Label>
-              <Textarea value={form.adminNotes} onChange={e => set("adminNotes", e.target.value)} placeholder="Internal notes about this requirement..." rows={2} />
-            </div>
+              </>
+            )}
           </div>
         </SectionCard>
 
-        <div className="flex items-center justify-between py-4">
-          <Button variant="outline" onClick={resetForm}>Cancel</Button>
-          <Button onClick={handleSubmit} disabled={isSaving} className="gap-2">
-            {isSaving ? "Saving..." : editingId ? "Update" : "Submit"} Requirement
+        {/* ── INTERNAL NOTES ── */}
+        <SectionCard title="Admin Notes" subtitle="Internal notes — not visible on the proposal" icon={FileText} sectionKey="description" expanded={expandedSections.has("description")} onToggle={toggleSection}>
+          <div className="space-y-2">
+            <Textarea value={form.adminNotes} onChange={e => set("adminNotes", e.target.value)} placeholder="Add any internal notes, reminders, or context about this requirement…" rows={4} className="resize-none" />
+          </div>
+        </SectionCard>
+
+        <div className="flex items-center justify-between pt-2 pb-6">
+          <Button variant="outline" size="lg" onClick={resetForm}>Cancel</Button>
+          <Button onClick={handleSubmit} disabled={isSaving} size="lg" className="gap-2 min-w-[180px]">
+            {isSaving ? "Saving…" : editingId ? "Update Requirement" : "Submit Requirement"}
           </Button>
         </div>
       </div>
@@ -1309,23 +1354,37 @@ function CommentsModeration({ requirementId }: { requirementId: number }) {
   );
 }
 
-function SectionCard({ title, icon: Icon, sectionKey, expanded, onToggle, children }: {
-  title: string; icon: any; sectionKey: string; expanded: boolean; onToggle: (s: string) => void; children: React.ReactNode;
+function SectionCard({ step, title, subtitle, icon: Icon, sectionKey, expanded, onToggle, children }: {
+  step?: number; title: string; subtitle?: string; icon: any; sectionKey: string; expanded: boolean; onToggle: (s: string) => void; children: React.ReactNode;
 }) {
   return (
-    <Card>
+    <Card className="overflow-hidden shadow-sm">
       <button
         type="button"
-        className="w-full flex items-center gap-3 p-4 hover:bg-muted/30 transition-colors text-left"
+        className="w-full flex items-center gap-4 px-6 py-5 hover:bg-muted/20 transition-colors text-left"
         onClick={() => onToggle(sectionKey)}
       >
-        {expanded ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
-        <Icon className="w-5 h-5 text-primary" />
-        <span className="text-sm font-semibold flex-1">{title}</span>
+        {step != null ? (
+          <span className="flex-shrink-0 w-8 h-8 rounded-full bg-primary text-white text-sm font-bold flex items-center justify-center">
+            {step}
+          </span>
+        ) : (
+          <Icon className="w-5 h-5 text-primary flex-shrink-0" />
+        )}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+            {step != null && <Icon className="w-4 h-4 text-primary" />}
+            <span className="text-sm font-semibold text-slate-800">{title}</span>
+          </div>
+          {subtitle && <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>}
+        </div>
+        {expanded
+          ? <ChevronDown className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+          : <ChevronRight className="w-4 h-4 text-muted-foreground flex-shrink-0" />}
       </button>
       {expanded && (
-        <CardContent className="px-4 pb-4 pt-0">
-          <Separator className="mb-4" />
+        <CardContent className="px-6 pb-7 pt-0">
+          <Separator className="mb-6" />
           {children}
         </CardContent>
       )}
