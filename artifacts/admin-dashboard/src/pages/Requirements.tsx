@@ -303,6 +303,23 @@ export default function Requirements() {
     });
   };
 
+  const tcToPlainText = (html: string): string =>
+    html
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<\/p>/gi, "\n\n")
+      .replace(/<\/li>/gi, "\n")
+      .replace(/<li[^>]*>/gi, "• ")
+      .replace(/<\/h[1-6]>/gi, "\n")
+      .replace(/<[^>]*>/g, "")
+      .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ").replace(/&#39;/g, "'").replace(/&quot;/g, '"')
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+
+  const rebuildTCText = (selectedIds: number[]) => {
+    const selected = (allTCTemplates as any[]).filter((t: any) => selectedIds.includes(t.id) && t.isActive);
+    return selected.map((t: any) => `${t.name}\n\n${tcToPlainText(t.content)}`).join("\n\n─────────────────────\n\n");
+  };
+
   const addCert = () => {
     if (certInput.trim() && !form.preferredCertifications.includes(certInput.trim())) {
       set("preferredCertifications", [...form.preferredCertifications, certInput.trim()]);
@@ -750,9 +767,10 @@ export default function Requirements() {
                     return (
                       <label key={tc.id} className={`flex items-start gap-3 cursor-pointer p-3 rounded-lg transition-colors ${isChecked ? "bg-primary/5 border border-primary/20" : "hover:bg-white border border-transparent"}`}>
                         <input type="checkbox" checked={isChecked} onChange={() => {
-                          set("termsConditionsIds", isChecked
+                          const newIds = isChecked
                             ? form.termsConditionsIds.filter((id: number) => id !== tc.id)
-                            : [...form.termsConditionsIds, tc.id]);
+                            : [...form.termsConditionsIds, tc.id];
+                          setForm(f => ({ ...f, termsConditionsIds: newIds, termsAndConditions: rebuildTCText(newIds) }));
                         }} className="mt-0.5 w-4 h-4 rounded accent-primary" />
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium text-slate-800">{tc.name}</p>
