@@ -8,28 +8,18 @@ import Login from "@/pages/Login";
 import ForgotPassword from "@/pages/ForgotPassword";
 import ResetPassword from "@/pages/ResetPassword";
 import Dashboard from "@/pages/Dashboard";
-import Jobs from "@/pages/Jobs";
 import JobDetail from "@/pages/JobDetail";
 import JobForm from "@/pages/JobForm";
-import Candidates from "@/pages/Candidates";
 import CandidateDetail from "@/pages/CandidateDetail";
-import Skills from "@/pages/Skills";
-import Employers from "@/pages/Employers";
-import Requirements from "@/pages/Requirements";
 import InterviewEvaluation from "@/pages/InterviewEvaluation";
 import InterviewScheduler from "@/pages/InterviewScheduler";
-import EmailManagement from "@/pages/EmailManagement";
-import Leads from "@/pages/Leads";
 import LeadDetail from "@/pages/LeadDetail";
-import Inbox from "@/pages/Inbox";
-import ChannelSettings from "@/pages/ChannelSettings";
-import Roles from "@/pages/Roles";
-import Users from "@/pages/Users";
-import TermsConditions from "@/pages/TermsConditions";
-import InterviewsReport from "@/pages/InterviewsReport";
-import HiringReport from "@/pages/HiringReport";
-import CMS from "@/pages/CMS";
 import NotFound from "@/pages/not-found";
+import RecruitmentModule from "@/pages/modules/RecruitmentModule";
+import CRMModule from "@/pages/modules/CRMModule";
+import ReportsModule from "@/pages/modules/ReportsModule";
+import ContentModule from "@/pages/modules/ContentModule";
+import SettingsModule from "@/pages/modules/SettingsModule";
 
 const queryClient = new QueryClient();
 
@@ -43,33 +33,50 @@ function Router() {
   const { isAuthenticated } = useAuth();
   return (
     <Switch>
+      {/* Auth */}
       <Route path="/login">{isAuthenticated ? <Redirect to="/" /> : <Login />}</Route>
       <Route path="/forgot-password"><ForgotPassword /></Route>
       <Route path="/reset-password"><ResetPassword /></Route>
+
+      {/* Dashboard */}
       <Route path="/"><ProtectedRoute component={Dashboard} /></Route>
+
+      {/* ── Detail / form pages (specific paths first) ── */}
       <Route path="/jobs/new"><ProtectedRoute component={JobForm} /></Route>
       <Route path="/jobs/:jobId/evaluate/:candidateId/:evalId"><ProtectedRoute component={InterviewEvaluation} /></Route>
       <Route path="/jobs/:jobId/evaluate/:candidateId"><ProtectedRoute component={InterviewEvaluation} /></Route>
       <Route path="/jobs/:id/interview-scheduler"><ProtectedRoute component={InterviewScheduler} /></Route>
       <Route path="/jobs/:id/edit"><ProtectedRoute component={JobForm} /></Route>
       <Route path="/jobs/:id"><ProtectedRoute component={JobDetail} /></Route>
-      <Route path="/jobs"><ProtectedRoute component={Jobs} /></Route>
       <Route path="/candidates/:id"><ProtectedRoute component={CandidateDetail} /></Route>
-      <Route path="/candidates"><ProtectedRoute component={Candidates} /></Route>
-      <Route path="/skills"><ProtectedRoute component={Skills} /></Route>
-      <Route path="/employers"><ProtectedRoute component={Employers} /></Route>
       <Route path="/leads/:id"><ProtectedRoute component={LeadDetail} /></Route>
-      <Route path="/leads"><ProtectedRoute component={Leads} /></Route>
-      <Route path="/inbox"><ProtectedRoute component={Inbox} /></Route>
-      <Route path="/channels"><ProtectedRoute component={ChannelSettings} /></Route>
-      <Route path="/requirements"><ProtectedRoute component={Requirements} /></Route>
-      <Route path="/email"><ProtectedRoute component={EmailManagement} /></Route>
-      <Route path="/roles"><ProtectedRoute component={Roles} /></Route>
-      <Route path="/terms-conditions"><ProtectedRoute component={TermsConditions} /></Route>
-      <Route path="/users"><ProtectedRoute component={Users} /></Route>
-      <Route path="/reports/interviews"><ProtectedRoute component={InterviewsReport} /></Route>
-      <Route path="/reports/hiring"><ProtectedRoute component={HiringReport} /></Route>
-      <Route path="/cms"><ProtectedRoute component={CMS} /></Route>
+
+      {/* ── Legacy sub-path redirects (before parent module routes) ── */}
+      <Route path="/reports/interviews"><Redirect to="/reports" /></Route>
+      <Route path="/reports/hiring"><Redirect to="/reports?tab=hiring" /></Route>
+
+      {/* ── Module pages ── */}
+      <Route path="/recruitment"><ProtectedRoute component={RecruitmentModule} /></Route>
+      <Route path="/crm"><ProtectedRoute component={CRMModule} /></Route>
+      <Route path="/reports"><ProtectedRoute component={ReportsModule} /></Route>
+      <Route path="/content"><ProtectedRoute component={ContentModule} /></Route>
+      <Route path="/settings"><ProtectedRoute component={SettingsModule} /></Route>
+
+      {/* ── Legacy flat-route redirects (backwards compatibility) ── */}
+      <Route path="/jobs"><Redirect to="/recruitment" /></Route>
+      <Route path="/candidates"><Redirect to="/recruitment?tab=candidates" /></Route>
+      <Route path="/skills"><Redirect to="/recruitment?tab=skills" /></Route>
+      <Route path="/leads"><Redirect to="/crm" /></Route>
+      <Route path="/employers"><Redirect to="/crm?tab=employers" /></Route>
+      <Route path="/requirements"><Redirect to="/crm?tab=requirements" /></Route>
+      <Route path="/inbox"><Redirect to="/crm?tab=inbox" /></Route>
+      <Route path="/channels"><Redirect to="/crm?tab=channels" /></Route>
+      <Route path="/cms"><Redirect to="/content" /></Route>
+      <Route path="/terms-conditions"><Redirect to="/content?tab=terms" /></Route>
+      <Route path="/email"><Redirect to="/content?tab=email" /></Route>
+      <Route path="/roles"><Redirect to="/settings" /></Route>
+      <Route path="/users"><Redirect to="/settings?tab=users" /></Route>
+
       <Route component={NotFound} />
     </Switch>
   );
