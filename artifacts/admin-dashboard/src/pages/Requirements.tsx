@@ -567,7 +567,7 @@ export default function Requirements() {
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium text-slate-800">{tc.name}</p>
                           {tc.description && <p className="text-xs text-muted-foreground">{tc.description}</p>}
-                          <p className="text-xs text-slate-500 line-clamp-1 mt-0.5">{tc.content.substring(0, 120)}...</p>
+                          <p className="text-xs text-slate-500 line-clamp-1 mt-0.5">{tc.content.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().substring(0, 120)}...</p>
                         </div>
                       </label>
                     );
@@ -1083,7 +1083,7 @@ function DetailView({ data, onBack, onEdit, onConvert, onStatusChange, isConvert
                 {data.termsConditions.map((tc: any) => (
                   <div key={tc.id} className="bg-slate-50 border rounded-lg p-3">
                     <p className="text-xs font-semibold text-slate-700 mb-1">{tc.name}</p>
-                    <p className="text-xs text-slate-600 whitespace-pre-wrap line-clamp-4">{tc.content}</p>
+                    <div className="prose prose-xs max-w-none text-xs text-slate-600 line-clamp-4" dangerouslySetInnerHTML={{ __html: tc.content }} />
                   </div>
                 ))}
               </div>
