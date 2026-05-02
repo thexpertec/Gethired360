@@ -848,6 +848,54 @@ export default function Proposal() {
               )}
             </section>
 
+            {(proposal.termsAndConditions || proposal.selectedPackage) && (
+              <section>
+                <SectionHeading icon={Shield} title="Terms & Charges" />
+                <div className="space-y-5">
+                  {proposal.selectedPackage && (() => {
+                    const sMin = proposal.salaryMin || 0;
+                    const sMax = proposal.salaryMax || 0;
+                    const hasSalary = sMin > 0 && sMax > 0;
+                    const pkgName = PACKAGES.find(p => p.id === proposal.selectedPackage)?.name || proposal.selectedPackage;
+                    const feeLabel = proposal.selectedPackage === "starter"
+                      ? "PKR 10,000 (Fixed)"
+                      : hasSalary
+                        ? `PKR ${Math.round(proposal.selectedPackage === "professional" ? sMin * 0.5 : sMin).toLocaleString()} – ${Math.round(proposal.selectedPackage === "professional" ? sMax * 0.5 : sMax).toLocaleString()}`
+                        : proposal.selectedPackage === "professional" ? "Half Salary Commission" : "Full Salary Commission";
+                    return (
+                      <div className="bg-primary/5 rounded-xl border-2 border-primary/20 p-5">
+                        <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Selected Package</p>
+                        <p className="text-lg font-extrabold text-slate-900">{pkgName}</p>
+                        <p className="text-base font-bold text-primary mt-1">Est. Fee: {feeLabel}</p>
+                      </div>
+                    );
+                  })()}
+
+                  {proposal.termsAndConditions && (
+                    <div>
+                      <p className="text-sm font-semibold text-slate-600 mb-3">Terms &amp; Conditions</p>
+                      <div className="space-y-1.5 text-[15px] text-slate-700 leading-relaxed">
+                        {proposal.termsAndConditions.split("\n").map((line: string, i: number) => {
+                          const trimmed = line.trim();
+                          if (!trimmed) return null;
+                          const isBullet = trimmed.startsWith("-") || trimmed.startsWith("•") || trimmed.startsWith("*");
+                          if (isBullet) {
+                            return (
+                              <div key={i} className="flex items-start gap-2.5">
+                                <span className="text-primary mt-1.5 text-xs flex-shrink-0">●</span>
+                                <span>{trimmed.replace(/^[-•*]\s*/, "")}</span>
+                              </div>
+                            );
+                          }
+                          return <p key={i} className="mb-1">{trimmed}</p>;
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </section>
+            )}
+
             <section>
               <SectionHeading icon={MessageSquare} title="Comments" />
 
