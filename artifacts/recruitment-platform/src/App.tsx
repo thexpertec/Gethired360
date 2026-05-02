@@ -236,6 +236,7 @@ function App() {
         <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
           <ScrollToTop />
           <RouteSEOGuard />
+          <GlobalSeoInjector />
           <SiteLayout>
             <Router />
           </SiteLayout>

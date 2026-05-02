@@ -96,6 +96,7 @@ export default function CMS() {
   const [trustBrands, setTrustBrands] = useState<string[]>(DEFAULT_TRUST_BRANDS);
   const [testimonials, setTestimonials] = useState(DEFAULT_TESTIMONIALS);
   const [packages, setPackages] = useState(DEFAULT_PACKAGES);
+  const [seo, setSeo] = useState(DEFAULT_SEO);
 
   useEffect(() => {
     if (!cmsData) return;
@@ -105,6 +106,22 @@ export default function CMS() {
     if (cmsData.trust_brands?.length) setTrustBrands(cmsData.trust_brands);
     if (cmsData.testimonials?.length) setTestimonials(cmsData.testimonials);
     if (cmsData.packages?.length) setPackages(cmsData.packages);
+    if (cmsData.seo) {
+      const s = cmsData.seo;
+      setSeo({
+        ...DEFAULT_SEO,
+        ...s,
+        schema: { ...DEFAULT_SEO.schema, ...(s.schema || {}) },
+        pages: {
+          ...DEFAULT_SEO.pages,
+          home: { ...DEFAULT_SEO.pages.home, ...(s.pages?.home || {}) },
+          jobs: { ...DEFAULT_SEO.pages.jobs, ...(s.pages?.jobs || {}) },
+          forEmployers: { ...DEFAULT_SEO.pages.forEmployers, ...(s.pages?.forEmployers || {}) },
+          services: { ...DEFAULT_SEO.pages.services, ...(s.pages?.services || {}) },
+          contact: { ...DEFAULT_SEO.pages.contact, ...(s.pages?.contact || {}) },
+        },
+      });
+    }
   }, [cmsData]);
 
   const saveMutation = useMutation({
@@ -153,6 +170,23 @@ export default function CMS() {
     setPackages(p);
   };
 
+  const updateSeoPage = (page: string, field: string, val: string) =>
+    setSeo(prev => ({ ...prev, pages: { ...prev.pages, [page]: { ...(prev.pages as any)[page], [field]: val } } }));
+
+  const updateSeoSchema = (field: string, val: string) =>
+    setSeo(prev => ({ ...prev, schema: { ...prev.schema, [field]: val } }));
+
+  const addSeoSameAs = () =>
+    setSeo(prev => ({ ...prev, schema: { ...prev.schema, sameAs: [...prev.schema.sameAs, ""] } }));
+
+  const updateSeoSameAs = (i: number, val: string) => {
+    const updated = [...seo.schema.sameAs]; updated[i] = val;
+    setSeo(prev => ({ ...prev, schema: { ...prev.schema, sameAs: updated } }));
+  };
+
+  const removeSeoSameAs = (i: number) =>
+    setSeo(prev => ({ ...prev, schema: { ...prev.schema, sameAs: prev.schema.sameAs.filter((_, j) => j !== i) } }));
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -179,6 +213,7 @@ export default function CMS() {
           <TabsTrigger value="brands" className="flex items-center gap-1.5 text-xs sm:text-sm"><Users className="w-3.5 h-3.5" /> Trust Brands</TabsTrigger>
           <TabsTrigger value="testimonials" className="flex items-center gap-1.5 text-xs sm:text-sm"><MessageSquare className="w-3.5 h-3.5" /> Testimonials</TabsTrigger>
           <TabsTrigger value="packages" className="flex items-center gap-1.5 text-xs sm:text-sm"><Package className="w-3.5 h-3.5" /> Packages</TabsTrigger>
+          <TabsTrigger value="seo" className="flex items-center gap-1.5 text-xs sm:text-sm"><Search className="w-3.5 h-3.5" /> SEO</TabsTrigger>
         </TabsList>
 
         {/* ─── GENERAL ─── */}
@@ -485,6 +520,177 @@ export default function CMS() {
             </Button>
           </div>
         </TabsContent>
+        {/* ─── SEO ─── */}
+        <TabsContent value="seo">
+          <div className="space-y-6">
+
+            {/* Global Settings */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Global SEO Settings</CardTitle>
+                <CardDescription>Applied site-wide as defaults — override per-page in the section below.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label>Site Name</Label>
+                    <Input value={seo.siteName} onChange={e => setSeo(p => ({ ...p, siteName: e.target.value }))} placeholder="GetHired360" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Title Template <span className="text-muted-foreground text-xs font-normal">(use %s for the page title)</span></Label>
+                    <Input value={seo.titleTemplate} onChange={e => setSeo(p => ({ ...p, titleTemplate: e.target.value }))} placeholder="%s | GetHired360" />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Default Meta Title <span className="text-muted-foreground text-xs font-normal">(used when no per-page title is set)</span></Label>
+                  <Input value={seo.defaultTitle} onChange={e => setSeo(p => ({ ...p, defaultTitle: e.target.value }))} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Default Meta Description <span className="text-muted-foreground text-xs font-normal">(150–160 characters recommended)</span></Label>
+                  <Textarea rows={3} value={seo.defaultDescription} onChange={e => setSeo(p => ({ ...p, defaultDescription: e.target.value }))} />
+                  <p className="text-xs text-muted-foreground">{seo.defaultDescription.length} / 160 chars</p>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Default Keywords <span className="text-muted-foreground text-xs font-normal">(comma-separated)</span></Label>
+                  <Textarea rows={2} value={seo.defaultKeywords} onChange={e => setSeo(p => ({ ...p, defaultKeywords: e.target.value }))} />
+                </div>
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label>Canonical Base URL</Label>
+                    <Input value={seo.canonicalBase} onChange={e => setSeo(p => ({ ...p, canonicalBase: e.target.value }))} placeholder="https://gethired360.com" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Robots Directive</Label>
+                    <Input value={seo.robots} onChange={e => setSeo(p => ({ ...p, robots: e.target.value }))} placeholder="index, follow" />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Default OG / Social Share Image URL <span className="text-muted-foreground text-xs font-normal">(1200×630 px recommended)</span></Label>
+                  <Input value={seo.ogImage} onChange={e => setSeo(p => ({ ...p, ogImage: e.target.value }))} placeholder="https://gethired360.com/opengraph.jpg" />
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Social & Verification */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Social Media &amp; Search Verification</CardTitle>
+                <CardDescription>Connect your social profiles and verify site ownership with search engines.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label>Twitter / X Handle</Label>
+                    <Input value={seo.twitterHandle} onChange={e => setSeo(p => ({ ...p, twitterHandle: e.target.value }))} placeholder="@gethired360" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Twitter Card Type</Label>
+                    <Input value={seo.twitterCard} onChange={e => setSeo(p => ({ ...p, twitterCard: e.target.value }))} placeholder="summary_large_image" />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Google Search Console Verification Code <span className="text-muted-foreground text-xs font-normal">(the content= value from the verification meta tag)</span></Label>
+                  <Input value={seo.googleVerification} onChange={e => setSeo(p => ({ ...p, googleVerification: e.target.value }))} placeholder="Paste your Google verification code here" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Bing Webmaster Tools Verification Code</Label>
+                  <Input value={seo.bingVerification} onChange={e => setSeo(p => ({ ...p, bingVerification: e.target.value }))} placeholder="Paste your Bing verification code here" />
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Organization Schema */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Organization Schema (JSON-LD)</CardTitle>
+                <CardDescription>Structured data injected into the page head. Helps Google understand your business and show rich results.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label>Organization Name</Label>
+                    <Input value={seo.schema.orgName} onChange={e => updateSeoSchema("orgName", e.target.value)} placeholder="GetHired360" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Organization URL</Label>
+                    <Input value={seo.schema.orgUrl} onChange={e => updateSeoSchema("orgUrl", e.target.value)} placeholder="https://gethired360.com" />
+                  </div>
+                </div>
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label>Logo URL</Label>
+                    <Input value={seo.schema.orgLogo} onChange={e => updateSeoSchema("orgLogo", e.target.value)} placeholder="https://gethired360.com/favicon.svg" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Founding Year</Label>
+                    <Input value={seo.schema.foundingYear} onChange={e => updateSeoSchema("foundingYear", e.target.value)} placeholder="2024" />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Description</Label>
+                  <Textarea rows={2} value={seo.schema.description} onChange={e => updateSeoSchema("description", e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Social Profile URLs <span className="text-muted-foreground text-xs font-normal">(sameAs — LinkedIn, Twitter/X, Facebook, Instagram, etc.)</span></Label>
+                  {seo.schema.sameAs.map((url, i) => (
+                    <div key={i} className="flex items-center gap-2">
+                      <Input value={url} onChange={e => updateSeoSameAs(i, e.target.value)} placeholder="https://linkedin.com/company/gethired360" />
+                      <Button variant="ghost" size="icon" onClick={() => removeSeoSameAs(i)} className="text-destructive hover:text-destructive shrink-0">
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  ))}
+                  <Button variant="outline" size="sm" onClick={addSeoSameAs}>
+                    <Plus className="w-3.5 h-3.5 mr-1" /> Add Profile URL
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Per-Page SEO */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Per-Page SEO</CardTitle>
+                <CardDescription>Custom title, description, and keywords for each public page. Leave any field blank to use the global defaults above.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-5">
+                {([
+                  { key: "home", label: "Home", path: "/" },
+                  { key: "jobs", label: "Jobs", path: "/jobs" },
+                  { key: "forEmployers", label: "For Employers", path: "/for-employers" },
+                  { key: "services", label: "Services", path: "/services" },
+                  { key: "contact", label: "Contact Us", path: "/contact" },
+                ] as { key: string; label: string; path: string }[]).map(({ key, label, path }) => (
+                  <div key={key} className="rounded-xl border border-slate-200 p-4 space-y-3 bg-slate-50/50">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="px-2 py-0.5 rounded bg-slate-200 text-slate-600 text-xs font-mono">{path}</span>
+                      <h3 className="font-semibold text-sm text-slate-700">{label}</h3>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label>Meta Title</Label>
+                      <Input value={(seo.pages as any)[key].title} onChange={e => updateSeoPage(key, "title", e.target.value)} placeholder="Leave blank to use global default" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label>Meta Description</Label>
+                      <Textarea rows={2} value={(seo.pages as any)[key].description} onChange={e => updateSeoPage(key, "description", e.target.value)} placeholder="Leave blank to use global default" />
+                      <p className="text-xs text-muted-foreground">{((seo.pages as any)[key].description || "").length} / 160 chars</p>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label>Keywords <span className="text-muted-foreground text-xs font-normal">(comma-separated)</span></Label>
+                      <Input value={(seo.pages as any)[key].keywords} onChange={e => updateSeoPage(key, "keywords", e.target.value)} placeholder="keyword1, keyword2, keyword3" />
+                    </div>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+
+            <Button onClick={() => save({ seo })} disabled={saving} size="lg">
+              {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
+              Save SEO Settings
+            </Button>
+          </div>
+        </TabsContent>
+
       </Tabs>
     </div>
   );
