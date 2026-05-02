@@ -6,8 +6,21 @@ import {
   Package, CreditCard, AlertCircle, Loader2, Edit3, Save, X,
   ChevronDown, Plus, Trash2, GraduationCap, Home, ChevronRight,
   Zap, Target, Award, PhoneCall, LogIn, Lock, ToggleLeft, ToggleRight, Calculator,
-  Hash, Calendar, DollarSign, Layers, UserCheck
+  Hash, Calendar, DollarSign, Layers, UserCheck, Printer
 } from "lucide-react";
+
+const PRINT_STYLES = `
+@media print {
+  @page { size: A4 landscape; margin: 1.2cm 1.5cm; }
+  body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  .proposal-print-hide { display: none !important; }
+  .proposal-page { padding: 0 !important; min-height: unset !important; background: white !important; }
+  .proposal-card { box-shadow: none !important; border: 1px solid #e2e8f0 !important; }
+  .proposal-pkg-grid { display: grid !important; grid-template-columns: repeat(3, 1fr) !important; gap: 1rem !important; }
+  .proposal-pkg-card { page-break-inside: avoid; }
+  section { page-break-inside: avoid; }
+}
+`;
 
 const API = `${import.meta.env.BASE_URL}api/employers`;
 
@@ -409,21 +422,35 @@ export default function Proposal() {
   const refNumber = `GH360-REQ-${String(proposal.id).padStart(4, "0")}`;
 
   return (
-    <div className="min-h-screen bg-slate-100 print:bg-white">
+    <div className="min-h-screen bg-slate-100 print:bg-white proposal-page">
+      <style dangerouslySetInnerHTML={{ __html: PRINT_STYLES }} />
+
       {saving && (
-        <div className="fixed top-4 right-4 z-50 bg-primary text-white px-5 py-2.5 rounded-lg shadow-xl text-sm flex items-center gap-2 font-medium">
+        <div className="fixed top-4 right-4 z-50 bg-primary text-white px-5 py-2.5 rounded-lg shadow-xl text-sm flex items-center gap-2 font-medium proposal-print-hide">
           <Loader2 className="w-4 h-4 animate-spin" /> Saving...
         </div>
       )}
       {saveMsg && !saving && (
-        <div className={`fixed top-4 right-4 z-50 px-5 py-2.5 rounded-lg shadow-xl text-sm font-medium ${saveMsg === "Saved!" ? "bg-green-500 text-white" : "bg-red-500 text-white"}`}>
+        <div className={`fixed top-4 right-4 z-50 px-5 py-2.5 rounded-lg shadow-xl text-sm font-medium proposal-print-hide ${saveMsg === "Saved!" ? "bg-green-500 text-white" : "bg-red-500 text-white"}`}>
           {saveMsg}
         </div>
       )}
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
 
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div className="flex items-center justify-between mb-4 proposal-print-hide">
+          <a href="/" className="text-sm text-slate-500 hover:text-slate-700 flex items-center gap-1.5 font-medium">
+            <Home className="w-4 h-4" /> Back to Home
+          </a>
+          <button
+            onClick={() => window.print()}
+            className="flex items-center gap-2 px-5 py-2.5 bg-slate-900 text-white text-sm font-bold rounded-xl hover:bg-slate-700 transition-colors shadow-md"
+          >
+            <Printer className="w-4 h-4" /> Download / Print PDF
+          </button>
+        </div>
+
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden proposal-card">
 
           <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 px-8 sm:px-12 py-10 sm:py-14 relative overflow-hidden">
             <div className="absolute inset-0 opacity-10">
@@ -488,7 +515,7 @@ export default function Proposal() {
           </div>
 
           {isLoggedIn && (
-            <div className="bg-emerald-50/60 border-b border-emerald-200/50 px-8 sm:px-12 py-4">
+            <div className="bg-emerald-50/60 border-b border-emerald-200/50 px-8 sm:px-12 py-4 proposal-print-hide">
               <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
                 <div className="flex items-center gap-2.5 flex-1">
                   <div className="w-8 h-8 rounded-full bg-emerald-100 flex items-center justify-center flex-shrink-0">
@@ -504,7 +531,7 @@ export default function Proposal() {
           )}
 
           {!isLoggedIn && (
-            <div className="bg-amber-50/60 border-b border-amber-200/50 px-8 sm:px-12 py-4">
+            <div className="bg-amber-50/60 border-b border-amber-200/50 px-8 sm:px-12 py-4 proposal-print-hide">
               <div className="flex items-center gap-3">
                 <Lock className="w-5 h-5 text-amber-500 flex-shrink-0" />
                 <div className="flex-1">
@@ -706,7 +733,7 @@ export default function Proposal() {
 
                 return (
                   <>
-                    <div className="grid sm:grid-cols-3 gap-5">
+                    <div className="grid sm:grid-cols-3 gap-5 proposal-pkg-grid">
                       {PACKAGES.map(pkg => {
                         const isSelected = proposal.selectedPackage === pkg.id;
                         const pricing = pkgPricing.find(p => p.id === pkg.id)!;
@@ -715,7 +742,7 @@ export default function Proposal() {
                             key={pkg.id}
                             onClick={() => isLoggedIn && updateField("selectedPackage", pkg.id)}
                             disabled={!isLoggedIn}
-                            className={`relative rounded-xl border-2 p-6 transition-all text-left hover:shadow-lg ${
+                            className={`relative rounded-xl border-2 p-6 transition-all text-left hover:shadow-lg proposal-pkg-card ${
                               isSelected
                                 ? "border-primary bg-primary/5 shadow-lg ring-2 ring-primary/20"
                                 : "border-slate-200 bg-white hover:border-primary/40"
@@ -910,7 +937,7 @@ export default function Proposal() {
               </section>
             )}
 
-            <section>
+            <section className="proposal-print-hide">
               <SectionHeading icon={MessageSquare} title="Comments" />
 
               {isLoggedIn ? (
@@ -1009,7 +1036,7 @@ export default function Proposal() {
 
           </div>
 
-          <div className="bg-gradient-to-br from-slate-50 to-emerald-50/50 px-8 sm:px-12 py-10 border-t border-slate-200">
+          <div className="bg-gradient-to-br from-slate-50 to-emerald-50/50 px-8 sm:px-12 py-10 border-t border-slate-200 proposal-print-hide">
             <div className="max-w-3xl mx-auto">
               <h2 className="text-xl font-bold text-slate-900 mb-2 flex items-center gap-2.5">
                 <CheckCircle className="w-6 h-6 text-primary" /> What Happens Next?
