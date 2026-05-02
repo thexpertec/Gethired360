@@ -519,14 +519,14 @@ export default function Candidates() {
         <>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
           {(() => {
-            const fmt = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+            // Use UTC dates to match backend stats boundaries (server runs in UTC).
+            const fmtUTC = (d: Date) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
             const now = new Date();
-            const todayStr = fmt(now);
-            // Match backend semantics: start of current calendar week (Sunday) and start of current month.
-            const startOfWeek = new Date(now); startOfWeek.setDate(now.getDate() - now.getDay());
-            const weekStr = fmt(startOfWeek);
-            const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-            const monthStr = fmt(startOfMonth);
+            const todayStr = fmtUTC(now);
+            const startOfWeek = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - now.getUTCDay()));
+            const weekStr = fmtUTC(startOfWeek);
+            const startOfMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+            const monthStr = fmtUTC(startOfMonth);
             const filterIsActive = (key: string) => {
               if (key === "Total") return !filters.fromDate && !filters.toDate && filters.profileStatus === "all" && !filters.minCompletion && !filters.minApplications;
               if (key === "Today") return filters.fromDate === todayStr && filters.toDate === todayStr;
