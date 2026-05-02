@@ -14,6 +14,7 @@ import {
   UserPlus, CalendarDays, CalendarCheck, ShieldCheck, FileText, TrendingUp,
   UserCircle, UserCircle2, HelpCircle, ClipboardList, ScanSearch, ListChecks,
   MessageSquare, Gift, UserCheck, XCircle, Briefcase, User as UserIcon, Copy,
+  Phone, PhoneCall, PhoneOff, PhoneMissed, PhoneIncoming, Clock, CalendarClock, Plus,
 } from "lucide-react";
 import { createPortal } from "react-dom";
 import { SearchableSelect } from "@/components/SearchableSelect";
@@ -429,6 +430,9 @@ export default function Candidates() {
 
   const [blacklistTarget, setBlacklistTarget] = useState<{ id: number; name: string } | null>(null);
   const [blacklistReasonInput, setBlacklistReasonInput] = useState("");
+  const [callLogModal, setCallLogModal] = useState<{ id: number; name: string; phone: string | null } | null>(null);
+  const [callLogForm, setCallLogForm] = useState({ callDate: "", callTime: "", duration: "", outcome: "answered", notes: "", calledBy: "", nextCallDate: "", nextCallNotes: "" });
+  const [editingCallLog, setEditingCallLog] = useState<any | null>(null);
 
   const skillBasedMutation = useMutation({
     mutationFn: ({ id, skillBased }: { id: number; skillBased: string | null }) => api.updateCandidateSkillBased(id, skillBased),
@@ -448,6 +452,32 @@ export default function Candidates() {
       setShowBulkStage(false);
       toast({ title: "Bulk action completed" });
     },
+  });
+
+  const { data: callLogsData, isLoading: callLogsLoading, refetch: refetchCallLogs } = useQuery({
+    queryKey: ["candidateCallLogs", callLogModal?.id],
+    queryFn: () => api.getCandidateCallLogs(callLogModal!.id),
+    enabled: !!callLogModal,
+  });
+
+  const addCallLogMutation = useMutation({
+    mutationFn: (data: any) => api.createCandidateCallLog(callLogModal!.id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["candidateCallLogs", callLogModal?.id] });
+      queryClient.invalidateQueries({ queryKey: ["candidates"] });
+      setCallLogForm({ callDate: "", callTime: "", duration: "", outcome: "answered", notes: "", calledBy: callLogForm.calledBy, nextCallDate: "", nextCallNotes: "" });
+      toast({ title: "Call log added", duration: 2000 });
+    },
+    onError: (e: any) => toast({ title: e.message, variant: "destructive" }),
+  });
+
+  const deleteCallLogMutation = useMutation({
+    mutationFn: (logId: number) => api.deleteCandidateCallLog(logId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["candidateCallLogs", callLogModal?.id] });
+      queryClient.invalidateQueries({ queryKey: ["candidates"] });
+    },
+    onError: (e: any) => toast({ title: e.message, variant: "destructive" }),
   });
 
   const toggleSort = (col: string) => {
@@ -893,6 +923,7 @@ export default function Candidates() {
                 <th className="px-3 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider w-14">Profile</th>
                 <th className="px-3 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider w-14">CV</th>
                 <th className="px-3 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider w-20">Portfolio</th>
+                <th className="px-3 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider w-16">Calls</th>
                 <th className="px-3 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider w-16">Actions</th>
               </tr>
             </thead>
@@ -1133,6 +1164,22 @@ export default function Candidates() {
                     </td>
                     <td className="px-3 py-2.5 text-center">
                       <button
+                        onClick={() => {
+                          const currentAdmin = (() => { try { return JSON.parse(localStorage.getItem("adminUser") || "{}").fullName || ""; } catch { return ""; } })();
+                          const today = new Date().toISOString().slice(0, 10);
+                          setCallLogForm({ callDate: today, callTime: "", duration: "", outcome: "answered", notes: "", calledBy: currentAdmin, nextCallDate: "", nextCallNotes: "" });
+                          setEditingCallLog(null);
+                          setCallLogModal({ id: c.id, name: c.fullName || "Candidate", phone: c.phone || null });
+                        }}
+                        className={`inline-flex items-center justify-center gap-1 px-2 h-8 rounded-md border text-xs font-medium transition-colors ${(c.callCount || 0) > 0 ? "border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100" : "border-slate-200 bg-white text-slate-400 hover:bg-slate-50 hover:text-slate-600"}`}
+                        title={`${c.callCount || 0} call log${c.callCount !== 1 ? "s" : ""} — click to manage`}
+                      >
+                        <Phone className="w-3.5 h-3.5" />
+                        {(c.callCount || 0) > 0 && <span className="font-semibold">{c.callCount}</span>}
+                      </button>
+                    </td>
+                    <td className="px-3 py-2.5 text-center">
+                      <button
                         ref={el => { if (el) actionBtnRefs.current.set(c.id, el); }}
                         onClick={() => setActionMenuId(actionMenuId === c.id ? null : c.id)}
                         className="p-1 hover:bg-slate-100 rounded"
@@ -1292,6 +1339,171 @@ export default function Candidates() {
                 </Button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {callLogModal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setCallLogModal(null)}>
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col" onClick={e => e.stopPropagation()}>
+            {/* Header */}
+            <div className="flex items-start justify-between px-5 py-4 border-b bg-gradient-to-r from-blue-50 to-slate-50 rounded-t-xl flex-shrink-0">
+              <div>
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center">
+                    <PhoneCall className="w-4 h-4 text-blue-600" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-slate-900">{callLogModal.name}</h3>
+                    <p className="text-xs text-slate-500">{callLogModal.phone || "No phone number"}</p>
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="text-xs bg-blue-100 text-blue-700 font-semibold px-2.5 py-1 rounded-full">
+                  {callLogsData?.length || 0} call{callLogsData?.length !== 1 ? "s" : ""} logged
+                </span>
+                <button onClick={() => setCallLogModal(null)} className="text-slate-400 hover:text-slate-600 p-1 rounded-md hover:bg-slate-100">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-col flex-1 overflow-hidden">
+              {/* Existing logs */}
+              <div className="flex-1 overflow-y-auto px-5 py-3 space-y-2 min-h-0">
+                {callLogsLoading ? (
+                  <div className="flex items-center justify-center py-8 text-slate-400 text-sm">Loading call logs…</div>
+                ) : !callLogsData?.length ? (
+                  <div className="flex flex-col items-center justify-center py-8 text-center">
+                    <PhoneOff className="w-8 h-8 text-slate-200 mb-2" />
+                    <p className="text-sm font-medium text-slate-500">No call logs yet</p>
+                    <p className="text-xs text-slate-400">Use the form below to log your first call</p>
+                  </div>
+                ) : (
+                  callLogsData.map((log: any) => {
+                    const outcomeConfig: Record<string, { label: string; color: string; Icon: any }> = {
+                      answered:           { label: "Answered",          color: "bg-green-100 text-green-700",  Icon: PhoneCall },
+                      no_answer:          { label: "No Answer",         color: "bg-slate-100 text-slate-600",  Icon: PhoneMissed },
+                      busy:               { label: "Busy",              color: "bg-amber-100 text-amber-700",  Icon: PhoneOff },
+                      voicemail:          { label: "Voicemail",         color: "bg-blue-100 text-blue-700",    Icon: PhoneIncoming },
+                      callback_scheduled: { label: "Callback Scheduled",color: "bg-purple-100 text-purple-700",Icon: CalendarClock },
+                    };
+                    const oc = outcomeConfig[log.outcome] || { label: log.outcome || "—", color: "bg-slate-100 text-slate-600", Icon: Phone };
+                    const d = new Date(log.callDate);
+                    const dateStr = d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+                    const timeStr = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+                    return (
+                      <div key={log.id} className="border border-slate-100 rounded-lg p-3 bg-slate-50/50 hover:bg-slate-50 transition-colors group">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-start gap-2.5 flex-1 min-w-0">
+                            <div className="mt-0.5">
+                              <oc.Icon className="w-4 h-4 text-slate-400" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${oc.color}`}>{oc.label}</span>
+                                {log.duration && (
+                                  <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                                    <Clock className="w-3 h-3" />{log.duration}
+                                  </span>
+                                )}
+                                <span className="text-[11px] text-slate-400">{dateStr} at {timeStr}</span>
+                                {log.calledBy && <span className="text-[11px] text-slate-500 font-medium">by {log.calledBy}</span>}
+                              </div>
+                              {log.notes && <p className="text-xs text-slate-600 whitespace-pre-wrap">{log.notes}</p>}
+                              {log.nextCallDate && (
+                                <div className="mt-1.5 flex items-center gap-1 text-[11px] text-purple-600">
+                                  <CalendarClock className="w-3 h-3" />
+                                  <span>Next call: {new Date(log.nextCallDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</span>
+                                  {log.nextCallNotes && <span className="text-slate-500">— {log.nextCallNotes}</span>}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                          <button
+                            onClick={() => { if (window.confirm("Delete this call log?")) deleteCallLogMutation.mutate(log.id); }}
+                            className="opacity-0 group-hover:opacity-100 p-1 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded transition-all flex-shrink-0"
+                            title="Delete call log"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Add new log form */}
+              <div className="border-t px-5 py-4 bg-slate-50/60 flex-shrink-0 rounded-b-xl">
+                <p className="text-xs font-semibold text-slate-600 mb-3 flex items-center gap-1.5">
+                  <Plus className="w-3.5 h-3.5" /> Log New Call
+                </p>
+                <form
+                  onSubmit={e => {
+                    e.preventDefault();
+                    const dateTime = callLogForm.callDate
+                      ? (callLogForm.callTime ? `${callLogForm.callDate}T${callLogForm.callTime}:00` : `${callLogForm.callDate}T12:00:00`)
+                      : new Date().toISOString();
+                    addCallLogMutation.mutate({
+                      callDate: dateTime,
+                      duration: callLogForm.duration || null,
+                      outcome: callLogForm.outcome || null,
+                      notes: callLogForm.notes || null,
+                      calledBy: callLogForm.calledBy || null,
+                      nextCallDate: callLogForm.nextCallDate || null,
+                      nextCallNotes: callLogForm.nextCallNotes || null,
+                    });
+                  }}
+                  className="space-y-2.5"
+                >
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    <div>
+                      <label className="text-[10px] font-medium text-slate-500 uppercase tracking-wider block mb-1">Date</label>
+                      <input type="date" value={callLogForm.callDate} onChange={e => setCallLogForm(f => ({ ...f, callDate: e.target.value }))} className="w-full h-8 border rounded-md px-2 text-xs bg-white focus:outline-none focus:ring-1 focus:ring-blue-400" required />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-medium text-slate-500 uppercase tracking-wider block mb-1">Time</label>
+                      <input type="time" value={callLogForm.callTime} onChange={e => setCallLogForm(f => ({ ...f, callTime: e.target.value }))} className="w-full h-8 border rounded-md px-2 text-xs bg-white focus:outline-none focus:ring-1 focus:ring-blue-400" />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-medium text-slate-500 uppercase tracking-wider block mb-1">Duration</label>
+                      <input type="text" value={callLogForm.duration} onChange={e => setCallLogForm(f => ({ ...f, duration: e.target.value }))} placeholder="e.g. 5 min" className="w-full h-8 border rounded-md px-2 text-xs bg-white focus:outline-none focus:ring-1 focus:ring-blue-400" />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-medium text-slate-500 uppercase tracking-wider block mb-1">Outcome</label>
+                      <select value={callLogForm.outcome} onChange={e => setCallLogForm(f => ({ ...f, outcome: e.target.value }))} className="w-full h-8 border rounded-md px-2 text-xs bg-white focus:outline-none focus:ring-1 focus:ring-blue-400">
+                        <option value="answered">Answered</option>
+                        <option value="no_answer">No Answer</option>
+                        <option value="busy">Busy</option>
+                        <option value="voicemail">Voicemail</option>
+                        <option value="callback_scheduled">Callback Scheduled</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div>
+                      <label className="text-[10px] font-medium text-slate-500 uppercase tracking-wider block mb-1">Called By</label>
+                      <input type="text" value={callLogForm.calledBy} onChange={e => setCallLogForm(f => ({ ...f, calledBy: e.target.value }))} placeholder="Admin name" className="w-full h-8 border rounded-md px-2 text-xs bg-white focus:outline-none focus:ring-1 focus:ring-blue-400" />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-medium text-slate-500 uppercase tracking-wider block mb-1">Next Call Date (optional)</label>
+                      <input type="date" value={callLogForm.nextCallDate} onChange={e => setCallLogForm(f => ({ ...f, nextCallDate: e.target.value }))} className="w-full h-8 border rounded-md px-2 text-xs bg-white focus:outline-none focus:ring-1 focus:ring-blue-400" />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-medium text-slate-500 uppercase tracking-wider block mb-1">Notes</label>
+                    <textarea value={callLogForm.notes} onChange={e => setCallLogForm(f => ({ ...f, notes: e.target.value }))} placeholder="Call notes, key points discussed…" rows={2} className="w-full border rounded-md px-2 py-1.5 text-xs bg-white resize-none focus:outline-none focus:ring-1 focus:ring-blue-400" />
+                  </div>
+                  <div className="flex justify-end">
+                    <Button type="submit" size="sm" disabled={addCallLogMutation.isPending} className="h-8 text-xs px-4">
+                      {addCallLogMutation.isPending ? "Saving…" : <><Plus className="w-3.5 h-3.5 mr-1" />Log Call</>}
+                    </Button>
+                  </div>
+                </form>
+              </div>
+            </div>
           </div>
         </div>
       )}

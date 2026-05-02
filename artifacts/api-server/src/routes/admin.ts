@@ -37,6 +37,7 @@ import {
   rolesTable,
   policyDocumentsTable,
   termsConditionsTable,
+  candidateCallLogsTable,
 } from "@workspace/db";
 import { eq, and, like, or, sql, desc, asc, count, inArray, isNotNull } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -824,6 +825,8 @@ router.get("/candidates", async (req, res) => {
     const allExperience = await db.select().from(candidateExperienceTable);
     const allApplications = await db.select().from(jobApplicationsTable);
     const allProjects = await db.select().from(candidateProjectsTable);
+    const allCallCounts = await db.select({ candidateId: candidateCallLogsTable.candidateId, cnt: count() }).from(candidateCallLogsTable).groupBy(candidateCallLogsTable.candidateId);
+    const callCountMap = new Map(allCallCounts.map(r => [r.candidateId, Number(r.cnt)]));
 
     const insightsMap = new Map(allInsights.map(i => [i.candidateId, i]));
     const projectsMap = new Map<number, any[]>();
@@ -885,6 +888,7 @@ router.get("/candidates", async (req, res) => {
           description: p.description,
           link: p.projectLink || null,
         })),
+        callCount: callCountMap.get(c.id) || 0,
       };
     });
 
@@ -1285,6 +1289,62 @@ router.put("/candidates/:id/admin-notes", async (req, res) => {
         updatedAt: new Date(),
       })
       .where(eq(candidateProfilesTable.id, id));
+    res.json({ success: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.get("/candidates/:id/call-logs", adminAuth, async (req, res) => {
+  try {
+    const candidateId = parseInt(req.params.id);
+    const logs = await db.select().from(candidateCallLogsTable)
+      .where(eq(candidateCallLogsTable.candidateId, candidateId))
+      .orderBy(desc(candidateCallLogsTable.callDate));
+    res.json(logs);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.post("/candidates/:id/call-logs", adminAuth, async (req, res) => {
+  try {
+    const candidateId = parseInt(req.params.id);
+    const { callDate, duration, outcome, notes, nextCallDate, nextCallNotes, calledBy } = req.body;
+    const [log] = await db.insert(candidateCallLogsTable).values({
+      candidateId,
+      callDate: callDate ? new Date(callDate) : new Date(),
+      duration: duration || null,
+      outcome: outcome || null,
+      notes: notes || null,
+      nextCallDate: nextCallDate ? new Date(nextCallDate) : null,
+      nextCallNotes: nextCallNotes || null,
+      calledBy: calledBy || null,
+    }).returning();
+    res.json(log);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.put("/call-logs/:logId", adminAuth, async (req, res) => {
+  try {
+    const logId = parseInt(req.params.logId);
+    const { callDate, duration, outcome, notes, nextCallDate, nextCallNotes, calledBy } = req.body;
+    const [log] = await db.update(candidateCallLogsTable)
+      .set({
+        callDate: callDate ? new Date(callDate) : undefined,
+        duration: duration || null,
+        outcome: outcome || null,
+        notes: notes || null,
+        nextCallDate: nextCallDate ? new Date(nextCallDate) : null,
+        nextCallNotes: nextCallNotes || null,
+        calledBy: calledBy || null,
+      })
+      .where(eq(candidateCallLogsTable.id, logId))
+      .returning();
+    res.json(log);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
+});
+
+router.delete("/call-logs/:logId", adminAuth, async (req, res) => {
+  try {
+    const logId = parseInt(req.params.logId);
+    await db.delete(candidateCallLogsTable).where(eq(candidateCallLogsTable.id, logId));
     res.json({ success: true });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });

@@ -203,6 +203,11 @@ export const api = {
   updateTermsCondition: (id: number, data: any) => request(`/terms-conditions/${id}`, { method: "PUT", body: JSON.stringify(data) }),
   deleteTermsCondition: (id: number) => request(`/terms-conditions/${id}`, { method: "DELETE" }),
 
+  getCandidateCallLogs: (candidateId: number) => request(`/candidates/${candidateId}/call-logs`),
+  createCandidateCallLog: (candidateId: number, data: any) => request(`/candidates/${candidateId}/call-logs`, { method: "POST", body: JSON.stringify(data) }),
+  updateCandidateCallLog: (logId: number, data: any) => request(`/call-logs/${logId}`, { method: "PUT", body: JSON.stringify(data) }),
+  deleteCandidateCallLog: (logId: number) => request(`/call-logs/${logId}`, { method: "DELETE" }),
+
   // ─── Inbox / Channels ────────────────────────────────────────────────────
   getInboxConversations: (params: { channel?: string; status?: string; search?: string } = {}) => {
     const q = new URLSearchParams();
