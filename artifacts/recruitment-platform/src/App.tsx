@@ -1,6 +1,7 @@
 import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
 import { useEffect, useRef, lazy, Suspense } from "react";
 import { SEO } from "@/components/SEO";
+import { useCMS } from "@/hooks/useCMS";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -179,6 +180,44 @@ const PRIVATE_PATTERNS: RegExp[] = [
   /^\/profile\/\d+/,
   /^\/proposal\/.+/,
 ];
+
+function GlobalSeoInjector() {
+  const { cms } = useCMS();
+  useEffect(() => {
+    const seo = (cms?.seo as any) || {};
+    if (seo.googleVerification) {
+      let el = document.head.querySelector('meta[name="google-site-verification"]') as HTMLMetaElement | null;
+      if (!el) { el = document.createElement("meta"); el.setAttribute("name", "google-site-verification"); document.head.appendChild(el); }
+      el.setAttribute("content", seo.googleVerification);
+    }
+    if (seo.bingVerification) {
+      let el = document.head.querySelector('meta[name="msvalidate.01"]') as HTMLMetaElement | null;
+      if (!el) { el = document.createElement("meta"); el.setAttribute("name", "msvalidate.01"); document.head.appendChild(el); }
+      el.setAttribute("content", seo.bingVerification);
+    }
+    if (seo.schema) {
+      const s = seo.schema;
+      const scripts = document.head.querySelectorAll('script[type="application/ld+json"]:not([data-seo-jsonld])');
+      for (const script of Array.from(scripts)) {
+        try {
+          const data = JSON.parse(script.textContent || "");
+          if (data["@type"] === "Organization") {
+            script.textContent = JSON.stringify({
+              ...data,
+              ...(s.orgName && { name: s.orgName }),
+              ...(s.orgUrl && { url: s.orgUrl }),
+              ...(s.orgLogo && { logo: s.orgLogo }),
+              ...(s.description && { description: s.description }),
+              ...(s.sameAs?.length && { sameAs: s.sameAs }),
+            });
+            break;
+          }
+        } catch {}
+      }
+    }
+  }, [JSON.stringify(cms?.seo ?? null)]);
+  return null;
+}
 
 function RouteSEOGuard() {
   const [location] = useLocation();

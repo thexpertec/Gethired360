@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useCMS } from "@/hooks/useCMS";
+import { useSEO } from "@/hooks/useSEO";
 import { SEO } from "@/components/SEO";
 import { LeadInquiryDialog } from "@/components/LeadInquiryDialog";
 import {
@@ -463,6 +464,7 @@ function FinalCTA() {
 /*  PAGE                                                                      */
 /* ─────────────────────────────────────────────────────────────────────────── */
 export default function ForEmployers() {
+  const seo = useSEO("forEmployers");
   const [modalOpen, setModalOpen] = useState(false);
   const [modalSource, setModalSource] = useState<string | undefined>(undefined);
 
@@ -550,9 +552,14 @@ export default function ForEmployers() {
     <LeadModalContext.Provider value={{ open }}>
       <div className="bg-white">
         <SEO
-          title="Hire Smarter With GetHired360 — Recruitment Agency for Business Owners"
+          title={seo.title}
           path="/for-employers"
-          description="GetHired360 is the smart hiring partner for Pakistani business owners. We source industry leaders, screen, interview and assess so you only meet the right candidates. 48-hour first shortlist, 30-day replacement guarantee."
+          description={seo.description}
+          keywords={seo.keywords}
+          image={seo.ogImage}
+          googleVerification={seo.googleVerification}
+          bingVerification={seo.bingVerification}
+          twitterHandle={seo.twitterHandle}
         />
         <Hero />
         <StatsBar />

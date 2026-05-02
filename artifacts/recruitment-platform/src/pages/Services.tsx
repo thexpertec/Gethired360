@@ -1,6 +1,7 @@
 import { Link } from "wouter";
 import { CheckCircle, ArrowRight, Star, Clock, Shield, Users, Zap, FileCheck, Award, Phone } from "lucide-react";
 import { SEO } from "@/components/SEO";
+import { useSEO } from "@/hooks/useSEO";
 import { useCMS } from "@/hooks/useCMS";
 
 const PACKAGE_STYLES = [
@@ -85,6 +86,7 @@ const STEPS = [
 ];
 
 export default function Services() {
+  const seo = useSEO("services");
   const { cms } = useCMS();
   const packages = ((cms.packages && cms.packages.length > 0) ? cms.packages : DEFAULT_PACKAGES).map(
     (pkg: any, i: number) => ({ ...pkg, ...(PACKAGE_STYLES[i] || PACKAGE_STYLES[0]) })
@@ -93,9 +95,14 @@ export default function Services() {
   return (
     <div className="bg-white">
       <SEO
-        title="Recruitment Services for Employers"
+        title={seo.title}
         path="/services"
-        description="End-to-end recruitment solutions: candidate sourcing, vetting, interview scheduling, hiring reports and on-boarding support — built for employers in Pakistan."
+        description={seo.description}
+        keywords={seo.keywords}
+        image={seo.ogImage}
+        googleVerification={seo.googleVerification}
+        bingVerification={seo.bingVerification}
+        twitterHandle={seo.twitterHandle}
       />
       <section className="relative overflow-hidden bg-gradient-to-b from-slate-50 to-white py-20 sm:py-28">
         <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, currentColor 1px, transparent 0)", backgroundSize: "32px 32px" }} />

@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Save, Plus, Trash2, Globe, LayoutTemplate, BarChart2, Users, MessageSquare, Package, Loader2 } from "lucide-react";
+import { Save, Plus, Trash2, Globe, LayoutTemplate, BarChart2, Users, MessageSquare, Package, Loader2, Search } from "lucide-react";
 
 const DEFAULT_GENERAL = {
   phone1: "0325 5088848",
@@ -50,6 +50,36 @@ const DEFAULT_PACKAGES = [
   { name: "Professional Hiring Plan", price: "Half Salary Commission", tagline: "Expert shortlisting & interviewing support", bestFor: "Growing companies that need reliable hiring support", note: "We handle sourcing + interviews, you stay involved", popular: true, features: ["Job posting on our platform", "Targeted ad campaigns to reach the right audience", "Advanced candidate sourcing & screening", "HR-led interviews by our expert recruitment team", "Final selection of the most suitable candidate"], bonus: ["You can join as a panelist during interviews"] },
   { name: "Premium Hiring Plan", price: "Full Salary Commission", tagline: "Zero hassle, guaranteed results", bestFor: "Companies that want fully managed, stress-free hiring", note: "We handle everything from start to finish", popular: false, features: ["Job posting + targeted ad campaigns", "Deep candidate sourcing, screening & shortlisting", "End-to-end HR-managed interviews & hiring", "Option to join as a panelist", "Full documentation & verification handling"], bonus: ["2 FREE replacements within 30 days", "Risk-free hiring experience"] },
 ];
+
+const DEFAULT_SEO = {
+  siteName: "GetHired360",
+  titleTemplate: "%s | GetHired360",
+  defaultTitle: "GetHired360 — Find Your Perfect Career Match in Pakistan",
+  defaultDescription: "Find the best jobs in Pakistan with GetHired360. Create your profile, explore opportunities, and get matched with top employers using smart technology.",
+  defaultKeywords: "jobs in Pakistan, recruitment Pakistan, hiring platform, AI job matching, career portal, employer hiring, candidate profile, Lahore jobs, Karachi jobs, Islamabad jobs",
+  robots: "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+  canonicalBase: "https://gethired360.com",
+  ogImage: "https://gethired360.com/opengraph.jpg",
+  twitterHandle: "@gethired360",
+  twitterCard: "summary_large_image",
+  googleVerification: "",
+  bingVerification: "",
+  schema: {
+    orgName: "GetHired360",
+    orgUrl: "https://gethired360.com",
+    orgLogo: "https://gethired360.com/favicon.svg",
+    foundingYear: "2024",
+    description: "Recruitment platform connecting skilled professionals in Pakistan with top employers through AI-powered job matching.",
+    sameAs: [] as string[],
+  },
+  pages: {
+    home: { title: "GetHired360 — Find Your Perfect Career Match in Pakistan", description: "Find the best jobs in Pakistan with GetHired360. Create your profile, explore opportunities, and get matched with top employers using smart technology.", keywords: "jobs in Pakistan, recruitment Pakistan, job search, career portal, Islamabad jobs, Lahore jobs, Karachi jobs" },
+    jobs: { title: "Browse Jobs in Pakistan", description: "Explore the latest job openings across Pakistan — software, marketing, sales, finance and more. AI-matched roles from top employers, updated daily.", keywords: "jobs in Pakistan, job openings, Islamabad jobs, Karachi jobs, Lahore jobs, tech jobs Pakistan, job search" },
+    forEmployers: { title: "Hire Smarter With GetHired360 — Recruitment Agency for Business Owners", description: "GetHired360 is the smart hiring partner for Pakistani business owners. We source industry leaders, screen, interview and assess so you only meet the right candidates.", keywords: "hire in Pakistan, recruitment agency Pakistan, employer hiring platform, HR outsourcing Pakistan, staffing Pakistan" },
+    services: { title: "Recruitment Services for Employers", description: "End-to-end recruitment solutions: candidate sourcing, vetting, interview scheduling, hiring reports and on-boarding support — built for employers in Pakistan.", keywords: "recruitment services Pakistan, hiring packages, HR services, staffing agency Pakistan, recruitment plans" },
+    contact: { title: "Contact Us", description: "Get in touch with the GetHired360 team — we're here to help with hiring, candidate support, partnerships and product questions.", keywords: "contact GetHired360, recruitment agency contact, hiring support Pakistan" },
+  },
+};
 
 export default function CMS() {
   const { toast } = useToast();

@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "wouter";
 import { useCMS } from "@/hooks/useCMS";
+import { useSEO } from "@/hooks/useSEO";
 import { SEO } from "@/components/SEO";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
@@ -727,11 +728,18 @@ function HireFastSection() {
    MAIN PAGE
    ═══════════════════════════════════════════════════════════════════════════ */
 export default function Home() {
+  const seo = useSEO("home");
   return (
     <div className="min-h-screen bg-white font-sans selection:bg-primary/20">
       <SEO
         path="/"
-        description="Find the best jobs in Pakistan with GetHired360. Create your profile, explore opportunities, and get matched with top employers using smart technology."
+        title={seo.title}
+        description={seo.description}
+        keywords={seo.keywords}
+        image={seo.ogImage}
+        googleVerification={seo.googleVerification}
+        bingVerification={seo.bingVerification}
+        twitterHandle={seo.twitterHandle}
       />
       <Header />
       <HeroSlider />

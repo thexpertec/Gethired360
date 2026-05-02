@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { useCMS } from "@/hooks/useCMS";
+import { useSEO } from "@/hooks/useSEO";
 import { SEO } from "@/components/SEO";
 import { ArrowLeft, Mail, Phone, MapPin, Clock, Send, CheckCircle2 } from "lucide-react";
 
 export default function ContactUs() {
+  const seo = useSEO("contact");
   const { cms } = useCMS();
   const g = cms.general || {};
   const phone1 = g.phone1 || "0325 5088848";
@@ -24,9 +26,14 @@ export default function ContactUs() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
       <SEO
-        title="Contact Us"
+        title={seo.title}
         path="/contact"
-        description="Get in touch with the GetHired360 team — we're here to help with hiring, candidate support, partnerships and product questions."
+        description={seo.description}
+        keywords={seo.keywords}
+        image={seo.ogImage}
+        googleVerification={seo.googleVerification}
+        bingVerification={seo.bingVerification}
+        twitterHandle={seo.twitterHandle}
       />
       <div className="bg-slate-900 text-white">
         <div className="max-w-5xl mx-auto px-4 py-12 sm:py-16">

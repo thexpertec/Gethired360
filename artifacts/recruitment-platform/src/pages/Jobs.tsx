@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { Link } from "wouter";
 import { SEO } from "@/components/SEO";
+import { useSEO } from "@/hooks/useSEO";
 import {
   Search, Filter, X, ChevronDown, ChevronUp, MapPin, ArrowRight,
   Briefcase, Building2, Bookmark, BookmarkCheck, Loader2,
@@ -166,6 +167,7 @@ function FilterSelect({ label, value, onChange, options, placeholder }: {
 }
 
 export default function Jobs() {
+  const seo = useSEO("jobs");
   const [allJobs, setAllJobs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -287,9 +289,14 @@ export default function Jobs() {
   return (
     <div className="min-h-screen bg-slate-50">
       <SEO
-        title="Browse Jobs in Pakistan"
+        title={seo.title}
         path="/jobs"
-        description="Explore the latest job openings across Pakistan — software, marketing, sales, finance and more. AI-matched roles from top employers, updated daily."
+        description={seo.description}
+        keywords={seo.keywords}
+        image={seo.ogImage}
+        googleVerification={seo.googleVerification}
+        bingVerification={seo.bingVerification}
+        twitterHandle={seo.twitterHandle}
       />
 
       <div className="sm:sticky sm:top-0 z-40 bg-gradient-to-r from-primary/5 via-emerald-50 to-primary/5 border-b border-primary/10 backdrop-blur-sm">

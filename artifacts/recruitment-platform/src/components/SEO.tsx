@@ -6,11 +6,15 @@ const DEFAULT_OG = `${SITE}/opengraph.jpg`;
 export interface SEOProps {
   title?: string;
   description?: string;
+  keywords?: string;
   path?: string;
   image?: string;
   noindex?: boolean;
   type?: "website" | "article";
   jsonLd?: object | object[];
+  googleVerification?: string;
+  bingVerification?: string;
+  twitterHandle?: string;
 }
 
 function setMeta(selector: string, attr: string, value: string) {
@@ -50,11 +54,15 @@ function setJsonLd(blocks: object[]) {
 export function SEO({
   title,
   description,
+  keywords,
   path,
   image,
   noindex = false,
   type = "website",
   jsonLd,
+  googleVerification,
+  bingVerification,
+  twitterHandle,
 }: SEOProps) {
   useEffect(() => {
     const fullTitle = title
@@ -76,6 +84,10 @@ export function SEO({
     );
     setLink("canonical", url);
 
+    if (keywords) setMeta('meta[name="keywords"]', "content", keywords);
+    if (googleVerification) setMeta('meta[name="google-site-verification"]', "content", googleVerification);
+    if (bingVerification) setMeta('meta[name="msvalidate.01"]', "content", bingVerification);
+
     setMeta('meta[property="og:title"]', "content", fullTitle);
     setMeta('meta[property="og:description"]', "content", desc);
     setMeta('meta[property="og:url"]', "content", url);
@@ -86,10 +98,11 @@ export function SEO({
     setMeta('meta[name="twitter:description"]', "content", desc);
     setMeta('meta[name="twitter:image"]', "content", img);
     setMeta('meta[name="twitter:card"]', "content", "summary_large_image");
+    if (twitterHandle) setMeta('meta[name="twitter:site"]', "content", twitterHandle);
 
     const blocks = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     setJsonLd(blocks);
-  }, [title, description, path, image, noindex, type, JSON.stringify(jsonLd ?? null)]);
+  }, [title, description, keywords, path, image, noindex, type, googleVerification, bingVerification, twitterHandle, JSON.stringify(jsonLd ?? null)]);
 
   return null;
 }
