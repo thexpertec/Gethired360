@@ -6,19 +6,24 @@ import {
   Package, CreditCard, AlertCircle, Loader2, Edit3, Save, X,
   ChevronDown, Plus, Trash2, GraduationCap, Home, ChevronRight,
   Zap, Target, Award, PhoneCall, LogIn, Lock, ToggleLeft, ToggleRight, Calculator,
-  Hash, Calendar, DollarSign, Layers, UserCheck, Printer
+  Hash, Calendar, DollarSign, Layers, UserCheck, Download
 } from "lucide-react";
 
 const PRINT_STYLES = `
+/* Legacy print media kept for fallback */
 @media print {
-  @page { size: A4 landscape; margin: 1.2cm 1.5cm; }
+  @page { size: A4 portrait; margin: 0; }
   body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   .proposal-print-hide { display: none !important; }
-  .proposal-page { padding: 0 !important; min-height: unset !important; background: white !important; }
-  .proposal-card { box-shadow: none !important; border: 1px solid #e2e8f0 !important; }
-  .proposal-pkg-grid { display: grid !important; grid-template-columns: repeat(3, 1fr) !important; gap: 1rem !important; }
-  .proposal-pkg-card { page-break-inside: avoid; }
-  section { page-break-inside: avoid; }
+}
+/* Hide interactive elements during PDF canvas capture */
+body.pdf-capturing .proposal-print-hide,
+body.pdf-capturing .proposal-edit-only {
+  display: none !important;
+  visibility: hidden !important;
+}
+body.pdf-capturing .group .proposal-edit-icon {
+  display: none !important;
 }
 `;
 
@@ -148,7 +153,7 @@ function EditableField({ label, value, onSave, type = "text", multiline = false,
               <span key={i}>{line}{i < value.split("\n").length - 1 && <br />}</span>
             )) : (value || ph)}
           </p>
-          <Edit3 className="w-3.5 h-3.5 text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity mt-1 flex-shrink-0" />
+          <Edit3 className="proposal-edit-icon w-3.5 h-3.5 text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity mt-1 flex-shrink-0" />
         </div>
       </div>
     );
@@ -222,7 +227,7 @@ function SkillsPicker({ selectedSkills, onSave }: { selectedSkills: string[]; on
     <div>
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider">Required Skills</h3>
-        <button onClick={() => setOpen(!open)} className="text-xs text-primary hover:underline flex items-center gap-1 font-semibold">
+        <button onClick={() => setOpen(!open)} className="proposal-print-hide text-xs text-primary hover:underline flex items-center gap-1 font-semibold">
           <Edit3 className="w-3 h-3" /> {open ? "Close" : "Edit Skills"}
         </button>
       </div>
@@ -323,6 +328,8 @@ export default function Proposal() {
   const [commentSuccess, setCommentSuccess] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState("");
+  const [generatingPdf, setGeneratingPdf] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
 
   const isLoggedIn = useMemo(() => !!localStorage.getItem("employerId"), []);
   const employerName = useMemo(() => localStorage.getItem("employerName") || "Employer", []);
@@ -421,6 +428,100 @@ export default function Proposal() {
   const currentStage = JOB_STAGES.find(s => s.id === (proposal.jobStage || "requirement")) || JOB_STAGES[0];
   const refNumber = `GH360-REQ-${String(proposal.id).padStart(4, "0")}`;
 
+  /* ── Programmatic PDF generation ─────────────────────────────────────── */
+  const downloadPDF = async () => {
+    const el = cardRef.current;
+    if (!el || generatingPdf) return;
+
+    setGeneratingPdf(true);
+
+    try {
+      // Brief pause lets React commit the loading state before we start manipulating the DOM
+      await new Promise(r => setTimeout(r, 250));
+
+      // Now hide interactive-only elements during capture (AFTER React painted "Generating PDF…")
+      document.body.classList.add("pdf-capturing");
+
+      // Another short pause lets the CSS hide/show changes render
+      await new Promise(r => setTimeout(r, 50));
+
+      // Dynamic imports — avoids top-level CJS/ESM bundle issues with Vite
+      const [{ default: html2canvas }, { default: jsPDF }] = await Promise.all([
+        import("html2canvas"),
+        import("jspdf"),
+      ]);
+
+      const canvas = await html2canvas(el, {
+        scale: 2,               // 2× for retina-quality output
+        useCORS: true,
+        logging: false,
+        backgroundColor: "#ffffff",
+        // Capture the full scrollable height
+        windowWidth: el.scrollWidth,
+        scrollX: 0,
+        scrollY: -window.scrollY,
+      });
+
+      // A4 portrait dimensions in mm
+      const A4_W = 210;
+      const A4_H = 297;
+      const MARGIN = 12; // mm on each side
+      const CONTENT_W = A4_W - MARGIN * 2;
+      const CONTENT_H = A4_H - MARGIN * 2;
+
+      // How many canvas pixels equal 1mm of content width
+      const pxPerMm = canvas.width / CONTENT_W;
+      // Total height of the full image in mm
+      const totalHeightMm = canvas.height / pxPerMm;
+
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+
+      let yMm = 0;   // how many mm we've already placed
+      let pageNum = 0;
+
+      while (yMm < totalHeightMm) {
+        if (pageNum > 0) pdf.addPage();
+
+        const sliceH_mm = Math.min(CONTENT_H, totalHeightMm - yMm);
+        const sliceH_px = Math.round(sliceH_mm * pxPerMm);
+        const yPx      = Math.round(yMm * pxPerMm);
+
+        // Cut a horizontal slice of the full canvas for this page
+        const sliceCanvas = document.createElement("canvas");
+        sliceCanvas.width  = canvas.width;
+        sliceCanvas.height = sliceH_px;
+        const ctx = sliceCanvas.getContext("2d")!;
+        ctx.drawImage(canvas, 0, -yPx);
+
+        pdf.addImage(
+          sliceCanvas.toDataURL("image/jpeg", 0.93),
+          "JPEG",
+          MARGIN, MARGIN,
+          CONTENT_W, sliceH_mm,
+        );
+
+        // Subtle page number footer
+        pdf.setFontSize(8);
+        pdf.setTextColor(150);
+        pdf.text(
+          `${refNumber}  ·  Page ${pageNum + 1}`,
+          A4_W / 2, A4_H - 5,
+          { align: "center" },
+        );
+
+        yMm += CONTENT_H;
+        pageNum++;
+      }
+
+      pdf.save(`Proposal-${refNumber}.pdf`);
+    } catch (err) {
+      console.error("PDF generation failed:", err);
+    } finally {
+      document.body.classList.remove("pdf-capturing");
+      setGeneratingPdf(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-slate-100 print:bg-white proposal-page">
       <style dangerouslySetInnerHTML={{ __html: PRINT_STYLES }} />
@@ -443,14 +544,25 @@ export default function Proposal() {
             <Home className="w-4 h-4" /> Back to Home
           </a>
           <button
-            onClick={() => window.print()}
-            className="flex items-center gap-2 px-5 py-2.5 bg-slate-900 text-white text-sm font-bold rounded-xl hover:bg-slate-700 transition-colors shadow-md"
+            onClick={downloadPDF}
+            disabled={generatingPdf}
+            className="flex items-center gap-2 px-5 py-2.5 bg-slate-900 text-white text-sm font-bold rounded-xl hover:bg-slate-700 disabled:opacity-60 disabled:cursor-not-allowed transition-colors shadow-md"
           >
-            <Printer className="w-4 h-4" /> Download / Print PDF
+            {generatingPdf ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Generating PDF…
+              </>
+            ) : (
+              <>
+                <Download className="w-4 h-4" />
+                Download PDF
+              </>
+            )}
           </button>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden proposal-card">
+        <div ref={cardRef} className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden proposal-card">
 
           <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 px-8 sm:px-12 py-10 sm:py-14 relative overflow-hidden">
             <div className="absolute inset-0 opacity-10">
