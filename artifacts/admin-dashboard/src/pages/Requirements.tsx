@@ -411,7 +411,7 @@ export default function Requirements() {
               </div>
               <div className="space-y-2 sm:col-span-2">
                 <Label className="text-sm font-medium">Office Address</Label>
-                <Textarea value={form.companyAddress} onChange={e => set("companyAddress", e.target.value)} placeholder="Full office address — displayed on the printed proposal" rows={2} className="resize-none" />
+                <Textarea value={form.companyAddress} onChange={e => set("companyAddress", e.target.value)} placeholder="Full office address — displayed on the printed proposal" rows={4} />
               </div>
             </div>
           </div>
@@ -543,20 +543,20 @@ export default function Requirements() {
             <div className="space-y-5">
               <div className="space-y-2">
                 <Label className="text-sm font-medium">Role Overview</Label>
-                <Textarea value={form.jobDescription} onChange={e => set("jobDescription", e.target.value)} placeholder="Describe the role and day-to-day responsibilities..." rows={4} className="resize-none" />
+                <Textarea value={form.jobDescription} onChange={e => set("jobDescription", e.target.value)} placeholder="Describe the role and day-to-day responsibilities..." rows={8} />
               </div>
               <div className="space-y-2">
                 <Label className="text-sm font-medium">Key Responsibilities</Label>
-                <Textarea value={form.responsibilities} onChange={e => set("responsibilities", e.target.value)} placeholder="List the main duties and responsibilities..." rows={3} className="resize-none" />
+                <Textarea value={form.responsibilities} onChange={e => set("responsibilities", e.target.value)} placeholder="List the main duties and responsibilities..." rows={6} />
               </div>
               <div className="grid sm:grid-cols-2 gap-5">
                 <div className="space-y-2">
                   <Label className="text-sm font-medium">Additional Requirements</Label>
-                  <Textarea value={form.additionalRequirements} onChange={e => set("additionalRequirements", e.target.value)} placeholder="Any other specific requirements..." rows={3} className="resize-none" />
+                  <Textarea value={form.additionalRequirements} onChange={e => set("additionalRequirements", e.target.value)} placeholder="Any other specific requirements..." rows={5} />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-sm font-medium">Benefits Offered</Label>
-                  <Textarea value={form.benefits} onChange={e => set("benefits", e.target.value)} placeholder="Medical, transport, performance bonuses..." rows={3} className="resize-none" />
+                  <Textarea value={form.benefits} onChange={e => set("benefits", e.target.value)} placeholder="Medical, transport, performance bonuses..." rows={5} />
                 </div>
               </div>
             </div>
@@ -767,7 +767,7 @@ export default function Requirements() {
             </div>
             <div className="space-y-2">
               <Label className="text-sm font-medium">Additional Terms <span className="text-muted-foreground font-normal">(free text)</span></Label>
-              <Textarea value={form.termsAndConditions} onChange={e => set("termsAndConditions", e.target.value)} placeholder="Add any extra terms or conditions specific to this proposal…" rows={5} className="resize-none" />
+              <Textarea value={form.termsAndConditions} onChange={e => set("termsAndConditions", e.target.value)} placeholder="Add any extra terms or conditions specific to this proposal…" rows={9} />
             </div>
             {allDocuments.filter((d: any) => d.isActive).length > 0 && (
               <>
@@ -806,7 +806,7 @@ export default function Requirements() {
         {/* ── INTERNAL NOTES ── */}
         <SectionCard title="Admin Notes" subtitle="Internal notes — not visible on the proposal" icon={FileText} sectionKey="description" expanded={expandedSections.has("description")} onToggle={toggleSection}>
           <div className="space-y-2">
-            <Textarea value={form.adminNotes} onChange={e => set("adminNotes", e.target.value)} placeholder="Add any internal notes, reminders, or context about this requirement…" rows={4} className="resize-none" />
+            <Textarea value={form.adminNotes} onChange={e => set("adminNotes", e.target.value)} placeholder="Add any internal notes, reminders, or context about this requirement…" rows={6} />
           </div>
         </SectionCard>
 
