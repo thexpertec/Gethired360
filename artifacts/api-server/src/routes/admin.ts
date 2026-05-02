@@ -105,7 +105,15 @@ router.post("/login", async (req, res) => {
     if (!user.isActive) return res.status(403).json({ error: "Account disabled" });
     const token = generateToken();
     adminSessions.set(token, { userId: user.id, role: user.role, email: user.email, fullName: user.fullName, roleId: user.roleId, expiresAt: Date.now() + 24 * 60 * 60 * 1000 });
-    res.json({ id: user.id, fullName: user.fullName, email: user.email, role: user.role, roleId: user.roleId, avatar: user.avatar, token });
+    // Fetch the permission role if one is assigned so the frontend can filter nav items.
+    let rolePermissions: Record<string, Record<string, boolean>> | null = null;
+    if (user.roleId) {
+      const [role] = await db.select().from(rolesTable).where(eq(rolesTable.id, user.roleId));
+      if (role?.permissions && typeof role.permissions === "object") {
+        rolePermissions = role.permissions as Record<string, Record<string, boolean>>;
+      }
+    }
+    res.json({ id: user.id, fullName: user.fullName, email: user.email, role: user.role, roleId: user.roleId, avatar: user.avatar, token, rolePermissions });
   } catch (e) { console.error(e); res.status(500).json({ error: "Internal server error" }); }
 });
 

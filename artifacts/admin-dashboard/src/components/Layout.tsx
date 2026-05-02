@@ -1,32 +1,33 @@
 import { useLocation, Link } from "wouter";
 import { useAuth } from "@/lib/auth";
-import { LayoutDashboard, Briefcase, Users, LogOut, ChevronLeft, ChevronRight, Menu, Settings, Layers, Building2, ClipboardList, Globe, Mail, Target, Shield, UserCog, FileText, BarChart3, Inbox, MessageSquare } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { LayoutDashboard, Briefcase, Users, LogOut, ChevronLeft, ChevronRight, Menu, Layers, Building2, ClipboardList, Globe, Mail, Target, Shield, UserCog, FileText, BarChart3, Inbox, MessageSquare } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useState } from "react";
 import navLogoUrl from "@assets/Gethired360_Nav_1777399733448.png";
 
+// permKey maps to the module keys defined in Roles.tsx MODULES.
+// Items with no permKey are always visible (Inbox/Channels are utility items).
 const navItems = [
-  { path: "/", label: "Dashboard", icon: LayoutDashboard },
-  { path: "/jobs", label: "Jobs", icon: Briefcase },
-  { path: "/candidates", label: "Candidates", icon: Users },
-  { path: "/employers", label: "Employers", icon: Building2 },
-  { path: "/leads", label: "Leads", icon: Target },
-  { path: "/inbox", label: "Inbox", icon: Inbox },
-  { path: "/channels", label: "Channels", icon: MessageSquare },
-  { path: "/requirements", label: "Requirements", icon: ClipboardList },
-  { path: "/skills", label: "Skills", icon: Layers },
-  { path: "/reports/interviews", label: "Interview Report", icon: BarChart3 },
-  { path: "/reports/hiring", label: "Hiring Report", icon: BarChart3 },
-  { path: "/documents", label: "Documents", icon: FileText },
-  { path: "/email", label: "Email", icon: Mail },
-  { path: "/roles", label: "User Roles", icon: Shield },
-  { path: "/users", label: "Users", icon: UserCog },
+  { path: "/",                    label: "Dashboard",       icon: LayoutDashboard, permKey: "dashboard" },
+  { path: "/jobs",                label: "Jobs",            icon: Briefcase,       permKey: "jobs" },
+  { path: "/candidates",          label: "Candidates",      icon: Users,           permKey: "candidates" },
+  { path: "/employers",           label: "Employers",       icon: Building2,       permKey: "employers" },
+  { path: "/leads",               label: "Leads",           icon: Target,          permKey: "leads" },
+  { path: "/inbox",               label: "Inbox",           icon: Inbox,           permKey: null },
+  { path: "/channels",            label: "Channels",        icon: MessageSquare,   permKey: null },
+  { path: "/requirements",        label: "Requirements",    icon: ClipboardList,   permKey: "requirements" },
+  { path: "/skills",              label: "Skills",          icon: Layers,          permKey: "skills" },
+  { path: "/reports/interviews",  label: "Interview Report",icon: BarChart3,       permKey: "interviews" },
+  { path: "/reports/hiring",      label: "Hiring Report",   icon: BarChart3,       permKey: "interviews" },
+  { path: "/documents",           label: "Documents",       icon: FileText,        permKey: null },
+  { path: "/email",               label: "Email",           icon: Mail,            permKey: "email" },
+  { path: "/roles",               label: "User Roles",      icon: Shield,          permKey: "roles" },
+  { path: "/users",               label: "Users",           icon: UserCog,         permKey: null },
 ];
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
-  const { user, logout } = useAuth();
+  const { user, logout, can } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [, navigate] = useLocation();
@@ -42,6 +43,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     if (path === "/") return location === "/" || location === "";
     return location.startsWith(path);
   };
+
+  // For users with a permission role assigned, only show items they can view.
+  // Items with no permKey are always shown.
+  // Superadmin/admin always see everything (handled inside `can`).
+  const visibleNavItems = navItems.filter(item =>
+    item.permKey === null ? true : can(item.permKey)
+  );
 
   return (
     <div className="flex h-screen bg-background overflow-hidden">
@@ -65,7 +73,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </div>
 
         <nav className="flex-1 py-3 px-2 space-y-1 overflow-y-auto">
-          {navItems.map(item => (
+          {visibleNavItems.map(item => (
             <Link key={item.path} href={item.path} onClick={() => setMobileOpen(false)}>
               <div className={`
                 flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium cursor-pointer transition-colors

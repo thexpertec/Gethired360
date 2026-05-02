@@ -1,12 +1,15 @@
-import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 
-interface AdminUser {
+export type RolePermissions = Record<string, Record<string, boolean>>;
+
+export interface AdminUser {
   id: number;
   fullName: string;
   email: string;
   role: string;
   roleId?: number | null;
   avatar?: string;
+  rolePermissions?: RolePermissions | null;
 }
 
 interface AuthContextType {
@@ -14,6 +17,7 @@ interface AuthContextType {
   login: (user: AdminUser) => void;
   logout: () => void;
   isAuthenticated: boolean;
+  can: (module: string) => boolean;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -21,6 +25,7 @@ const AuthContext = createContext<AuthContextType>({
   login: () => {},
   logout: () => {},
   isAuthenticated: false,
+  can: () => true,
 });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -39,8 +44,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem("adminUser");
   };
 
+  // Returns true if the logged-in user may VIEW the given module.
+  // Superadmin/admin without a permission role assigned → full access.
+  // Users with a permission role → check rolePermissions[module].view.
+  const can = (module: string): boolean => {
+    if (!user) return false;
+    if (user.role === "superadmin" || user.role === "admin") return true;
+    if (!user.rolePermissions) return true; // no role assigned → unrestricted
+    return !!user.rolePermissions[module]?.view;
+  };
+
   return (
-    <AuthContext.Provider value={{ user, login, logout, isAuthenticated: !!user }}>
+    <AuthContext.Provider value={{ user, login, logout, isAuthenticated: !!user, can }}>
       {children}
     </AuthContext.Provider>
   );
