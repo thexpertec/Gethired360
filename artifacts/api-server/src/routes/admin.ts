@@ -2543,7 +2543,11 @@ router.get("/leads", adminAuth, async (req, res) => {
     const isRestricted = session.role !== "superadmin" && session.role !== "admin" && !!session.roleId;
     const leadsScope: string = session.rolePermissions?.leads?.scope ?? "own"; // default "own" for restricted users
     if (isRestricted && leadsScope === "own") {
-      leads = leads.filter(l => l.assignedAdminUserId === session.userId);
+      // Match by numeric FK when available, fall back to name match for legacy rows.
+      leads = leads.filter(l =>
+        l.assignedAdminUserId === session.userId ||
+        (l.assignedAdminUserId == null && l.responsiblePerson === session.fullName)
+      );
     }
 
     if (search) {
@@ -2571,8 +2575,11 @@ router.get("/leads", adminAuth, async (req, res) => {
     const paginated = leads.slice((pageNum - 1) * lim, pageNum * lim);
 
     // Stats also scoped to the same filtered set for restricted users.
-    const allLeadsForStats = isRestricted
-      ? await db.select().from(leadsTable).then(rows => rows.filter(l => l.assignedAdminUserId === session.userId))
+    const allLeadsForStats = isRestricted && leadsScope === "own"
+      ? await db.select().from(leadsTable).then(rows => rows.filter(l =>
+          l.assignedAdminUserId === session.userId ||
+          (l.assignedAdminUserId == null && l.responsiblePerson === session.fullName)
+        ))
       : await db.select().from(leadsTable);
     const statusCounts: Record<string, number> = {};
     let irrelevantCount = 0;
@@ -2649,6 +2656,16 @@ router.post("/leads", async (req, res) => {
     const data = req.body;
     if (!data.name) return res.status(400).json({ error: "Name is required" });
     if (!data.phone) return res.status(400).json({ error: "Phone is required" });
+
+    // Resolve responsiblePerson name → assignedAdminUserId FK so scope filtering works.
+    let assignedAdminUserId: number | null = null;
+    if (data.responsiblePerson) {
+      const [matched] = await db.select({ id: adminUsersTable.id })
+        .from(adminUsersTable)
+        .where(eq(adminUsersTable.fullName, data.responsiblePerson));
+      if (matched) assignedAdminUserId = matched.id;
+    }
+
     const lead: any = await insertAndReturn(leadsTable, {
       name: data.name,
       companyName: data.companyName || null,
@@ -2664,6 +2681,7 @@ router.post("/leads", async (req, res) => {
       responsiblePerson: data.responsiblePerson || null,
       initialRequirements: data.initialRequirements || null,
       isIrrelevant: data.isIrrelevant === true ? true : false,
+      assignedAdminUserId,
     });
     // If admin didn't set responsiblePerson manually, auto-assign to a sales officer.
     if (lead?.id && !data.responsiblePerson) {
@@ -2680,6 +2698,16 @@ router.put("/leads/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     const data = req.body;
+
+    // Resolve responsiblePerson name → assignedAdminUserId FK so scope filtering works.
+    let assignedAdminUserId: number | null = null;
+    if (data.responsiblePerson) {
+      const [matched] = await db.select({ id: adminUsersTable.id })
+        .from(adminUsersTable)
+        .where(eq(adminUsersTable.fullName, data.responsiblePerson));
+      if (matched) assignedAdminUserId = matched.id;
+    }
+
     const updated = await updateAndReturn(leadsTable, {
       name: data.name,
       companyName: data.companyName || null,
@@ -2695,6 +2723,7 @@ router.put("/leads/:id", async (req, res) => {
       responsiblePerson: data.responsiblePerson || null,
       initialRequirements: data.initialRequirements || null,
       isIrrelevant: data.isIrrelevant === true ? true : false,
+      assignedAdminUserId,
       updatedAt: new Date(),
     }, eq(leadsTable.id, id));
     if (!updated) return res.status(404).json({ error: "Lead not found" });
