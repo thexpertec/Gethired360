@@ -6,23 +6,23 @@ import { useState } from "react";
 import navLogoUrl from "@assets/Gethired360_Nav_1777399733448.png";
 
 // permKey maps to the module keys defined in Roles.tsx MODULES.
-// Items with no permKey are always visible (Inbox/Channels are utility items).
+// Every item has a permKey; restricted users only see items their role explicitly permits.
 const navItems = [
   { path: "/",                    label: "Dashboard",       icon: LayoutDashboard, permKey: "dashboard" },
   { path: "/jobs",                label: "Jobs",            icon: Briefcase,       permKey: "jobs" },
   { path: "/candidates",          label: "Candidates",      icon: Users,           permKey: "candidates" },
   { path: "/employers",           label: "Employers",       icon: Building2,       permKey: "employers" },
   { path: "/leads",               label: "Leads",           icon: Target,          permKey: "leads" },
-  { path: "/inbox",               label: "Inbox",           icon: Inbox,           permKey: null },
-  { path: "/channels",            label: "Channels",        icon: MessageSquare,   permKey: null },
+  { path: "/inbox",               label: "Inbox",           icon: Inbox,           permKey: "inbox" },
+  { path: "/channels",            label: "Channels",        icon: MessageSquare,   permKey: "inbox" },
   { path: "/requirements",        label: "Requirements",    icon: ClipboardList,   permKey: "requirements" },
   { path: "/skills",              label: "Skills",          icon: Layers,          permKey: "skills" },
   { path: "/reports/interviews",  label: "Interview Report",icon: BarChart3,       permKey: "interviews" },
   { path: "/reports/hiring",      label: "Hiring Report",   icon: BarChart3,       permKey: "interviews" },
-  { path: "/documents",           label: "Documents",       icon: FileText,        permKey: null },
+  { path: "/documents",           label: "Documents",       icon: FileText,        permKey: "documents" },
   { path: "/email",               label: "Email",           icon: Mail,            permKey: "email" },
   { path: "/roles",               label: "User Roles",      icon: Shield,          permKey: "roles" },
-  { path: "/users",               label: "Users",           icon: UserCog,         permKey: null },
+  { path: "/users",               label: "Users",           icon: UserCog,         permKey: "roles" },
 ];
 
 export default function Layout({ children }: { children: React.ReactNode }) {
@@ -44,12 +44,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     return location.startsWith(path);
   };
 
-  // For users with a permission role assigned, only show items they can view.
-  // Items with no permKey are always shown.
-  // Superadmin/admin always see everything (handled inside `can`).
-  const visibleNavItems = navItems.filter(item =>
-    item.permKey === null ? true : can(item.permKey)
-  );
+  // Superadmin/admin: always see everything.
+  // Users with no rolePermissions (no role assigned): see everything.
+  // Users with a rolePermissions object: only show items their role explicitly allows.
+  const isRestricted = !!(user && user.role !== "superadmin" && user.role !== "admin" && user.rolePermissions);
+  const visibleNavItems = isRestricted
+    ? navItems.filter(item => can(item.permKey))
+    : navItems;
 
   return (
     <div className="flex h-screen bg-background overflow-hidden">
