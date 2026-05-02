@@ -1,22 +1,18 @@
-import { useLocation } from "wouter";
-import { Target, Building2, ClipboardList, Inbox, MessageSquare } from "lucide-react";
+import { useLocation, useSearch } from "wouter";
+import { Target, Building2, ClipboardList } from "lucide-react";
 import Leads from "@/pages/Leads";
 import Employers from "@/pages/Employers";
 import Requirements from "@/pages/Requirements";
-import InboxPage from "@/pages/Inbox";
-import ChannelSettings from "@/pages/ChannelSettings";
 
 const TABS = [
-  { id: "leads",        label: "Leads",           icon: Target,        component: Leads },
-  { id: "employers",    label: "Employers",        icon: Building2,     component: Employers },
-  { id: "requirements", label: "Requirements",     icon: ClipboardList, component: Requirements },
-  { id: "inbox",        label: "Inbox",            icon: Inbox,         component: InboxPage },
-  { id: "channels",     label: "Channels",         icon: MessageSquare, component: ChannelSettings },
+  { id: "leads",     label: "Leads",                   icon: Target,        component: Leads },
+  { id: "employers", label: "Employers",                icon: Building2,     component: Employers },
+  { id: "proposals", label: "Proposals & Requirements", icon: ClipboardList, component: Requirements },
 ];
 
 export default function CRMModule() {
   const [, navigate] = useLocation();
-  const search = typeof window !== "undefined" ? window.location.search : "";
+  const search = useSearch();
   const activeId = new URLSearchParams(search).get("tab") || TABS[0].id;
   const active = TABS.find(t => t.id === activeId) || TABS[0];
 

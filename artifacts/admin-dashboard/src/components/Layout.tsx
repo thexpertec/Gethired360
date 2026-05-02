@@ -1,6 +1,6 @@
 import { useLocation, Link } from "wouter";
 import { useAuth } from "@/lib/auth";
-import { LayoutDashboard, Briefcase, Target, BarChart3, MonitorSmartphone, Settings, Globe, LogOut, ChevronLeft, ChevronRight, Menu } from "lucide-react";
+import { LayoutDashboard, Briefcase, Target, BarChart3, MonitorSmartphone, Settings, Megaphone, Globe, LogOut, ChevronLeft, ChevronRight, Menu } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useState } from "react";
 import navLogoUrl from "@assets/Gethired360_Nav_1777399733448.png";
@@ -28,7 +28,15 @@ const modules = [
     icon: Target,
     permKey: "leads",
     exact: false,
-    subPaths: ["/leads", "/employers", "/requirements", "/inbox", "/channels"],
+    subPaths: ["/leads", "/employers", "/requirements"],
+  },
+  {
+    path: "/marketing",
+    label: "Marketing",
+    icon: Megaphone,
+    permKey: "inbox",
+    exact: false,
+    subPaths: ["/inbox", "/channels"],
   },
   {
     path: "/reports",
@@ -44,7 +52,7 @@ const modules = [
     icon: MonitorSmartphone,
     permKey: "documents",
     exact: false,
-    subPaths: ["/cms", "/terms-conditions", "/email"],
+    subPaths: ["/cms"],
   },
   {
     path: "/settings",
@@ -52,7 +60,7 @@ const modules = [
     icon: Settings,
     permKey: "roles",
     exact: false,
-    subPaths: ["/roles", "/users"],
+    subPaths: ["/roles", "/users", "/terms-conditions", "/email"],
   },
 ];
 

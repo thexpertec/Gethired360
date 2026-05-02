@@ -17,6 +17,7 @@ import LeadDetail from "@/pages/LeadDetail";
 import NotFound from "@/pages/not-found";
 import RecruitmentModule from "@/pages/modules/RecruitmentModule";
 import CRMModule from "@/pages/modules/CRMModule";
+import MarketingModule from "@/pages/modules/MarketingModule";
 import ReportsModule from "@/pages/modules/ReportsModule";
 import ContentModule from "@/pages/modules/ContentModule";
 import SettingsModule from "@/pages/modules/SettingsModule";
@@ -58,6 +59,7 @@ function Router() {
       {/* ── Module pages ── */}
       <Route path="/recruitment"><ProtectedRoute component={RecruitmentModule} /></Route>
       <Route path="/crm"><ProtectedRoute component={CRMModule} /></Route>
+      <Route path="/marketing"><ProtectedRoute component={MarketingModule} /></Route>
       <Route path="/reports"><ProtectedRoute component={ReportsModule} /></Route>
       <Route path="/content"><ProtectedRoute component={ContentModule} /></Route>
       <Route path="/settings"><ProtectedRoute component={SettingsModule} /></Route>
@@ -68,12 +70,12 @@ function Router() {
       <Route path="/skills"><Redirect to="/recruitment?tab=skills" /></Route>
       <Route path="/leads"><Redirect to="/crm" /></Route>
       <Route path="/employers"><Redirect to="/crm?tab=employers" /></Route>
-      <Route path="/requirements"><Redirect to="/crm?tab=requirements" /></Route>
-      <Route path="/inbox"><Redirect to="/crm?tab=inbox" /></Route>
-      <Route path="/channels"><Redirect to="/crm?tab=channels" /></Route>
+      <Route path="/requirements"><Redirect to="/crm?tab=proposals" /></Route>
+      <Route path="/inbox"><Redirect to="/marketing" /></Route>
+      <Route path="/channels"><Redirect to="/marketing?tab=channels" /></Route>
       <Route path="/cms"><Redirect to="/content" /></Route>
-      <Route path="/terms-conditions"><Redirect to="/content?tab=terms" /></Route>
-      <Route path="/email"><Redirect to="/content?tab=email" /></Route>
+      <Route path="/terms-conditions"><Redirect to="/settings?tab=terms" /></Route>
+      <Route path="/email"><Redirect to="/settings?tab=email" /></Route>
       <Route path="/roles"><Redirect to="/settings" /></Route>
       <Route path="/users"><Redirect to="/settings?tab=users" /></Route>
 

@@ -1,4 +1,4 @@
-import { useLocation } from "wouter";
+import { useLocation, useSearch } from "wouter";
 import { Briefcase, Users, Layers } from "lucide-react";
 import Jobs from "@/pages/Jobs";
 import Candidates from "@/pages/Candidates";
@@ -12,7 +12,7 @@ const TABS = [
 
 export default function RecruitmentModule() {
   const [, navigate] = useLocation();
-  const search = typeof window !== "undefined" ? window.location.search : "";
+  const search = useSearch();
   const activeId = new URLSearchParams(search).get("tab") || TABS[0].id;
   const active = TABS.find(t => t.id === activeId) || TABS[0];
 

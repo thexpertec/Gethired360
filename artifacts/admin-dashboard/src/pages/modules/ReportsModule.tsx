@@ -1,4 +1,4 @@
-import { useLocation } from "wouter";
+import { useLocation, useSearch } from "wouter";
 import { ClipboardCheck, Users } from "lucide-react";
 import InterviewsReport from "@/pages/InterviewsReport";
 import HiringReport from "@/pages/HiringReport";
@@ -10,7 +10,7 @@ const TABS = [
 
 export default function ReportsModule() {
   const [, navigate] = useLocation();
-  const search = typeof window !== "undefined" ? window.location.search : "";
+  const search = useSearch();
   const activeId = new URLSearchParams(search).get("tab") || TABS[0].id;
   const active = TABS.find(t => t.id === activeId) || TABS[0];
 

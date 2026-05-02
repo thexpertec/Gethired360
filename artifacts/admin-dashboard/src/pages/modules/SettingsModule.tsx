@@ -1,16 +1,20 @@
-import { useLocation } from "wouter";
-import { Shield, UserCog } from "lucide-react";
+import { useLocation, useSearch } from "wouter";
+import { Shield, UserCog, ScrollText, Mail } from "lucide-react";
 import Roles from "@/pages/Roles";
 import Users from "@/pages/Users";
+import TermsConditions from "@/pages/TermsConditions";
+import EmailManagement from "@/pages/EmailManagement";
 
 const TABS = [
-  { id: "roles", label: "User Roles", icon: Shield,  component: Roles },
-  { id: "users", label: "Users",      icon: UserCog, component: Users },
+  { id: "roles",  label: "User Roles",    icon: Shield,     component: Roles },
+  { id: "users",  label: "Users",         icon: UserCog,    component: Users },
+  { id: "terms",  label: "T&C Templates", icon: ScrollText, component: TermsConditions },
+  { id: "email",  label: "Email",         icon: Mail,       component: EmailManagement },
 ];
 
 export default function SettingsModule() {
   const [, navigate] = useLocation();
-  const search = typeof window !== "undefined" ? window.location.search : "";
+  const search = useSearch();
   const activeId = new URLSearchParams(search).get("tab") || TABS[0].id;
   const active = TABS.find(t => t.id === activeId) || TABS[0];
 
