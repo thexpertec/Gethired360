@@ -106,6 +106,7 @@ interface FormData {
   proposedCharges: number;
   chargesType: string;
   chargesNotes: string;
+  agreedPaymentNote: string;
   paymentStatus: string;
   payments: { amount: number; date: string; method: string; reference: string; notes: string; status?: string }[];
   documentIds: number[];
@@ -122,7 +123,7 @@ const DEFAULT_FORM: FormData = {
   salaryMin: 0, salaryMax: 0, salaryNegotiable: false, joiningDate: "",
   jobDescription: "", responsibilities: "", additionalRequirements: "", benefits: "",
   priority: "normal", termsAndConditions: "", selectedPackage: "", proposedCharges: 0, chargesType: "per_hire",
-  chargesNotes: "", paymentStatus: "unpaid", payments: [], documentIds: [], termsConditionsIds: [], adminNotes: "",
+  chargesNotes: "", agreedPaymentNote: "", paymentStatus: "unpaid", payments: [], documentIds: [], termsConditionsIds: [], adminNotes: "",
 };
 
 export default function Requirements() {
@@ -270,6 +271,7 @@ export default function Requirements() {
       proposedCharges: Number(req.proposedCharges) || 0,
       chargesType: req.chargesType || "per_hire",
       chargesNotes: req.chargesNotes || "",
+      agreedPaymentNote: req.agreedPaymentNote || "",
       paymentStatus: req.paymentStatus || "unpaid",
       payments: req.payments || [],
       documentIds: req.documentIds || [],
@@ -656,6 +658,17 @@ export default function Requirements() {
                   <Label className="text-sm font-medium">Payment Notes</Label>
                   <Input className="h-11" value={form.chargesNotes} onChange={e => set("chargesNotes", e.target.value)} placeholder="e.g. Payable on joining" />
                 </div>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Agreed Payment Note</Label>
+                <p className="text-xs text-muted-foreground">Write a note summarising the agreed payment terms. This will appear on the public proposal and PDF.</p>
+                <Textarea
+                  rows={4}
+                  value={form.agreedPaymentNote}
+                  onChange={e => set("agreedPaymentNote", e.target.value)}
+                  placeholder="e.g. As per mutual agreement, the recruitment fee of PKR 80,000 (per hire) is payable within 30 days of the candidate joining date. A 90-day replacement guarantee applies."
+                  className="text-sm"
+                />
               </div>
             </div>
 

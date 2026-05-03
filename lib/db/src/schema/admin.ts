@@ -151,6 +151,7 @@ export const employerRequirementsTable = pgTable("employer_requirements", {
   proposedCharges: numeric("proposed_charges", { precision: 12, scale: 2 }),
   chargesType: varchar("charges_type", { length: 50 }).default("per_hire"),
   chargesNotes: text("charges_notes"),
+  agreedPaymentNote: text("agreed_payment_note"),
   paymentStatus: varchar("payment_status", { length: 50 }).notNull().default("unpaid"),
   payments: jsonb("payments").notNull().default([]),
   selectedPackage: varchar("selected_package", { length: 100 }),

@@ -867,6 +867,16 @@ export default function Proposal() {
 
             <section>
               <SectionHeading icon={CreditCard} title="Payment Information" />
+
+              {proposal.agreedPaymentNote && (
+                <div className="mb-5 bg-amber-50 border border-amber-200 rounded-xl p-5">
+                  <p className="text-xs font-bold text-amber-700 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                    <FileText className="w-3.5 h-3.5" /> Agreed Payment Terms
+                  </p>
+                  <p className="text-[15px] text-slate-800 leading-relaxed whitespace-pre-wrap">{proposal.agreedPaymentNote}</p>
+                </div>
+              )}
+
               <div className="flex items-center gap-4 mb-5">
                 <span className="text-[15px] font-semibold text-slate-700">Payment Status:</span>
                 <span className={`px-4 py-1.5 rounded-lg text-sm font-bold ${paymentStatus.color}`}>{paymentStatus.label}</span>
