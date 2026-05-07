@@ -30,3 +30,9 @@ id = "3WGJIPFLrHDBRQu30-MJS"
 uri = "file://gethired360_backup.sql.gz"
 type = "unspecified"
 title = "GetHired360 — Full Database Backup"
+
+[[outputs]]
+id = "ccrTUQ7x5jVLOb3VnK9M6"
+uri = "file://gethired360_production_backup.sql.gz"
+type = "unspecified"
+title = "GetHired360 — Production Database Backup"
