@@ -24,3 +24,9 @@ id = "mt6TqA8wbaEn-CACQDdiP"
 uri = "file://gethired360-hostinger.zip"
 type = "unspecified"
 title = "GetHired360 - Hostinger Deploy (Pure JS, No TypeScript) — 2.7MB"
+
+[[outputs]]
+id = "3WGJIPFLrHDBRQu30-MJS"
+uri = "file://gethired360_backup.sql.gz"
+type = "unspecified"
+title = "GetHired360 — Full Database Backup"
