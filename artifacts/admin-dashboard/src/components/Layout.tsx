@@ -50,7 +50,7 @@ const modules = [
     path: "/content",
     label: "Content",
     icon: MonitorSmartphone,
-    permKey: "documents",
+    permKey: "content",
     exact: false,
     subPaths: ["/cms"],
   },

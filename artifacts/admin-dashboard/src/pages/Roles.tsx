@@ -21,6 +21,7 @@ const MODULES = [
   { key: "roles", label: "User Roles", scopeable: false },
   { key: "interviews", label: "Interview Evaluations", scopeable: false },
   { key: "proposals", label: "Proposals", scopeable: false },
+  { key: "content", label: "Content / Blog", scopeable: false },
   { key: "settings", label: "Settings", scopeable: false },
 ];
 
