@@ -23,7 +23,7 @@ export default function Users() {
   const [showFormPassword, setShowFormPassword] = useState(false);
 
   const [form, setForm] = useState({
-    fullName: "", email: "", password: "", role: "recruiter", roleId: "", phone: "", isActive: true,
+    fullName: "", email: "", password: "", roleId: "", phone: "", isActive: true,
   });
 
   const { data: users = [], isLoading } = useQuery({ queryKey: ["users"], queryFn: api.getUsers });
@@ -58,7 +58,7 @@ export default function Users() {
   const resetForm = () => {
     setShowForm(false);
     setEditingId(null);
-    setForm({ fullName: "", email: "", password: "", role: "recruiter", roleId: "", phone: "", isActive: true });
+    setForm({ fullName: "", email: "", password: "", roleId: "", phone: "", isActive: true });
     setShowFormPassword(false);
   };
 
@@ -68,7 +68,6 @@ export default function Users() {
       fullName: u.fullName || "",
       email: u.email || "",
       password: "",
-      role: u.role || "recruiter",
       roleId: u.roleId ? String(u.roleId) : "",
       phone: u.phone || "",
       isActive: u.isActive !== false,
@@ -85,7 +84,7 @@ export default function Users() {
     const data: any = {
       fullName: form.fullName.trim(),
       email: form.email.trim(),
-      role: form.role,
+      role: "recruiter",
       roleId: form.roleId ? parseInt(form.roleId) : null,
       phone: form.phone.trim() || null,
       isActive: form.isActive,
@@ -161,16 +160,6 @@ export default function Users() {
                 <Input value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} placeholder="03001234567" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1.5">Role Type</label>
-                <select className="w-full h-9 text-sm border rounded-md px-3 bg-white" value={form.role} onChange={e => setForm({ ...form, role: e.target.value })}>
-                  <option value="superadmin">Super Admin</option>
-                  <option value="admin">Admin</option>
-                  <option value="manager">Manager</option>
-                  <option value="recruiter">Recruiter</option>
-                  <option value="viewer">Viewer</option>
-                </select>
-              </div>
-              <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1.5">Permission Role</label>
                 <select className="w-full h-9 text-sm border rounded-md px-3 bg-white" value={form.roleId} onChange={e => setForm({ ...form, roleId: e.target.value })}>
                   <option value="">No Role Assigned</option>
@@ -239,7 +228,6 @@ export default function Users() {
                 <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">User</th>
                 <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Email</th>
                 <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Phone</th>
-                <th className="text-center text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Role Type</th>
                 <th className="text-center text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Permission Role</th>
                 <th className="text-center text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Status</th>
                 <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Created</th>
@@ -248,9 +236,9 @@ export default function Users() {
             </thead>
             <tbody className="divide-y">
               {isLoading ? (
-                <tr><td colSpan={8} className="text-center py-12 text-slate-400">Loading...</td></tr>
+                <tr><td colSpan={7} className="text-center py-12 text-slate-400">Loading...</td></tr>
               ) : users.length === 0 ? (
-                <tr><td colSpan={8} className="text-center py-12 text-slate-400">No users found. Click "Add User" to create one.</td></tr>
+                <tr><td colSpan={7} className="text-center py-12 text-slate-400">No users found. Click "Add User" to create one.</td></tr>
               ) : (users as any[]).map((u: any) => (
                 <tr key={u.id} className="hover:bg-slate-50/50 transition-colors">
                   <td className="px-4 py-3">
@@ -271,17 +259,6 @@ export default function Users() {
                     <div className="flex items-center gap-1.5 text-sm text-slate-600">
                       {u.phone ? <><Phone className="w-3.5 h-3.5 text-slate-400" />{u.phone}</> : "—"}
                     </div>
-                  </td>
-                  <td className="px-4 py-3 text-center">
-                    <Badge className={`text-[11px] font-medium ${
-                      u.role === "superadmin" ? "bg-purple-100 text-purple-700" :
-                      u.role === "admin" ? "bg-blue-100 text-blue-700" :
-                      u.role === "manager" ? "bg-amber-100 text-amber-700" :
-                      u.role === "viewer" ? "bg-slate-100 text-slate-600" :
-                      "bg-green-100 text-green-700"
-                    }`}>
-                      {u.role === "superadmin" ? "Super Admin" : u.role?.charAt(0).toUpperCase() + u.role?.slice(1)}
-                    </Badge>
                   </td>
                   <td className="px-4 py-3 text-center">
                     {getRoleName(u.roleId) ? (

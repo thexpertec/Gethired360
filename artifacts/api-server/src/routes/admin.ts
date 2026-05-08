@@ -3647,7 +3647,7 @@ router.post("/users", async (req, res) => {
 router.put("/users/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
-    const { fullName, email, role, roleId, phone, isActive } = req.body;
+    const { fullName, email, role, roleId, phone, isActive, password } = req.body;
     const updateData: any = { updatedAt: new Date() };
     if (fullName !== undefined) updateData.fullName = fullName;
     if (email !== undefined) updateData.email = email;
@@ -3655,6 +3655,7 @@ router.put("/users/:id", async (req, res) => {
     if (roleId !== undefined) updateData.roleId = roleId || null;
     if (phone !== undefined) updateData.phone = phone || null;
     if (isActive !== undefined) updateData.isActive = isActive;
+    if (password) updateData.passwordHash = await bcrypt.hash(password, 10);
     const updated = await updateAndReturn(adminUsersTable, updateData, eq(adminUsersTable.id, id));
     if (!updated) return res.status(404).json({ error: "User not found" });
     res.json({ id: updated.id, fullName: updated.fullName, email: updated.email, role: updated.role, roleId: updated.roleId, phone: updated.phone, isActive: updated.isActive, createdAt: updated.createdAt, updatedAt: updated.updatedAt });
