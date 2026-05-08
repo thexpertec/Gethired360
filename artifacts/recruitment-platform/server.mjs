@@ -84,6 +84,8 @@ const SPA_ROUTES = [
   /^\/$/,
   /^\/jobs\/?$/,
   /^\/job\/[^/]+\/?$/,
+  /^\/for-employers\/?$/,
+  /^\/hire\/?$/,
   /^\/services\/?$/,
   /^\/contact\/?$/,
   /^\/help\/?$/,
