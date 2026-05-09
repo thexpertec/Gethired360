@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   Search, ChevronLeft, ChevronRight, Plus, Pencil, Trash2, X, Filter,
   Target, Upload, UserCheck, ChevronDown, ChevronUp, ClipboardList, Download, Ban,
+  LayoutList, Columns, Phone, Mail, MapPin, Building2, Calendar, ArrowRight,
 } from "lucide-react";
 
 const LEAD_STATUSES = ["New", "Contacted", "Qualified", "Proposal", "Negotiation", "Won", "Lost"];
@@ -27,6 +28,16 @@ const STATUS_COLORS: Record<string, string> = {
   Negotiation: "bg-orange-100 text-orange-700",
   Won: "bg-green-100 text-green-700",
   Lost: "bg-red-100 text-red-700",
+};
+
+const COLUMN_COLORS: Record<string, { header: string; border: string; dot: string }> = {
+  New: { header: "bg-blue-50 border-blue-200", border: "border-blue-200", dot: "bg-blue-500" },
+  Contacted: { header: "bg-yellow-50 border-yellow-200", border: "border-yellow-200", dot: "bg-yellow-500" },
+  Qualified: { header: "bg-indigo-50 border-indigo-200", border: "border-indigo-200", dot: "bg-indigo-500" },
+  Proposal: { header: "bg-purple-50 border-purple-200", border: "border-purple-200", dot: "bg-purple-500" },
+  Negotiation: { header: "bg-orange-50 border-orange-200", border: "border-orange-200", dot: "bg-orange-500" },
+  Won: { header: "bg-green-50 border-green-200", border: "border-green-200", dot: "bg-green-500" },
+  Lost: { header: "bg-red-50 border-red-200", border: "border-red-200", dot: "bg-red-500" },
 };
 
 const emptyForm = {
@@ -236,6 +247,7 @@ export default function Leads() {
   const [, navigate] = useLocation();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [viewMode, setViewMode] = useState<"list" | "kanban">("list");
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState(emptyForm);
@@ -247,6 +259,7 @@ export default function Leads() {
   const [showImport, setShowImport] = useState(false);
   const [newPersonName, setNewPersonName] = useState("");
   const [showAddPerson, setShowAddPerson] = useState(false);
+  const [kanbanStatusMenu, setKanbanStatusMenu] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const params: Record<string, string> = { page: String(page), limit: "20", search };
@@ -259,6 +272,16 @@ export default function Leads() {
     queryFn: () => api.getLeads(params),
   });
 
+  const kanbanParams: Record<string, string> = { page: "1", limit: "500", search };
+  if (filters.source !== "all") kanbanParams.source = filters.source;
+  if (filters.irrelevant) kanbanParams.irrelevant = filters.irrelevant;
+
+  const { data: kanbanData, isLoading: kanbanLoading } = useQuery({
+    queryKey: ["leads-kanban", search, filters.source, filters.irrelevant],
+    queryFn: () => api.getLeads(kanbanParams),
+    enabled: viewMode === "kanban",
+  });
+
   const { data: responsiblePersons = [] } = useQuery({
     queryKey: ["responsiblePersons"],
     queryFn: () => api.getResponsiblePersons(),
@@ -266,19 +289,25 @@ export default function Leads() {
 
   const createMutation = useMutation({
     mutationFn: (data: any) => api.createLead(data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["leads"] }); toast({ title: "Lead created" }); resetForm(); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["leads"] }); queryClient.invalidateQueries({ queryKey: ["leads-kanban"] }); toast({ title: "Lead created" }); resetForm(); },
     onError: () => toast({ title: "Failed to create lead", variant: "destructive" }),
   });
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: number; data: any }) => api.updateLead(id, data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["leads"] }); toast({ title: "Lead updated" }); resetForm(); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["leads"] }); queryClient.invalidateQueries({ queryKey: ["leads-kanban"] }); toast({ title: "Lead updated" }); resetForm(); },
     onError: () => toast({ title: "Failed to update lead", variant: "destructive" }),
+  });
+
+  const quickStatusMutation = useMutation({
+    mutationFn: ({ id, status }: { id: number; status: string }) => api.updateLead(id, { status }),
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["leads"] }); queryClient.invalidateQueries({ queryKey: ["leads-kanban"] }); setKanbanStatusMenu(null); },
+    onError: () => toast({ title: "Failed to update status", variant: "destructive" }),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => api.deleteLead(id),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["leads"] }); toast({ title: "Lead deleted" }); setDeleteConfirm(null); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["leads"] }); queryClient.invalidateQueries({ queryKey: ["leads-kanban"] }); toast({ title: "Lead deleted" }); setDeleteConfirm(null); },
     onError: () => toast({ title: "Failed to delete lead", variant: "destructive" }),
   });
 
@@ -298,6 +327,7 @@ export default function Leads() {
     mutationFn: (file: File) => api.importLeads(file),
     onSuccess: (result: any) => {
       queryClient.invalidateQueries({ queryKey: ["leads"] });
+      queryClient.invalidateQueries({ queryKey: ["leads-kanban"] });
       toast({ title: `Imported ${result.imported} leads (${result.skipped} skipped)` });
       setShowImport(false);
     },
@@ -359,6 +389,14 @@ export default function Leads() {
   const stats = data?.stats;
   const totalPages = data?.totalPages || 1;
 
+  const kanbanLeads: any[] = kanbanData?.leads || [];
+  const kanbanByStatus: Record<string, any[]> = {};
+  LEAD_STATUSES.forEach(s => { kanbanByStatus[s] = []; });
+  kanbanLeads.forEach(l => {
+    if (kanbanByStatus[l.status]) kanbanByStatus[l.status].push(l);
+    else kanbanByStatus["New"]?.push(l);
+  });
+
   return (
     <div className="p-4 sm:p-6 space-y-4 max-w-[1400px] mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -366,7 +404,25 @@ export default function Leads() {
           <h1 className="text-xl font-bold text-slate-800">Leads</h1>
           <p className="text-sm text-slate-500">{data?.total ?? 0} total leads</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 items-center">
+          <div className="flex items-center border rounded-lg overflow-hidden bg-white">
+            <button
+              onClick={() => setViewMode("list")}
+              className={`flex items-center gap-1.5 px-3 py-2 text-sm font-medium transition-colors ${viewMode === "list" ? "bg-primary text-white" : "text-slate-500 hover:bg-slate-50"}`}
+              title="List view"
+            >
+              <LayoutList className="w-4 h-4" />
+              <span className="hidden sm:inline">List</span>
+            </button>
+            <button
+              onClick={() => setViewMode("kanban")}
+              className={`flex items-center gap-1.5 px-3 py-2 text-sm font-medium transition-colors ${viewMode === "kanban" ? "bg-primary text-white" : "text-slate-500 hover:bg-slate-50"}`}
+              title="Kanban board"
+            >
+              <Columns className="w-4 h-4" />
+              <span className="hidden sm:inline">Pipeline</span>
+            </button>
+          </div>
           <Button variant="outline" onClick={() => setShowImport(!showImport)}>
             <Upload className="w-4 h-4 mr-1.5" /> Import Excel
           </Button>
@@ -557,130 +613,257 @@ export default function Leads() {
         </div>
       )}
 
-      <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[1250px]">
-            <thead>
-              <tr className="border-b bg-slate-50/80">
-                <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3 w-8"></th>
-                <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Lead ID</th>
-                <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Name</th>
-                <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Company</th>
-                <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">City</th>
-                <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Phone</th>
-                <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Email</th>
-                <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Status</th>
-                <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Source</th>
-                <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Responsible</th>
-                <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Init. Requirements</th>
-                <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Note</th>
-                <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Date & Time</th>
-                <th className="text-center text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Actions</th>
-              </tr>
-            </thead>
-            {isLoading ? (
-              <tbody><tr><td colSpan={14} className="text-center py-12 text-slate-400">Loading...</td></tr></tbody>
-            ) : leads.length === 0 ? (
-              <tbody><tr><td colSpan={14} className="text-center py-12 text-slate-400">No leads found</td></tr></tbody>
-            ) : leads.map((lead: any) => (
-              <tbody key={lead.id} className="divide-y">
-                <tr className={`transition-colors border-b ${lead.isIrrelevant ? "bg-red-50 hover:bg-red-100/70" : "hover:bg-slate-50/50"}`}>
-                    <td className="px-4 py-3">
-                      <button
-                        onClick={() => setExpandedReqs(expandedReqs === lead.id ? null : lead.id)}
-                        className="p-0.5 rounded hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition-colors"
-                        title="Toggle requirements"
-                      >
-                        {expandedReqs === lead.id ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                      </button>
-                    </td>
-                    <td className="px-4 py-3 text-xs font-mono text-slate-500 whitespace-nowrap">GH-Lead-{String(lead.id).padStart(4, "0")}</td>
-                    <td className="px-4 py-3 text-sm font-medium text-primary hover:underline cursor-pointer" onClick={() => navigate(`/leads/${lead.id}`)}>{lead.name}</td>
-                    <td className="px-4 py-3 text-sm text-slate-600">{lead.companyName || "—"}</td>
-                    <td className="px-4 py-3 text-sm text-slate-600">{lead.city || "—"}</td>
-                    <td className="px-4 py-3 text-sm text-slate-600">{lead.phone || "—"}</td>
-                    <td className="px-4 py-3 text-sm text-slate-600">{lead.email || "—"}</td>
-                    <td className="px-4 py-3">
-                      <Badge className={`text-[11px] font-medium ${STATUS_COLORS[lead.status] || "bg-slate-100 text-slate-600"}`}>
-                        {lead.status}
-                      </Badge>
-                    </td>
-                    <td className="px-4 py-3 text-sm text-slate-600">{lead.source || "—"}</td>
-                    <td className="px-4 py-3 text-sm text-slate-600">
-                      {lead.responsiblePerson ? (
-                        <Badge variant="outline" className="text-[11px] font-medium">
-                          <UserCheck className="w-3 h-3 mr-1" />{lead.responsiblePerson}
-                        </Badge>
-                      ) : "—"}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-slate-500 max-w-[180px]">
-                      {lead.initialRequirements ? (
-                        <span className="line-clamp-2">{lead.initialRequirements}</span>
-                      ) : "—"}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-slate-500 max-w-[180px]">
-                      {lead.note ? (
-                        <div>
-                          <span className="line-clamp-1 cursor-pointer" onClick={() => setExpandedNote(expandedNote === lead.id ? null : lead.id)}>
-                            {lead.note}
-                          </span>
-                          {expandedNote === lead.id && (
-                            <div className="mt-1 p-2 bg-slate-50 rounded text-xs text-slate-600 whitespace-pre-wrap">{lead.note}</div>
-                          )}
+      {/* ── KANBAN BOARD ── */}
+      {viewMode === "kanban" && (
+        <div className="overflow-x-auto pb-4">
+          {kanbanLoading ? (
+            <div className="text-center py-16 text-slate-400">Loading pipeline...</div>
+          ) : (
+            <div className="flex gap-4 min-w-max">
+              {LEAD_STATUSES.map(status => {
+                const col = COLUMN_COLORS[status];
+                const colLeads = kanbanByStatus[status] || [];
+                return (
+                  <div key={status} className={`flex flex-col w-72 rounded-xl border ${col.border} bg-white/80 shadow-sm overflow-hidden`}>
+                    {/* Column header */}
+                    <div className={`px-4 py-3 ${col.header} border-b ${col.border}`}>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <span className={`w-2 h-2 rounded-full ${col.dot}`} />
+                          <span className="text-sm font-semibold text-slate-700">{status}</span>
                         </div>
-                      ) : "—"}
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      {lead.createdAt ? (
-                        <div className="text-xs text-slate-600">
-                          <div>{new Date(lead.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</div>
-                          <div className="text-slate-400">{new Date(lead.createdAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</div>
-                        </div>
-                      ) : "—"}
-                    </td>
-                    <td className="px-4 py-3 text-center">
-                      <div className="flex items-center justify-center gap-1">
-                        <button onClick={() => handleEdit(lead)} className="p-1.5 rounded-md hover:bg-slate-100 text-slate-500 hover:text-blue-600 transition-colors" title="Edit">
-                          <Pencil className="w-3.5 h-3.5" />
-                        </button>
-                        {deleteConfirm === lead.id ? (
-                          <div className="flex items-center gap-1">
-                            <button onClick={() => deleteMutation.mutate(lead.id)} className="px-2 py-1 text-xs bg-red-500 text-white rounded hover:bg-red-600">Yes</button>
-                            <button onClick={() => setDeleteConfirm(null)} className="px-2 py-1 text-xs bg-slate-200 rounded hover:bg-slate-300">No</button>
-                          </div>
-                        ) : (
-                          <button onClick={() => setDeleteConfirm(lead.id)} className="p-1.5 rounded-md hover:bg-red-50 text-slate-500 hover:text-red-600 transition-colors" title="Delete">
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
+                        <span className="text-xs font-bold text-slate-500 bg-white/70 rounded-full px-2 py-0.5 border">{colLeads.length}</span>
                       </div>
-                    </td>
-                  </tr>
-                  {expandedReqs === lead.id && (
-                    <tr>
-                      <td colSpan={11} className="p-0">
-                        <RequirementsPanel leadId={lead.id} />
-                      </td>
-                    </tr>
-                  )}
-              </tbody>
-            ))}
-          </table>
-        </div>
-      </div>
+                    </div>
+                    {/* Cards */}
+                    <div className="flex-1 overflow-y-auto max-h-[calc(100vh-340px)] space-y-2.5 p-3">
+                      {colLeads.length === 0 ? (
+                        <p className="text-center text-xs text-slate-300 py-6">No leads</p>
+                      ) : colLeads.map((lead: any) => (
+                        <div
+                          key={lead.id}
+                          className={`bg-white rounded-lg border shadow-sm p-3 hover:shadow-md transition-shadow cursor-pointer group ${lead.isIrrelevant ? "border-red-200 bg-red-50/50" : "border-slate-200"}`}
+                          onClick={() => navigate(`/leads/${lead.id}`)}
+                        >
+                          {/* Card header */}
+                          <div className="flex items-start justify-between gap-2 mb-2">
+                            <div className="flex-1 min-w-0">
+                              <p className="text-[10px] font-mono text-slate-400 mb-0.5">GH-Lead-{String(lead.id).padStart(4, "0")}</p>
+                              <p className="text-sm font-semibold text-slate-800 truncate group-hover:text-primary transition-colors">{lead.name}</p>
+                            </div>
+                            {lead.isIrrelevant && (
+                              <Ban className="w-3.5 h-3.5 text-red-400 shrink-0 mt-1" title="Irrelevant" />
+                            )}
+                          </div>
 
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <p className="text-sm text-slate-500">Page {page} of {totalPages} ({data?.total} leads)</p>
-          <div className="flex gap-1">
-            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>
-              <ChevronLeft className="w-4 h-4" />
-            </Button>
-            <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>
-              <ChevronRight className="w-4 h-4" />
-            </Button>
-          </div>
+                          {/* Card details */}
+                          <div className="space-y-1.5 mb-3">
+                            {lead.companyName && (
+                              <div className="flex items-center gap-1.5 text-xs text-slate-600">
+                                <Building2 className="w-3 h-3 text-slate-400 shrink-0" />
+                                <span className="truncate">{lead.companyName}</span>
+                              </div>
+                            )}
+                            {lead.city && (
+                              <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                                <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
+                                <span className="truncate">{lead.city}</span>
+                              </div>
+                            )}
+                            {lead.phone && (
+                              <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                                <Phone className="w-3 h-3 text-slate-400 shrink-0" />
+                                <span>{lead.phone}</span>
+                              </div>
+                            )}
+                            {lead.email && (
+                              <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                                <Mail className="w-3 h-3 text-slate-400 shrink-0" />
+                                <span className="truncate">{lead.email}</span>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Card footer */}
+                          <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100" onClick={e => e.stopPropagation()}>
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              {lead.responsiblePerson ? (
+                                <div className="flex items-center gap-1 text-[10px] text-slate-500 truncate">
+                                  <UserCheck className="w-3 h-3 text-slate-400 shrink-0" />
+                                  <span className="truncate">{lead.responsiblePerson}</span>
+                                </div>
+                              ) : (
+                                <div className="flex items-center gap-1 text-[10px] text-slate-400">
+                                  <Calendar className="w-3 h-3 shrink-0" />
+                                  {lead.createdAt ? new Date(lead.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "—"}
+                                </div>
+                              )}
+                            </div>
+                            {/* Move to next status */}
+                            <div className="relative">
+                              <button
+                                className="flex items-center gap-1 text-[10px] text-slate-400 hover:text-primary border border-slate-200 rounded px-1.5 py-0.5 hover:border-primary/40 transition-colors"
+                                onClick={e => { e.stopPropagation(); setKanbanStatusMenu(kanbanStatusMenu === lead.id ? null : lead.id); }}
+                                title="Change status"
+                              >
+                                <ArrowRight className="w-3 h-3" /> Move
+                              </button>
+                              {kanbanStatusMenu === lead.id && (
+                                <div className="absolute right-0 bottom-full mb-1 z-20 bg-white border rounded-lg shadow-lg py-1 min-w-[120px]">
+                                  {LEAD_STATUSES.filter(s => s !== lead.status).map(s => (
+                                    <button
+                                      key={s}
+                                      className="w-full text-left px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2"
+                                      onClick={() => quickStatusMutation.mutate({ id: lead.id, status: s })}
+                                    >
+                                      <span className={`w-1.5 h-1.5 rounded-full ${COLUMN_COLORS[s]?.dot}`} />
+                                      {s}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
+      )}
+
+      {/* ── LIST VIEW ── */}
+      {viewMode === "list" && (
+        <>
+          <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[1250px]">
+                <thead>
+                  <tr className="border-b bg-slate-50/80">
+                    <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3 w-8"></th>
+                    <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Lead ID</th>
+                    <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Name</th>
+                    <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Company</th>
+                    <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">City</th>
+                    <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Phone</th>
+                    <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Email</th>
+                    <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Status</th>
+                    <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Source</th>
+                    <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Responsible</th>
+                    <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Init. Requirements</th>
+                    <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Note</th>
+                    <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Date & Time</th>
+                    <th className="text-center text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Actions</th>
+                  </tr>
+                </thead>
+                {isLoading ? (
+                  <tbody><tr><td colSpan={14} className="text-center py-12 text-slate-400">Loading...</td></tr></tbody>
+                ) : leads.length === 0 ? (
+                  <tbody><tr><td colSpan={14} className="text-center py-12 text-slate-400">No leads found</td></tr></tbody>
+                ) : leads.map((lead: any) => (
+                  <tbody key={lead.id} className="divide-y">
+                    <tr className={`transition-colors border-b ${lead.isIrrelevant ? "bg-red-50 hover:bg-red-100/70" : "hover:bg-slate-50/50"}`}>
+                        <td className="px-4 py-3">
+                          <button
+                            onClick={() => setExpandedReqs(expandedReqs === lead.id ? null : lead.id)}
+                            className="p-0.5 rounded hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition-colors"
+                            title="Toggle requirements"
+                          >
+                            {expandedReqs === lead.id ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                          </button>
+                        </td>
+                        <td className="px-4 py-3 text-xs font-mono text-slate-500 whitespace-nowrap">GH-Lead-{String(lead.id).padStart(4, "0")}</td>
+                        <td className="px-4 py-3 text-sm font-medium text-primary hover:underline cursor-pointer" onClick={() => navigate(`/leads/${lead.id}`)}>{lead.name}</td>
+                        <td className="px-4 py-3 text-sm text-slate-600">{lead.companyName || "—"}</td>
+                        <td className="px-4 py-3 text-sm text-slate-600">{lead.city || "—"}</td>
+                        <td className="px-4 py-3 text-sm text-slate-600">{lead.phone || "—"}</td>
+                        <td className="px-4 py-3 text-sm text-slate-600">{lead.email || "—"}</td>
+                        <td className="px-4 py-3">
+                          <Badge className={`text-[11px] font-medium ${STATUS_COLORS[lead.status] || "bg-slate-100 text-slate-600"}`}>
+                            {lead.status}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-3 text-sm text-slate-600">{lead.source || "—"}</td>
+                        <td className="px-4 py-3 text-sm text-slate-600">
+                          {lead.responsiblePerson ? (
+                            <Badge variant="outline" className="text-[11px] font-medium">
+                              <UserCheck className="w-3 h-3 mr-1" />{lead.responsiblePerson}
+                            </Badge>
+                          ) : "—"}
+                        </td>
+                        <td className="px-4 py-3 text-sm text-slate-500 max-w-[180px]">
+                          {lead.initialRequirements ? (
+                            <span className="line-clamp-2">{lead.initialRequirements}</span>
+                          ) : "—"}
+                        </td>
+                        <td className="px-4 py-3 text-sm text-slate-500 max-w-[180px]">
+                          {lead.note ? (
+                            <div>
+                              <span className="line-clamp-1 cursor-pointer" onClick={() => setExpandedNote(expandedNote === lead.id ? null : lead.id)}>
+                                {lead.note}
+                              </span>
+                              {expandedNote === lead.id && (
+                                <div className="mt-1 p-2 bg-slate-50 rounded text-xs text-slate-600 whitespace-pre-wrap">{lead.note}</div>
+                              )}
+                            </div>
+                          ) : "—"}
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          {lead.createdAt ? (
+                            <div className="text-xs text-slate-600">
+                              <div>{new Date(lead.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</div>
+                              <div className="text-slate-400">{new Date(lead.createdAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</div>
+                            </div>
+                          ) : "—"}
+                        </td>
+                        <td className="px-4 py-3 text-center">
+                          <div className="flex items-center justify-center gap-1">
+                            <button onClick={() => handleEdit(lead)} className="p-1.5 rounded-md hover:bg-slate-100 text-slate-500 hover:text-blue-600 transition-colors" title="Edit">
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            {deleteConfirm === lead.id ? (
+                              <div className="flex items-center gap-1">
+                                <button onClick={() => deleteMutation.mutate(lead.id)} className="px-2 py-1 text-xs bg-red-500 text-white rounded hover:bg-red-600">Yes</button>
+                                <button onClick={() => setDeleteConfirm(null)} className="px-2 py-1 text-xs bg-slate-200 rounded hover:bg-slate-300">No</button>
+                              </div>
+                            ) : (
+                              <button onClick={() => setDeleteConfirm(lead.id)} className="p-1.5 rounded-md hover:bg-red-50 text-slate-500 hover:text-red-600 transition-colors" title="Delete">
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                      {expandedReqs === lead.id && (
+                        <tr>
+                          <td colSpan={11} className="p-0">
+                            <RequirementsPanel leadId={lead.id} />
+                          </td>
+                        </tr>
+                      )}
+                  </tbody>
+                ))}
+              </table>
+            </div>
+          </div>
+
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between">
+              <p className="text-sm text-slate-500">Page {page} of {totalPages} ({data?.total} leads)</p>
+              <div className="flex gap-1">
+                <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>
+                  <ChevronLeft className="w-4 h-4" />
+                </Button>
+                <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>
+                  <ChevronRight className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
+          )}
+        </>
       )}
     </div>
   );
