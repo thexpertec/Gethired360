@@ -46,6 +46,7 @@ router.post("/register", async (req, res) => {
         phone: phone.trim(),
         companyName: companyName.trim(),
         passwordHash,
+        isSignupLead: true,
       })
       .returning({
         id: employersTable.id,

@@ -107,6 +107,7 @@ export const employersTable = pgTable("employers", {
   phoneVerified: boolean("phone_verified").notNull().default(false),
   isActive: boolean("is_active").notNull().default(true),
   employerStatus: varchar("employer_status", { length: 50 }).notNull().default("Lead"),
+  isSignupLead: boolean("is_signup_lead").notNull().default(false),
   servicesReceived: integer("services_received").notNull().default(0),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),

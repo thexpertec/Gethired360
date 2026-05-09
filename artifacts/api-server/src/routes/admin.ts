@@ -2004,8 +2004,8 @@ router.get("/employers", async (req, res) => {
     const offset = (pageNum - 1) * limitNum;
 
     let query = db.select().from(employersTable).$dynamic();
-    // Only show converted employers — those still at "Lead" status are managed via the Leads pipeline
-    const conditions: any[] = [ne(employersTable.employerStatus, "Lead")];
+    // Only show converted employers — self-registrations (isSignupLead=true) stay in the Leads pipeline until converted
+    const conditions: any[] = [ne(employersTable.isSignupLead, true)];
 
     if (search) {
       conditions.push(
