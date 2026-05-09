@@ -40,7 +40,7 @@ import {
   candidateCallLogsTable,
   cmsSettingsTable,
 } from "@workspace/db";
-import { eq, and, like, or, sql, desc, asc, count, inArray, isNotNull } from "drizzle-orm";
+import { eq, and, like, or, sql, desc, asc, count, inArray, isNotNull, ne } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { insertAndReturn, updateAndReturn } from "../lib/db-helpers";
@@ -2004,7 +2004,8 @@ router.get("/employers", async (req, res) => {
     const offset = (pageNum - 1) * limitNum;
 
     let query = db.select().from(employersTable).$dynamic();
-    const conditions: any[] = [];
+    // Only show converted employers — those still at "Lead" status are managed via the Leads pipeline
+    const conditions: any[] = [ne(employersTable.employerStatus, "Lead")];
 
     if (search) {
       conditions.push(

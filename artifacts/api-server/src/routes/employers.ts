@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { employersTable, employerRequirementsTable, proposalCommentsTable, masterSkillCategoriesTable, masterSkillSubcategoriesTable, masterSkillsTable, policyDocumentsTable, termsConditionsTable, employerPasswordResetTokensTable } from "@workspace/db/schema";
+import { employersTable, employerRequirementsTable, proposalCommentsTable, masterSkillCategoriesTable, masterSkillSubcategoriesTable, masterSkillsTable, policyDocumentsTable, termsConditionsTable, employerPasswordResetTokensTable, leadsTable } from "@workspace/db/schema";
 import crypto from "crypto";
 import { eq, desc, and, inArray } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -56,6 +56,21 @@ router.post("/register", async (req, res) => {
 
     const welcomeEmail = emailTemplates.registration_employer({ first_name: employer.employerName, company_name: employer.companyName });
     sendTriggeredEmail("registration_employer", { to: employer.email, ...welcomeEmail }).catch(() => {});
+
+    // Also create a Lead so the signup appears in the admin Leads pipeline
+    try {
+      await db.insert(leadsTable).values({
+        name: employer.employerName,
+        companyName: employer.companyName,
+        phone: phone.trim(),
+        email: employer.email,
+        source: "Signed Up",
+        status: "New",
+        note: `Self-registered via employer signup form. Employer ID: ${employer.id}`,
+      });
+    } catch (_leadErr) {
+      // Non-blocking — lead creation failure should not prevent registration
+    }
 
     return res.status(201).json(employer);
   } catch (err: any) {

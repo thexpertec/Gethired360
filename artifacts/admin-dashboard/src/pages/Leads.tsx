@@ -15,7 +15,7 @@ import {
 const LEAD_STATUSES = ["New", "Contacted", "Qualified", "Proposal", "Negotiation", "Won", "Lost"];
 const LEAD_SOURCES = [
   "Website", "Referral", "LinkedIn", "Facebook", "Instagram", "Twitter/X", "TikTok", "WhatsApp", "YouTube",
-  "Cold Call", "Email Campaign", "Job Portal", "Walk-in", "Other",
+  "Cold Call", "Email Campaign", "Job Portal", "Walk-in", "Signed Up", "Other",
 ];
 const URGENCY_OPTIONS = ["Low", "Medium", "High", "Urgent"];
 const JOB_TYPE_OPTIONS = ["Onsite", "Remote", "Hybrid", "Contract", "Part-time", "Full-time"];
