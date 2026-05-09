@@ -559,7 +559,7 @@ export default function Leads() {
 
       <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1100px]">
+          <table className="w-full min-w-[1250px]">
             <thead>
               <tr className="border-b bg-slate-50/80">
                 <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3 w-8"></th>
@@ -574,13 +574,14 @@ export default function Leads() {
                 <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Responsible</th>
                 <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Init. Requirements</th>
                 <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Note</th>
+                <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Date & Time</th>
                 <th className="text-center text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3">Actions</th>
               </tr>
             </thead>
             {isLoading ? (
-              <tbody><tr><td colSpan={13} className="text-center py-12 text-slate-400">Loading...</td></tr></tbody>
+              <tbody><tr><td colSpan={14} className="text-center py-12 text-slate-400">Loading...</td></tr></tbody>
             ) : leads.length === 0 ? (
-              <tbody><tr><td colSpan={13} className="text-center py-12 text-slate-400">No leads found</td></tr></tbody>
+              <tbody><tr><td colSpan={14} className="text-center py-12 text-slate-400">No leads found</td></tr></tbody>
             ) : leads.map((lead: any) => (
               <tbody key={lead.id} className="divide-y">
                 <tr className={`transition-colors border-b ${lead.isIrrelevant ? "bg-red-50 hover:bg-red-100/70" : "hover:bg-slate-50/50"}`}>
@@ -626,6 +627,14 @@ export default function Leads() {
                           {expandedNote === lead.id && (
                             <div className="mt-1 p-2 bg-slate-50 rounded text-xs text-slate-600 whitespace-pre-wrap">{lead.note}</div>
                           )}
+                        </div>
+                      ) : "—"}
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      {lead.createdAt ? (
+                        <div className="text-xs text-slate-600">
+                          <div>{new Date(lead.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</div>
+                          <div className="text-slate-400">{new Date(lead.createdAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</div>
                         </div>
                       ) : "—"}
                     </td>
